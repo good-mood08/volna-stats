@@ -1729,7 +1729,6 @@ private fun SlideFmFrequencyEra(report: PeriodReport) {
 @Composable
 private fun SlideBroadcastRecords(report: PeriodReport) {
     val records = report.personalRecords
-    val topAchievement = report.achievements.firstOrNull { it.unlocked }
     val vuTime = rememberContinuousTimeSec(active = !LocalStoryPaused.current, targetFps = 24)
 
     Column(
@@ -1818,38 +1817,13 @@ private fun SlideBroadcastRecords(report: PeriodReport) {
                 BroadcastLogRow("ПИКОВЫЙ ДЕНЬ", "${records.peakDayMinutes} мин", records.peakDayLabel, YandexColors.Yellow)
                 BroadcastLogRow("МАКС. СЕРИЯ", "${records.longestStreakDays} дн.", "без перерыва", Color(0xFF2ED573))
                 BroadcastLogRow("В ЭФИРЕ", "${report.totalMinutes} мин", "${report.totalPlays} треков", Color.White)
-            }
-
-            if (topAchievement != null) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(14.dp))
-                        .background(Color(topAchievement.accentHex).copy(alpha = 0.14f))
-                        .border(0.7.dp, Color(topAchievement.accentHex).copy(alpha = 0.45f), RoundedCornerShape(14.dp))
-                        .padding(horizontal = 12.dp, vertical = 10.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    Text(
-                        text = topAchievement.badgeCode,
-                        color = Color(topAchievement.accentHex),
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.Black
+                if (!records.bestSingleDayTrackTitle.isNullOrBlank() && records.bestSingleDayTrackPlays >= 3) {
+                    BroadcastLogRow(
+                        "РЕКОРД ДНЯ",
+                        "${records.bestSingleDayTrackPlays}×",
+                        records.bestSingleDayTrackTitle,
+                        Color(0xFFFF8C2A)
                     )
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = topAchievement.title,
-                            color = Color.White,
-                            fontSize = 13.sp,
-                            fontWeight = FontWeight.Bold
-                        )
-                        Text(
-                            text = topAchievement.metricText,
-                            color = Color.White.copy(alpha = 0.68f),
-                            fontSize = 11.sp
-                        )
-                    }
                 }
             }
         }

@@ -56,7 +56,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import ru.tgwave.stats.R
-import ru.tgwave.stats.domain.AchievementItem
 import ru.tgwave.stats.domain.GenreStat
 import ru.tgwave.stats.domain.MediaSourceGroup
 import ru.tgwave.stats.domain.PeriodFilter
@@ -136,11 +135,10 @@ fun TastesScreen(
             )
         }
 
-        // Personal records & editorial achievements (replaces duplicated Home leaders/repeat cards)
+        // Personal records (replaces duplicated Home leaders/repeat cards)
         item {
-            RecordsAndAchievementsCard(
+            PersonalRecordsCard(
                 records = report.personalRecords,
-                achievements = report.achievements,
                 totalMinutes = report.totalMinutes,
                 onOpenDate = onOpenDate,
                 onOpenTrack = onOpenTrack
@@ -826,21 +824,12 @@ private fun YearlyWaveCard(
 }
 
 @Composable
-private fun RecordsAndAchievementsCard(
+private fun PersonalRecordsCard(
     records: PersonalRecords,
-    achievements: List<AchievementItem>,
     totalMinutes: Int,
     onOpenDate: (String) -> Unit,
     onOpenTrack: (String, String) -> Unit
 ) {
-    var expanded by remember { mutableStateOf(false) }
-    val unlockedCount = remember(achievements) { achievements.count { it.unlocked } }
-    val previewItems = remember(achievements) {
-        val unlocked = achievements.filter { it.unlocked }
-        val locked = achievements.filterNot { it.unlocked }.sortedByDescending { it.progress }
-        (unlocked + locked).take(3)
-    }
-
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -850,30 +839,11 @@ private fun RecordsAndAchievementsCard(
             .padding(18.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(
-                text = "Рекорды и достижения",
-                style = MaterialTheme.typography.titleLarge,
-                color = YandexColors.TextPrimary
-            )
-            Box(
-                modifier = Modifier
-                    .clip(RoundedCornerShape(50))
-                    .background(if (unlockedCount > 0) YandexColors.YellowSoft else Color.White.copy(alpha = 0.08f))
-                    .padding(horizontal = 9.dp, vertical = 3.dp)
-            ) {
-                Text(
-                    text = "$unlockedCount из ${achievements.size}",
-                    color = if (unlockedCount > 0) YandexColors.Yellow else YandexColors.TextSecondary,
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.Bold
-                )
-            }
-        }
+        Text(
+            text = "Личные рекорды",
+            style = MaterialTheme.typography.titleLarge,
+            color = YandexColors.TextPrimary
+        )
 
         // 3-column Personal Records strip
         Row(
@@ -1016,110 +986,6 @@ private fun RecordsAndAchievementsCard(
                     modifier = Modifier.weight(1f)
                 )
                 Text("›", color = YandexColors.Yellow, fontSize = 16.sp, fontWeight = FontWeight.Bold)
-            }
-        }
-
-        val shownList = if (expanded) achievements else previewItems
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            shownList.forEach { item ->
-                AchievementRow(item = item)
-            }
-        }
-
-        if (achievements.size > 3) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(50))
-                    .background(YandexColors.SurfaceElevated)
-                    .clickable { expanded = !expanded }
-                    .padding(vertical = 9.dp),
-                horizontalArrangement = Arrangement.Center,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = if (expanded) "Свернуть ▴" else "Все достижения (${achievements.size}) ▾",
-                    color = YandexColors.Yellow,
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.Bold
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun AchievementRow(item: AchievementItem) {
-    val accent = Color(item.accentHex)
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(14.dp))
-            .background(
-                if (item.unlocked) accent.copy(alpha = 0.11f)
-                else Color.White.copy(alpha = 0.035f)
-            )
-            .border(
-                width = 0.7.dp,
-                color = if (item.unlocked) accent.copy(alpha = 0.40f) else Color.White.copy(alpha = 0.06f),
-                shape = RoundedCornerShape(14.dp)
-            )
-            .padding(horizontal = 12.dp, vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
-        Box(
-            modifier = Modifier
-                .size(44.dp)
-                .clip(RoundedCornerShape(12.dp))
-                .background(if (item.unlocked) accent.copy(alpha = 0.22f) else Color.White.copy(alpha = 0.06f)),
-            contentAlignment = Alignment.Center
-        ) {
-            Text(
-                text = item.badgeCode,
-                color = if (item.unlocked) accent else YandexColors.TextMuted,
-                fontSize = 11.sp,
-                fontWeight = FontWeight.Black,
-                style = LocalTextStyle.current.copy(fontFeatureSettings = "tnum"),
-                maxLines = 1
-            )
-        }
-        Column(
-            modifier = Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(3.dp)
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = item.title,
-                    color = if (item.unlocked) YandexColors.TextPrimary else YandexColors.TextSecondary,
-                    fontSize = 13.sp,
-                    fontWeight = FontWeight.Bold
-                )
-                Text(
-                    text = if (item.unlocked) "✓" else "${(item.progress * 100).roundToInt()}%",
-                    color = if (item.unlocked) accent else YandexColors.TextMuted,
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.ExtraBold
-                )
-            }
-            Text(
-                text = item.metricText,
-                color = YandexColors.TextMuted,
-                fontSize = 11.sp,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-            if (!item.unlocked) {
-                CrispProgressBar(
-                    progress = item.progress,
-                    color = accent.copy(alpha = 0.65f),
-                    trackColor = Color.White.copy(alpha = 0.08f),
-                    height = 3.dp
-                )
             }
         }
     }

@@ -218,17 +218,6 @@ data class PersonalRecords(
     val eraSpanYears: Int = 0
 )
 
-data class AchievementItem(
-    val id: String,
-    val title: String,
-    val subtitle: String,
-    val badgeCode: String,
-    val unlocked: Boolean,
-    val progress: Float,
-    val metricText: String,
-    val accentHex: Long
-)
-
 data class PeriodReport(
     val periodLabel: String,
     val totalMinutes: Int,
@@ -273,8 +262,7 @@ data class PeriodReport(
     val oldestTrack: TrackStat? = null,
     val newestTrack: TrackStat? = null,
     val sourceStats: List<SourceStat> = emptyList(),
-    val personalRecords: PersonalRecords = PersonalRecords(),
-    val achievements: List<AchievementItem> = emptyList()
+    val personalRecords: PersonalRecords = PersonalRecords()
 )
 
 data class YearMonthKey(

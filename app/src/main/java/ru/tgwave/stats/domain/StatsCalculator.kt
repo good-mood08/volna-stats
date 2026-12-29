@@ -469,90 +469,6 @@ object StatsCalculator {
             activeSourcesCount = sourceStats.size,
             eraSpanYears = eraSpanYears
         )
-        val topTrackPlays = topTracks.firstOrNull()?.playCount ?: 0
-        val rawAchievements = listOf(
-            AchievementItem(
-                id = "night_owl",
-                title = "Полуночник",
-                subtitle = "Ночные сессии 23:00–05:59",
-                badgeCode = "03:00",
-                unlocked = dayParts.nightMinutes >= 180,
-                progress = (dayParts.nightMinutes / 180f).coerceIn(0f, 1f),
-                metricText = "${dayParts.nightMinutes} / 180 мин ночью",
-                accentHex = 0xFF7B61FF
-            ),
-            AchievementItem(
-                id = "loyal_fan",
-                title = "Однолюб",
-                subtitle = "Повторы главного трека периода",
-                badgeCode = "×15",
-                unlocked = topTrackPlays >= 15,
-                progress = (topTrackPlays / 15f).coerceIn(0f, 1f),
-                metricText = "$topTrackPlays / 15 включений трека",
-                accentHex = 0xFFFF3355
-            ),
-            AchievementItem(
-                id = "meloman",
-                title = "Меломан",
-                subtitle = "Широта каталога исполнителей",
-                badgeCode = "50+",
-                unlocked = uniqueArtistKeys.size >= 50,
-                progress = (uniqueArtistKeys.size / 50f).coerceIn(0f, 1f),
-                metricText = "${uniqueArtistKeys.size} / 50 артистов",
-                accentHex = 0xFF00D2FF
-            ),
-            AchievementItem(
-                id = "time_machine",
-                title = "Машина времени",
-                subtitle = "Разброс годов выпуска релизов",
-                badgeCode = "20Л",
-                unlocked = eraSpanYears >= 20,
-                progress = (eraSpanYears / 20f).coerceIn(0f, 1f),
-                metricText = "$eraSpanYears / 20 лет разброса",
-                accentHex = 0xFFFFCC00
-            ),
-            AchievementItem(
-                id = "marathon",
-                title = "Марафонец",
-                subtitle = "Самая длинная серия дней подряд",
-                badgeCode = "7Д",
-                unlocked = streakDays >= 7,
-                progress = (streakDays / 7f).coerceIn(0f, 1f),
-                metricText = "$streakDays / 7 дней подряд",
-                accentHex = 0xFF2ED573
-            ),
-            AchievementItem(
-                id = "connoisseur",
-                title = "Ценитель",
-                subtitle = "Высокий средний процент дослушивания",
-                badgeCode = "80%",
-                unlocked = totalPlays >= 10 && avgCompletion >= 80,
-                progress = if (totalPlays >= 10) (avgCompletion / 80f).coerceIn(0f, 1f) else (avgCompletion / 80f * 0.5f).coerceIn(0f, 1f),
-                metricText = "$avgCompletion% дослушивания",
-                accentHex = 0xFF00D2FF
-            ),
-            AchievementItem(
-                id = "explorer",
-                title = "Открыватель",
-                subtitle = "Новые артисты за период",
-                badgeCode = "NEW",
-                unlocked = newArtistsCount >= 15,
-                progress = (newArtistsCount / 15f).coerceIn(0f, 1f),
-                metricText = "$newArtistsCount / 15 новых артистов",
-                accentHex = 0xFFFFCC00
-            ),
-            AchievementItem(
-                id = "multiplayer",
-                title = "Мультиплеер",
-                subtitle = "Музыка из разных источников",
-                badgeCode = "2+",
-                unlocked = sourceStats.size >= 2,
-                progress = (sourceStats.size / 2f).coerceIn(0f, 1f),
-                metricText = "${sourceStats.size} / 2 источников",
-                accentHex = 0xFF2ED573
-            )
-        )
-        val achievements = rawAchievements.sortedByDescending { it.unlocked }
 
         return PeriodReport(
             periodLabel = filterLabel(filter),
@@ -598,8 +514,7 @@ object StatsCalculator {
             oldestTrack = oldestTrack,
             newestTrack = newestTrack,
             sourceStats = sourceStats,
-            personalRecords = personalRecords,
-            achievements = achievements
+            personalRecords = personalRecords
         )
     }
 
