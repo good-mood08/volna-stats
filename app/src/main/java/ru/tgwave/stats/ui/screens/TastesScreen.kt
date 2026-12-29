@@ -2,7 +2,6 @@ package ru.tgwave.stats.ui.screens
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.animateIntAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -50,9 +49,6 @@ import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.layout.boundsInWindow
-import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -768,25 +764,6 @@ private fun PersonalRecordsCard(
             ?.let { it.coverUrl ?: it.artistImageUrl }
     }
 
-    var counterTriggered by remember(
-        records.peakDayMinutes,
-        records.longestSessionMinutes,
-        records.mostDiverseDayArtists
-    ) { mutableStateOf(false) }
-
-    val screenHeightPx = with(LocalDensity.current) {
-        LocalConfiguration.current.screenHeightDp.dp.toPx()
-    }
-    val animatedSessionMinutes by animateIntAsState(
-        targetValue = if (counterTriggered) records.longestSessionMinutes.coerceAtLeast(0) else 0,
-        animationSpec = tween(durationMillis = 950, easing = FastOutSlowInEasing),
-        label = "sessionCounter"
-    )
-    val animatedDiverseArtists by animateIntAsState(
-        targetValue = if (counterTriggered) records.mostDiverseDayArtists.coerceAtLeast(0) else 0,
-        animationSpec = tween(durationMillis = 950, easing = FastOutSlowInEasing),
-        label = "diverseCounter"
-    )
     val digitCount = maxOf(3, records.peakDayMinutes.coerceAtLeast(0).toString().length)
     val peakDigits = records.peakDayMinutes.coerceAtLeast(0).toString().padStart(digitCount, '0')
     val peakSubtitle = buildString {
@@ -834,18 +811,10 @@ private fun PersonalRecordsCard(
                 }
             }
 
-            // Recessed Mechanical 3D Split-Flap Scoreboard Window — flips when scrolled into view
+            // Recessed Mechanical 3D Split-Flap Scoreboard Window (zero scroll callbacks)
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .onGloballyPositioned { coords ->
-                        if (!counterTriggered) {
-                            val b = coords.boundsInWindow()
-                            if (b.top < screenHeightPx * 0.88f && b.bottom > 0f) {
-                                counterTriggered = true
-                            }
-                        }
-                    }
                     .clip(RoundedCornerShape(16.dp))
                     .background(Color(0xFF08090D))
                     .border(0.9.dp, YandexColors.Yellow.copy(alpha = 0.28f), RoundedCornerShape(16.dp))
@@ -907,9 +876,8 @@ private fun PersonalRecordsCard(
                         peakDigits.forEachIndexed { idx, ch ->
                             SplitFlapDigitTile(
                                 targetDigit = ch,
-                                triggered = counterTriggered,
-                                staggerDelayMs = idx * 85L,
-                                flipSteps = 5 + idx
+                                staggerDelayMs = 180L + idx * 65L,
+                                flipSteps = 3
                             )
                         }
                         Text(
@@ -960,7 +928,7 @@ private fun PersonalRecordsCard(
                         maxLines = 1
                     )
                     Text(
-                        text = "$animatedSessionMinutes мин",
+                        text = "${records.longestSessionMinutes} мин",
                         color = Color.White,
                         fontSize = 20.sp,
                         fontWeight = FontWeight.Black,
@@ -1007,7 +975,7 @@ private fun PersonalRecordsCard(
                         maxLines = 1
                     )
                     Text(
-                        text = "$animatedDiverseArtists арт.",
+                        text = "${records.mostDiverseDayArtists} арт.",
                         color = Color.White,
                         fontSize = 20.sp,
                         fontWeight = FontWeight.Black,
@@ -1112,47 +1080,47 @@ private val BottomHalfShape = GenericShape { size, _ ->
     addRect(androidx.compose.ui.geometry.Rect(0f, size.height * 0.5f, size.width, size.height))
 }
 
+private val TopFlapBrush = Brush.verticalGradient(listOf(Color(0xFF212432), Color(0xFF161822)))
+private val BottomFlapBrush = Brush.verticalGradient(listOf(Color(0xFF12141C), Color(0xFF191C27)))
+
 @Composable
 private fun SplitFlapDigitTile(
     targetDigit: Char,
-    triggered: Boolean,
     staggerDelayMs: Long,
     flipSteps: Int
 ) {
-    var currentChar by remember(targetDigit) { mutableStateOf('0') }
-    var nextChar by remember(targetDigit) { mutableStateOf('0') }
+    val targetInt = targetDigit.digitToIntOrNull() ?: 0
+    val count = maxOf(1, flipSteps)
+    val initialDigit = remember(targetDigit, count) {
+        (targetInt - count).mod(10).digitToChar()
+    }
+    var currentChar by remember(targetDigit) { mutableStateOf(initialDigit) }
+    var nextChar by remember(targetDigit) { mutableStateOf(initialDigit) }
+    var isFlipping by remember(targetDigit) { mutableStateOf(false) }
     val flipProgress = remember(targetDigit) { Animatable(0f) }
 
-    LaunchedEffect(triggered, targetDigit) {
-        if (!triggered) {
-            currentChar = '0'
-            nextChar = '0'
-            flipProgress.snapTo(0f)
-            return@LaunchedEffect
-        }
-        val targetInt = targetDigit.digitToIntOrNull() ?: 0
-        val count = maxOf(2, flipSteps)
-        val startVal = (targetInt - count).mod(10)
-        val sequence = (1..count).map { step -> ((startVal + step) % 10).digitToChar() }
-
-        currentChar = sequence.firstOrNull()?.let { ((it.digitToInt() + 9) % 10).digitToChar() } ?: '0'
-        nextChar = currentChar
+    LaunchedEffect(targetDigit) {
+        val sequence = (1..count).map { step -> ((targetInt - count + step).mod(10)).digitToChar() }
+        currentChar = initialDigit
+        nextChar = initialDigit
+        isFlipping = false
+        flipProgress.snapTo(0f)
         delay(staggerDelayMs)
+        isFlipping = true
         for (stepChar in sequence) {
             nextChar = stepChar
             flipProgress.snapTo(0f)
             flipProgress.animateTo(
                 targetValue = 1f,
-                animationSpec = tween(durationMillis = 115, easing = FastOutSlowInEasing)
+                animationSpec = tween(durationMillis = 125, easing = FastOutSlowInEasing)
             )
             currentChar = stepChar
             flipProgress.snapTo(0f)
         }
+        isFlipping = false
     }
 
-    val p = flipProgress.value
     val density = LocalDensity.current.density
-    val topStaticChar = if (p > 0.001f) nextChar else currentChar
 
     Box(
         modifier = Modifier
@@ -1161,9 +1129,9 @@ private fun SplitFlapDigitTile(
             .background(Color(0xFF0B0C11))
             .border(0.8.dp, Color.White.copy(alpha = 0.14f), RoundedCornerShape(8.dp))
     ) {
-        // Static Top Half (reveals nextChar as top flap falls)
+        // Static Top Half (reveals nextChar as top flap folds down)
         FlapHalfFace(
-            digit = topStaticChar,
+            digit = if (isFlipping) nextChar else currentChar,
             isTop = true,
             modifier = Modifier
                 .fillMaxSize()
@@ -1179,16 +1147,20 @@ private fun SplitFlapDigitTile(
                 .clip(BottomHalfShape)
         )
 
-        // Animated Hinged Flap — first half (0..0.5): top flap folds downward around center hinge
-        if (p in 0.001f..0.5f) {
-            val shadeAlpha = (p * 2f) * 0.56f
+        // Moving flaps mounted ONLY during the short flip burst; flipProgress.value read strictly in GPU layer phase
+        if (isFlipping) {
             Box(
                 modifier = Modifier
                     .fillMaxSize()
                     .graphicsLayer {
-                        transformOrigin = TransformOrigin(0.5f, 0.5f)
-                        rotationX = -p * 180f
-                        cameraDistance = 12f * density
+                        val p = flipProgress.value
+                        val show = p <= 0.5f
+                        alpha = if (show) 1f else 0f
+                        if (show) {
+                            transformOrigin = TransformOrigin(0.5f, 0.5f)
+                            rotationX = -p * 180f
+                            cameraDistance = 12f * density
+                        }
                     }
                     .clip(TopHalfShape)
             ) {
@@ -1197,24 +1169,20 @@ private fun SplitFlapDigitTile(
                     isTop = true,
                     modifier = Modifier.fillMaxSize()
                 )
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .background(Color.Black.copy(alpha = shadeAlpha))
-                )
             }
-        }
 
-        // Animated Hinged Flap — second half (0.5..1.0): bottom flap unfolds downward onto bottom half
-        if (p > 0.5f) {
-            val sheenAlpha = ((1f - p) * 2f) * 0.22f
             Box(
                 modifier = Modifier
                     .fillMaxSize()
                     .graphicsLayer {
-                        transformOrigin = TransformOrigin(0.5f, 0.5f)
-                        rotationX = (1f - p) * 180f
-                        cameraDistance = 12f * density
+                        val p = flipProgress.value
+                        val show = p > 0.5f
+                        alpha = if (show) 1f else 0f
+                        if (show) {
+                            transformOrigin = TransformOrigin(0.5f, 0.5f)
+                            rotationX = (1f - p) * 180f
+                            cameraDistance = 12f * density
+                        }
                     }
                     .clip(BottomHalfShape)
             ) {
@@ -1222,11 +1190,6 @@ private fun SplitFlapDigitTile(
                     digit = nextChar,
                     isTop = false,
                     modifier = Modifier.fillMaxSize()
-                )
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .background(Color.White.copy(alpha = sheenAlpha))
                 )
             }
         }
@@ -1261,14 +1224,7 @@ private fun FlapHalfFace(
     modifier: Modifier = Modifier
 ) {
     Box(
-        modifier = modifier
-            .background(
-                if (isTop) {
-                    Brush.verticalGradient(listOf(Color(0xFF212432), Color(0xFF161822)))
-                } else {
-                    Brush.verticalGradient(listOf(Color(0xFF12141C), Color(0xFF191C27)))
-                }
-            ),
+        modifier = modifier.background(if (isTop) TopFlapBrush else BottomFlapBrush),
         contentAlignment = Alignment.Center
     ) {
         Text(
