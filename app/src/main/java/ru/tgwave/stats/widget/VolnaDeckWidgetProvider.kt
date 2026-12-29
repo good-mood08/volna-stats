@@ -23,10 +23,12 @@ class VolnaDeckWidgetProvider : AppWidgetProvider() {
         appWidgetManager: AppWidgetManager,
         appWidgetIds: IntArray
     ) {
+        val appContext = context.applicationContext
+        TelegramMediaListenerService.refreshActiveSessionsNow(appContext)
         val pending = goAsync()
         receiverScope.launch {
             try {
-                VolnaWidgetUpdater.updateAllWidgetsSync(context.applicationContext)
+                VolnaWidgetUpdater.updateAllWidgetsSync(appContext)
             } finally {
                 pending.finish()
             }
@@ -34,7 +36,9 @@ class VolnaDeckWidgetProvider : AppWidgetProvider() {
     }
 
     override fun onEnabled(context: Context) {
-        VolnaWidgetUpdater.requestUpdate(context.applicationContext, delayMs = 0L)
+        val appContext = context.applicationContext
+        TelegramMediaListenerService.refreshActiveSessionsNow(appContext)
+        VolnaWidgetUpdater.requestUpdate(appContext, delayMs = 0L)
     }
 
     override fun onAppWidgetOptionsChanged(
@@ -47,15 +51,15 @@ class VolnaDeckWidgetProvider : AppWidgetProvider() {
     }
 
     override fun onReceive(context: Context, intent: Intent) {
-        val action = intent.action
-        when (action) {
+        val appContext = context.applicationContext
+        when (intent.action) {
             VolnaWidgetUpdater.ACTION_PLAY_PAUSE -> {
                 val handled = TelegramMediaListenerService.togglePlayPause()
                 if (handled) {
-                    VolnaWidgetUpdater.requestUpdate(context.applicationContext, delayMs = 350L)
+                    VolnaWidgetUpdater.requestUpdate(appContext, delayMs = 350L)
                 } else {
+                    TelegramMediaListenerService.refreshActiveSessionsNow(appContext)
                     val pending = goAsync()
-                    val appContext = context.applicationContext
                     receiverScope.launch {
                         try {
                             val repo = StatsRepository.getInstance(appContext)
@@ -82,12 +86,16 @@ class VolnaDeckWidgetProvider : AppWidgetProvider() {
                 }
             }
             VolnaWidgetUpdater.ACTION_NEXT -> {
-                TelegramMediaListenerService.skipToNext()
-                VolnaWidgetUpdater.requestUpdate(context.applicationContext, delayMs = 350L)
+                if (!TelegramMediaListenerService.skipToNext()) {
+                    TelegramMediaListenerService.refreshActiveSessionsNow(appContext)
+                }
+                VolnaWidgetUpdater.requestUpdate(appContext, delayMs = 350L)
             }
             VolnaWidgetUpdater.ACTION_PREV -> {
-                TelegramMediaListenerService.skipToPrevious()
-                VolnaWidgetUpdater.requestUpdate(context.applicationContext, delayMs = 350L)
+                if (!TelegramMediaListenerService.skipToPrevious()) {
+                    TelegramMediaListenerService.refreshActiveSessionsNow(appContext)
+                }
+                VolnaWidgetUpdater.requestUpdate(appContext, delayMs = 350L)
             }
             else -> super.onReceive(context, intent)
         }

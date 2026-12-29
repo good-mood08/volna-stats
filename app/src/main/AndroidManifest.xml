@@ -65,6 +65,9 @@
                 <category android:name="android.intent.category.DEFAULT" />
                 <data android:mimeType="text/plain" />
             </intent-filter>
+            <meta-data
+                android:name="android.app.shortcuts"
+                android:resource="@xml/shortcuts" />
         </activity>
 
         <service
@@ -93,6 +96,8 @@
             android:label="@string/widget_deck_label">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <intent-filter>
                 <action android:name="ru.tgwave.stats.widget.ACTION_PLAY_PAUSE" />
                 <action android:name="ru.tgwave.stats.widget.ACTION_NEXT" />
                 <action android:name="ru.tgwave.stats.widget.ACTION_PREV" />

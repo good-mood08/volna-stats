@@ -11,12 +11,11 @@ import android.graphics.Color
 import android.graphics.LinearGradient
 import android.graphics.Paint
 import android.graphics.Path
-import android.graphics.PorterDuff
-import android.graphics.PorterDuffXfermode
 import android.graphics.RadialGradient
 import android.graphics.Rect
 import android.graphics.RectF
 import android.graphics.Shader
+import android.os.SystemClock
 import android.view.View
 import android.widget.RemoteViews
 import androidx.compose.ui.graphics.asAndroidBitmap
@@ -31,6 +30,7 @@ import ru.tgwave.stats.R
 import ru.tgwave.stats.data.StatsRepository
 import ru.tgwave.stats.data.WidgetSnapshot
 import ru.tgwave.stats.domain.LiveNowPlaying
+import ru.tgwave.stats.service.TelegramMediaListenerService
 import ru.tgwave.stats.ui.components.loadCachedBitmapSync
 import ru.tgwave.stats.ui.components.loadImageBitmap
 import kotlin.math.abs
@@ -49,8 +49,11 @@ object VolnaWidgetUpdater {
     const val EXTRA_FOLLOW_LIVE = "volna_widget_follow_live"
 
     const val NAV_OPEN_LYRICS = "open_lyrics"
+    const val NAV_OPEN_LYRICS_LATEST = "open_lyrics_latest"
     const val NAV_OPEN_TRACK = "open_track"
     const val NAV_OPEN_HOME = "open_home"
+    const val NAV_PIN_DECK = "pin_widget_deck"
+    const val NAV_PIN_MINI = "pin_widget_mini"
 
     private const val REQ_HOME_DECK = 4101
     private const val REQ_TRACK_DECK = 4102
@@ -69,6 +72,9 @@ object VolnaWidgetUpdater {
 
     @Volatile
     private var lastLiveSignature: String? = null
+
+    @Volatile
+    private var lastSessionRefreshMs: Long = 0L
 
     private val fallbackGradients = listOf(
         Color.parseColor("#FFFED42B") to Color.parseColor("#FFFF6B35"),
@@ -94,15 +100,16 @@ object VolnaWidgetUpdater {
             append(nowPlaying?.isPlaying ?: false).append('|')
             append(nowPlaying?.packageName.orEmpty()).append('|')
             append(nowPlaying?.coverUrl.orEmpty()).append('|')
-            append(nowPlaying?.coverBitmap != null)
+            append(nowPlaying?.artistImageUrl.orEmpty()).append('|')
+            append(System.identityHashCode(nowPlaying?.coverBitmap))
         }
         if (signature == lastLiveSignature) return
         lastLiveSignature = signature
         if (!hasAnyWidgets(appContext)) return
-        requestUpdate(appContext, delayMs = 200L)
+        requestUpdate(appContext, delayMs = 150L)
     }
 
-    fun requestUpdate(context: Context, delayMs: Long = 250L) {
+    fun requestUpdate(context: Context, delayMs: Long = 220L) {
         val appContext = context.applicationContext
         if (!hasAnyWidgets(appContext)) return
         updateJob?.cancel()
@@ -121,43 +128,59 @@ object VolnaWidgetUpdater {
         val miniIds = manager.getAppWidgetIds(ComponentName(appContext, VolnaMiniWidgetProvider::class.java))
         if (deckIds.isEmpty() && miniIds.isEmpty()) return
 
-        val snapshot = StatsRepository.getInstance(appContext).loadWidgetSnapshot()
+        val repo = StatsRepository.getInstance(appContext)
+        if (repo.liveNowPlaying.value == null) {
+            val now = SystemClock.elapsedRealtime()
+            if (now - lastSessionRefreshMs > 1500L) {
+                lastSessionRefreshMs = now
+                TelegramMediaListenerService.refreshActiveSessionsNow(appContext)
+            }
+        }
+
+        val snapshot = repo.loadWidgetSnapshot()
         val rawCover = resolveCoverBitmap(appContext, snapshot)
         val accentColor = if (rawCover != null) extractAccentColor(rawCover) else Color.parseColor("#FFFFE01B")
 
         val coverDeck = renderRoundedCover(
             raw = rawCover,
             fallbackTitle = snapshot.trackArtist ?: snapshot.trackTitle ?: "Волна",
-            sizePx = 136,
-            radiusPx = 24f
+            sizePx = 160,
+            radiusPx = 28f
         )
         val coverMini = renderRoundedCover(
             raw = rawCover,
             fallbackTitle = snapshot.trackArtist ?: snapshot.trackTitle ?: "Волна",
-            sizePx = 112,
-            radiusPx = 20f
+            sizePx = 120,
+            radiusPx = 24f
         )
-        val glowDeck = renderAmbientGlowBitmap(
-            width = 240,
-            height = 120,
-            cornerRadiusPx = 28f,
+        val glowAlpha = if (snapshot.isLive && snapshot.isPlaying) 68 else 46
+        val chassisDeck = renderDeckChassisBitmap(
+            width = 540,
+            height = 260,
+            cornerRadiusPx = 42f,
             accentColor = accentColor,
-            alpha = if (snapshot.isLive && snapshot.isPlaying) 52 else 34
+            glowAlpha = glowAlpha,
+            glowCenterX = 0.14f,
+            glowCenterY = 0.36f,
+            showSpeakerGrille = true
         )
-        val glowMini = renderAmbientGlowBitmap(
-            width = 160,
-            height = 160,
-            cornerRadiusPx = 30f,
+        val chassisMini = renderDeckChassisBitmap(
+            width = 320,
+            height = 320,
+            cornerRadiusPx = 46f,
             accentColor = accentColor,
-            alpha = if (snapshot.isLive && snapshot.isPlaying) 50 else 32
+            glowAlpha = glowAlpha,
+            glowCenterX = 0.24f,
+            glowCenterY = 0.24f,
+            showSpeakerGrille = false
         )
 
         if (deckIds.isNotEmpty()) {
-            val deckViews = buildDeckViews(appContext, snapshot, coverDeck, glowDeck)
+            val deckViews = buildDeckViews(appContext, snapshot, coverDeck, chassisDeck)
             manager.updateAppWidget(deckIds, deckViews)
         }
         if (miniIds.isNotEmpty()) {
-            val miniViews = buildMiniViews(appContext, snapshot, coverMini, glowMini)
+            val miniViews = buildMiniViews(appContext, snapshot, coverMini, chassisMini)
             manager.updateAppWidget(miniIds, miniViews)
         }
     }
@@ -192,10 +215,10 @@ object VolnaWidgetUpdater {
         context: Context,
         snapshot: WidgetSnapshot,
         coverBitmap: Bitmap,
-        glowBitmap: Bitmap
+        chassisBitmap: Bitmap
     ): RemoteViews {
         val views = RemoteViews(context.packageName, R.layout.widget_volna_deck)
-        views.setImageViewBitmap(R.id.widget_ambient_glow, glowBitmap)
+        views.setImageViewBitmap(R.id.widget_ambient_glow, chassisBitmap)
         views.setImageViewBitmap(R.id.widget_cover, coverBitmap)
 
         val hasTrack = !snapshot.trackTitle.isNullOrBlank()
@@ -269,10 +292,10 @@ object VolnaWidgetUpdater {
         context: Context,
         snapshot: WidgetSnapshot,
         coverBitmap: Bitmap,
-        glowBitmap: Bitmap
+        chassisBitmap: Bitmap
     ): RemoteViews {
         val views = RemoteViews(context.packageName, R.layout.widget_volna_mini)
-        views.setImageViewBitmap(R.id.widget_ambient_glow, glowBitmap)
+        views.setImageViewBitmap(R.id.widget_ambient_glow, chassisBitmap)
         views.setImageViewBitmap(R.id.widget_cover, coverBitmap)
 
         val hasTrack = !snapshot.trackTitle.isNullOrBlank()
@@ -429,11 +452,11 @@ object VolnaWidgetUpdater {
 
         val strokePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             style = Paint.Style.STROKE
-            strokeWidth = 2f
-            color = Color.argb(46, 255, 255, 255)
+            strokeWidth = 2.5f
+            color = Color.argb(58, 255, 255, 255)
         }
         canvas.drawRoundRect(
-            RectF(1f, 1f, sizePx - 1f, sizePx - 1f),
+            RectF(1.25f, 1.25f, sizePx - 1.25f, sizePx - 1.25f),
             radiusPx,
             radiusPx,
             strokePaint
@@ -465,17 +488,20 @@ object VolnaWidgetUpdater {
             val hsv = FloatArray(3)
             Color.RGBToHSV(r, g, b, hsv)
             hsv[1] = hsv[1].coerceAtLeast(0.45f).coerceAtMost(0.85f)
-            hsv[2] = hsv[2].coerceAtLeast(0.75f)
+            hsv[2] = hsv[2].coerceAtLeast(0.78f)
             Color.HSVToColor(hsv)
         }.getOrDefault(Color.parseColor("#FFFFE01B"))
     }
 
-    private fun renderAmbientGlowBitmap(
+    private fun renderDeckChassisBitmap(
         width: Int,
         height: Int,
         cornerRadiusPx: Float,
         accentColor: Int,
-        alpha: Int
+        glowAlpha: Int,
+        glowCenterX: Float,
+        glowCenterY: Float,
+        showSpeakerGrille: Boolean
     ): Bitmap {
         val out = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(out)
@@ -485,24 +511,83 @@ object VolnaWidgetUpdater {
         }
         canvas.clipPath(maskPath)
 
-        val glowColor = Color.argb(
-            alpha.coerceIn(0, 90),
+        // Base deep obsidian anodized gradient
+        val basePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            shader = LinearGradient(
+                0f, 0f, 0f, height.toFloat(),
+                Color.parseColor("#FF181A24"),
+                Color.parseColor("#FF0D0E14"),
+                Shader.TileMode.CLAMP
+            )
+        }
+        canvas.drawRect(rect, basePaint)
+
+        // Cover-tinted radial glow radiating from behind artwork
+        val primaryGlow = Color.argb(
+            glowAlpha.coerceIn(0, 95),
+            Color.red(accentColor),
+            Color.green(accentColor),
+            Color.blue(accentColor)
+        )
+        val midGlow = Color.argb(
+            (glowAlpha / 3).coerceIn(0, 40),
             Color.red(accentColor),
             Color.green(accentColor),
             Color.blue(accentColor)
         )
         val glowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            xfermode = PorterDuffXfermode(PorterDuff.Mode.SRC_OVER)
             shader = RadialGradient(
-                width * 0.18f,
-                height * 0.45f,
-                maxOf(width, height) * 0.72f,
-                intArrayOf(glowColor, Color.TRANSPARENT),
-                floatArrayOf(0f, 1f),
+                width * glowCenterX,
+                height * glowCenterY,
+                maxOf(width, height) * 0.62f,
+                intArrayOf(primaryGlow, midGlow, Color.TRANSPARENT),
+                floatArrayOf(0f, 0.5f, 1f),
                 Shader.TileMode.CLAMP
             )
         }
         canvas.drawRect(rect, glowPaint)
+
+        // Subtle machined top specular catch-light
+        val specPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            style = Paint.Style.STROKE
+            strokeWidth = 2f
+            shader = LinearGradient(
+                width * 0.1f, 0f, width * 0.9f, 0f,
+                intArrayOf(Color.TRANSPARENT, Color.argb(46, 255, 255, 255), Color.TRANSPARENT),
+                floatArrayOf(0f, 0.5f, 1f),
+                Shader.TileMode.CLAMP
+            )
+        }
+        canvas.drawLine(cornerRadiusPx, 2f, width - cornerRadiusPx, 2f, specPaint)
+
+        // Subtle 5x2 micro speaker-dot grille (Braun / Teenage Engineering detail)
+        if (showSpeakerGrille) {
+            val dotPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = Color.argb(28, 255, 255, 255)
+            }
+            val startX = width - 78f
+            val startY = 104f
+            val stepX = 11f
+            val stepY = 10f
+            for (row in 0 until 2) {
+                for (col in 0 until 5) {
+                    canvas.drawCircle(startX + col * stepX, startY + row * stepY, 2.1f, dotPaint)
+                }
+            }
+        }
+
+        // Outer hairline metallic frame
+        val borderPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            style = Paint.Style.STROKE
+            strokeWidth = 2f
+            color = Color.argb(34, 255, 255, 255)
+        }
+        canvas.drawRoundRect(
+            RectF(1f, 1f, width - 1f, height - 1f),
+            cornerRadiusPx,
+            cornerRadiusPx,
+            borderPaint
+        )
         return out
     }
 }

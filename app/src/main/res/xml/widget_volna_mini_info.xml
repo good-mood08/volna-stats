@@ -7,6 +7,7 @@
     android:minHeight="110dp"
     android:minResizeWidth="110dp"
     android:minResizeHeight="104dp"
+    android:previewImage="@drawable/widget_preview_mini"
     android:previewLayout="@layout/widget_volna_mini"
     android:resizeMode="horizontal|vertical"
     android:targetCellWidth="2"

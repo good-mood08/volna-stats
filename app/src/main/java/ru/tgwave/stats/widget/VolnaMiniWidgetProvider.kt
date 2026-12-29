@@ -8,6 +8,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
+import ru.tgwave.stats.service.TelegramMediaListenerService
 
 class VolnaMiniWidgetProvider : AppWidgetProvider() {
 
@@ -18,10 +19,12 @@ class VolnaMiniWidgetProvider : AppWidgetProvider() {
         appWidgetManager: AppWidgetManager,
         appWidgetIds: IntArray
     ) {
+        val appContext = context.applicationContext
+        TelegramMediaListenerService.refreshActiveSessionsNow(appContext)
         val pending = goAsync()
         receiverScope.launch {
             try {
-                VolnaWidgetUpdater.updateAllWidgetsSync(context.applicationContext)
+                VolnaWidgetUpdater.updateAllWidgetsSync(appContext)
             } finally {
                 pending.finish()
             }
@@ -29,7 +32,9 @@ class VolnaMiniWidgetProvider : AppWidgetProvider() {
     }
 
     override fun onEnabled(context: Context) {
-        VolnaWidgetUpdater.requestUpdate(context.applicationContext, delayMs = 0L)
+        val appContext = context.applicationContext
+        TelegramMediaListenerService.refreshActiveSessionsNow(appContext)
+        VolnaWidgetUpdater.requestUpdate(appContext, delayMs = 0L)
     }
 
     override fun onAppWidgetOptionsChanged(

@@ -5,21 +5,32 @@
             <item>
                 <shape android:shape="rectangle">
                     <corners android:radius="10dp" />
-                    <solid android:color="#FF020306" />
+                    <solid android:color="#FF030407" />
                 </shape>
             </item>
             <item
-                android:bottom="1.5dp"
-                android:top="1.5dp">
+                android:bottom="2dp"
+                android:top="2dp">
                 <shape android:shape="rectangle">
                     <corners android:radius="9dp" />
                     <gradient
                         android:angle="270"
-                        android:startColor="#FF1B1E29"
-                        android:endColor="#FF13151E" />
+                        android:startColor="#FF1B1F2B"
+                        android:endColor="#FF131620" />
                     <stroke
                         android:width="0.8dp"
-                        android:color="#1EFFFFFF" />
+                        android:color="#22FFFFFF" />
+                </shape>
+            </item>
+            <item
+                android:gravity="top|center_horizontal"
+                android:top="6dp">
+                <shape android:shape="rectangle">
+                    <size
+                        android:width="16dp"
+                        android:height="2dp" />
+                    <corners android:radius="2dp" />
+                    <solid android:color="#2AFFFFFF" />
                 </shape>
             </item>
         </layer-list>
@@ -29,23 +40,23 @@
             <item>
                 <shape android:shape="rectangle">
                     <corners android:radius="10dp" />
-                    <solid android:color="#FF020306" />
+                    <solid android:color="#FF030407" />
                 </shape>
             </item>
-            <item android:bottom="3dp">
+            <item android:bottom="4dp">
                 <shape android:shape="rectangle">
                     <corners android:radius="9dp" />
                     <gradient
                         android:angle="270"
-                        android:startColor="#FF2A2E3D"
-                        android:endColor="#FF181B25" />
+                        android:startColor="#FF2D3244"
+                        android:endColor="#FF191C27" />
                     <stroke
                         android:width="0.8dp"
-                        android:color="#1AFFFFFF" />
+                        android:color="#1EFFFFFF" />
                 </shape>
             </item>
             <item
-                android:bottom="4dp"
+                android:bottom="5dp"
                 android:left="6dp"
                 android:right="6dp"
                 android:top="1dp">
@@ -53,9 +64,20 @@
                     <corners android:radius="8dp" />
                     <gradient
                         android:angle="270"
-                        android:startColor="#2CFFFFFF"
+                        android:startColor="#36FFFFFF"
                         android:centerColor="#00FFFFFF"
                         android:endColor="#00FFFFFF" />
+                </shape>
+            </item>
+            <item
+                android:gravity="top|center_horizontal"
+                android:top="4dp">
+                <shape android:shape="rectangle">
+                    <size
+                        android:width="16dp"
+                        android:height="2dp" />
+                    <corners android:radius="2dp" />
+                    <solid android:color="#44FFFFFF" />
                 </shape>
             </item>
         </layer-list>

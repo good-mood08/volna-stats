@@ -6,4 +6,10 @@
     <string name="widget_deck_desc">Минуты за сегодня, серия дней, текущий трек, клавиши плеера и быстрый переход в караоке</string>
     <string name="widget_mini_label">Волна · Мини (2×2)</string>
     <string name="widget_mini_desc">Компактная дека: минуты дня, серия, пауза и текст трека в один тап</string>
+    <string name="shortcut_pin_deck_short">Виджет 4×2</string>
+    <string name="shortcut_pin_deck_long">Добавить виджет Дека 4×2</string>
+    <string name="shortcut_pin_mini_short">Виджет 2×2</string>
+    <string name="shortcut_pin_mini_long">Добавить виджет Мини 2×2</string>
+    <string name="shortcut_lyrics_short">Текст трека</string>
+    <string name="shortcut_lyrics_long">Открыть караоке трека</string>
 </resources>

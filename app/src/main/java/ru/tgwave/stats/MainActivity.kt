@@ -1,9 +1,13 @@
 package ru.tgwave.stats
 
+import android.appwidget.AppWidgetManager
+import android.content.ComponentName
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
 import android.provider.Settings
+import android.widget.Toast
+import androidx.lifecycle.lifecycleScope
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.BackHandler
@@ -89,6 +93,7 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import ru.tgwave.stats.data.AppUpdateState
+import ru.tgwave.stats.data.StatsRepository
 import ru.tgwave.stats.domain.ListeningEvent
 import ru.tgwave.stats.service.OemBackgroundHelper
 import ru.tgwave.stats.share.LyricQuoteExporter
@@ -122,6 +127,8 @@ import ru.tgwave.stats.ui.screens.WaveHomeScreen
 import ru.tgwave.stats.ui.theme.TGWaveTheme
 import ru.tgwave.stats.ui.theme.YandexColors
 import ru.tgwave.stats.ui.wrapped.WrappedStoriesOverlay
+import ru.tgwave.stats.widget.VolnaDeckWidgetProvider
+import ru.tgwave.stats.widget.VolnaMiniWidgetProvider
 import ru.tgwave.stats.widget.VolnaWidgetUpdater
 import java.time.Instant
 import java.time.LocalDate
@@ -184,6 +191,45 @@ class MainActivity : ComponentActivity() {
                 viewModel.closeLyrics()
                 viewModel.selectTab(AppTab.WAVE)
             }
+            VolnaWidgetUpdater.NAV_PIN_DECK -> requestPinWidget(VolnaDeckWidgetProvider::class.java)
+            VolnaWidgetUpdater.NAV_PIN_MINI -> requestPinWidget(VolnaMiniWidgetProvider::class.java)
+            VolnaWidgetUpdater.NAV_OPEN_LYRICS_LATEST -> {
+                if (viewModel.liveNowPlaying.value != null) {
+                    viewModel.openLiveLyrics()
+                } else {
+                    lifecycleScope.launch {
+                        val snap = withContext(Dispatchers.IO) {
+                            StatsRepository.getInstance(applicationContext).loadWidgetSnapshot()
+                        }
+                        if (!snap.trackTitle.isNullOrBlank()) {
+                            viewModel.openLyrics(
+                                artist = snap.trackArtist.orEmpty(),
+                                title = snap.trackTitle,
+                                coverUrl = snap.coverUrl,
+                                durationMs = snap.durationMs,
+                                followLive = snap.isLive
+                            )
+                        } else {
+                            viewModel.closeLyrics()
+                            viewModel.selectTab(AppTab.WAVE)
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private fun requestPinWidget(providerClass: Class<*>) {
+        val manager = AppWidgetManager.getInstance(this)
+        if (manager.isRequestPinAppWidgetSupported) {
+            val requested = runCatching {
+                manager.requestPinAppWidget(ComponentName(this, providerClass), null, null)
+            }.getOrDefault(false)
+            if (!requested) {
+                Toast.makeText(this, "Зажми рабочий стол → Виджеты → Волна", Toast.LENGTH_LONG).show()
+            }
+        } else {
+            Toast.makeText(this, "Зажми рабочий стол → Виджеты → Волна", Toast.LENGTH_LONG).show()
         }
     }
 

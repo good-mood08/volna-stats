@@ -37,6 +37,7 @@ import ru.tgwave.stats.domain.MediaSources
 import ru.tgwave.stats.domain.TelegramMetadataCleaner
 import ru.tgwave.stats.domain.TelegramPackages
 import ru.tgwave.stats.domain.YouTubeFilterVerdict
+import ru.tgwave.stats.widget.VolnaWidgetUpdater
 import java.io.File
 import java.io.FileOutputStream
 import java.util.Locale
@@ -495,7 +496,7 @@ class TelegramMediaListenerService : NotificationListenerService() {
 
             val ov = repository.findTrackOverride(cleaned.primaryArtist, cleaned.title)
                 ?: repository.findTrackOverride(cleaned.artistsDisplay, cleaned.title)
-            val bitmap = if (isUiObserving) extractBitmap(metadata) else null
+            val bitmap = if (hasActiveUiOrWidget()) extractBitmap(metadata) else null
             val savedCoverUri: String? = null
 
             val tracked = TrackedPlayback(
@@ -536,7 +537,7 @@ class TelegramMediaListenerService : NotificationListenerService() {
                     }
                 }
             }
-            if (isUiObserving || tracked.requiresCatalogVerification) {
+            if (hasActiveUiOrWidget() || tracked.requiresCatalogVerification) {
                 triggerPreviewEnrichIfNeeded(tracked)
             }
             updateTickerAndPublish()
@@ -563,7 +564,7 @@ class TelegramMediaListenerService : NotificationListenerService() {
         }
         existing.playbackSpeed = speed
         existing.lastKnownPositionMs = computeCurrentPositionMs(existing, playbackState)
-        if (isUiObserving && existing.coverBitmap == null &&
+        if (hasActiveUiOrWidget() && existing.coverBitmap == null &&
             (!existing.requiresCatalogVerification || existing.catalogVerified)
         ) {
             val bmp = extractBitmap(metadata)
@@ -925,6 +926,9 @@ class TelegramMediaListenerService : NotificationListenerService() {
         return !hasMusicCustomActions && !hasSkipActions
     }
 
+    private fun hasActiveUiOrWidget(): Boolean =
+        isUiObserving || VolnaWidgetUpdater.hasAnyWidgets(applicationContext)
+
     private fun logDiagnostic(signature: String, message: String) {
         if (lastDiagnosticSignature == signature) return
         lastDiagnosticSignature = signature
@@ -1020,6 +1024,35 @@ class TelegramMediaListenerService : NotificationListenerService() {
 
         fun notifySourcesChanged() {
             activeInstance?.refreshSessionsSafely()
+        }
+
+        fun refreshActiveSessionsNow(context: Context) {
+            val inst = activeInstance
+            if (inst == null) {
+                ensureServiceBound(context.applicationContext)
+                return
+            }
+            inst.serviceScope.launch {
+                inst.refreshSessionsSafely()
+                val tracked = inst.currentPlayback ?: return@launch
+                if (tracked.coverBitmap == null) {
+                    val meta = inst.activeSessionToken?.let { inst.registeredControllers[it]?.metadata }
+                    val bmp = inst.extractBitmap(meta)
+                    if (bmp != null) {
+                        tracked.coverBitmap = bmp
+                        if (tracked.localCoverUri == null) {
+                            launch(Dispatchers.IO) {
+                                val uri = inst.saveCoverLocally(tracked.sessionKey, bmp)
+                                if (uri != null && inst.currentPlayback === tracked) {
+                                    tracked.localCoverUri = uri
+                                }
+                            }
+                        }
+                    }
+                }
+                inst.triggerPreviewEnrichIfNeeded(tracked)
+                inst.publishLive(tracked)
+            }
         }
 
         fun seekCurrentPlayback(positionMs: Long): Boolean {

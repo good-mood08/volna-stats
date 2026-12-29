@@ -261,7 +261,7 @@ class StatsRepository private constructor(context: Context) {
                 if (durationMs > 0L) total.coerceAtMost(durationMs + 10_000L) else total
             }
             db.updateEventListenedMs(existingId, mergedListened)
-            if (notifyUi) notifyChanged()
+            if (notifyUi) notifyChanged() else VolnaWidgetUpdater.requestUpdate(appContext)
             return existingId to prevListenedMs
         }
 
@@ -292,7 +292,7 @@ class StatsRepository private constructor(context: Context) {
             ),
             manualOverride = ov != null
         )
-        if (notifyUi) notifyChanged()
+        if (notifyUi) notifyChanged() else VolnaWidgetUpdater.requestUpdate(appContext)
         if (ov == null || ov.coverUrl.isNullOrBlank()) {
             scope.launch {
                 val enriched = enricher.enrich(effPrimaryArtist, effTitle)
@@ -313,7 +313,7 @@ class StatsRepository private constructor(context: Context) {
                     forceCanonicalUpdate = enriched.isVerified && ov == null,
                     allowManualOverrideRefresh = ov != null
                 )
-                if (notifyUi) notifyChanged()
+                if (notifyUi) notifyChanged() else VolnaWidgetUpdater.requestUpdate(appContext)
             }
         }
         return id to 0L
@@ -557,7 +557,7 @@ class StatsRepository private constructor(context: Context) {
         if (eventId <= 0L) return
         scope.launch {
             db.updateEventListenedMs(eventId, listenedMs)
-            if (notifyUi) notifyChanged()
+            if (notifyUi) notifyChanged() else VolnaWidgetUpdater.requestUpdate(appContext)
         }
     }
 
