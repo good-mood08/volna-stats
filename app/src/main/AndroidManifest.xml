@@ -87,6 +87,33 @@
             </intent-filter>
         </receiver>
 
+        <receiver
+            android:name=".widget.VolnaDeckWidgetProvider"
+            android:exported="true"
+            android:label="@string/widget_deck_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="ru.tgwave.stats.widget.ACTION_PLAY_PAUSE" />
+                <action android:name="ru.tgwave.stats.widget.ACTION_NEXT" />
+                <action android:name="ru.tgwave.stats.widget.ACTION_PREV" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_volna_deck_info" />
+        </receiver>
+
+        <receiver
+            android:name=".widget.VolnaMiniWidgetProvider"
+            android:exported="true"
+            android:label="@string/widget_mini_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_volna_mini_info" />
+        </receiver>
+
         <service
             android:name=".service.OfflineSyncJobService"
             android:exported="false"

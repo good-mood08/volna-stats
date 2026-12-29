@@ -2,4 +2,8 @@
 <resources>
     <string name="app_name">Волна</string>
     <string name="service_name">Волна — трекер музыки</string>
+    <string name="widget_deck_label">Волна · Дека (4×2)</string>
+    <string name="widget_deck_desc">Минуты за сегодня, серия дней, текущий трек, клавиши плеера и быстрый переход в караоке</string>
+    <string name="widget_mini_label">Волна · Мини (2×2)</string>
+    <string name="widget_mini_desc">Компактная дека: минуты дня, серия, пауза и текст трека в один тап</string>
 </resources>

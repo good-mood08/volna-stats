@@ -122,6 +122,7 @@ import ru.tgwave.stats.ui.screens.WaveHomeScreen
 import ru.tgwave.stats.ui.theme.TGWaveTheme
 import ru.tgwave.stats.ui.theme.YandexColors
 import ru.tgwave.stats.ui.wrapped.WrappedStoriesOverlay
+import ru.tgwave.stats.widget.VolnaWidgetUpdater
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -147,6 +148,43 @@ class MainActivity : ComponentActivity() {
         super.onNewIntent(intent)
         setIntent(intent)
         handleShareIntent(intent)
+        handleWidgetIntent(intent)
+    }
+
+    private fun handleWidgetIntent(intent: Intent?) {
+        val action = intent?.getStringExtra(VolnaWidgetUpdater.EXTRA_WIDGET_ACTION) ?: return
+        intent.removeExtra(VolnaWidgetUpdater.EXTRA_WIDGET_ACTION)
+        val artist = intent.getStringExtra(VolnaWidgetUpdater.EXTRA_TRACK_ARTIST).orEmpty()
+        val title = intent.getStringExtra(VolnaWidgetUpdater.EXTRA_TRACK_TITLE).orEmpty()
+        val coverUrl = intent.getStringExtra(VolnaWidgetUpdater.EXTRA_TRACK_COVER)?.takeIf { it.isNotBlank() }
+        val durationMs = intent.getLongExtra(VolnaWidgetUpdater.EXTRA_TRACK_DURATION_MS, 0L)
+        val followLive = intent.getBooleanExtra(VolnaWidgetUpdater.EXTRA_FOLLOW_LIVE, false)
+        when (action) {
+            VolnaWidgetUpdater.NAV_OPEN_LYRICS -> {
+                if (followLive && viewModel.liveNowPlaying.value != null) {
+                    viewModel.openLiveLyrics()
+                } else if (title.isNotBlank()) {
+                    viewModel.openLyrics(
+                        artist = artist,
+                        title = title,
+                        coverUrl = coverUrl,
+                        durationMs = durationMs,
+                        followLive = followLive
+                    )
+                }
+            }
+            VolnaWidgetUpdater.NAV_OPEN_TRACK -> {
+                if (followLive && viewModel.liveNowPlaying.value != null) {
+                    viewModel.openLiveTrack()
+                } else if (title.isNotBlank()) {
+                    viewModel.openTrack(artistName = artist, title = title, followLive = followLive)
+                }
+            }
+            VolnaWidgetUpdater.NAV_OPEN_HOME -> {
+                viewModel.closeLyrics()
+                viewModel.selectTab(AppTab.WAVE)
+            }
+        }
     }
 
     private fun handleShareIntent(intent: Intent?) {
@@ -208,6 +246,7 @@ class MainActivity : ComponentActivity() {
             navigationBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
         )
         handleShareIntent(intent)
+        handleWidgetIntent(intent)
 
         setContent {
             TGWaveTheme {

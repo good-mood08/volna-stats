@@ -2,6 +2,7 @@ package ru.tgwave.stats.data
 
 import android.content.Context
 import android.content.SharedPreferences
+import android.graphics.Bitmap
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -23,11 +24,28 @@ import ru.tgwave.stats.domain.TrackDetailReport
 import ru.tgwave.stats.domain.YearMonthKey
 import ru.tgwave.stats.service.BackgroundJobs
 import ru.tgwave.stats.service.TrackLaunchHelper
+import ru.tgwave.stats.widget.VolnaWidgetUpdater
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
+import kotlin.math.roundToInt
+
+data class WidgetSnapshot(
+    val todayMinutes: Int,
+    val todayPlays: Int,
+    val currentStreakDays: Int,
+    val isLive: Boolean,
+    val isPlaying: Boolean,
+    val trackTitle: String?,
+    val trackArtist: String?,
+    val sourceLabel: String?,
+    val sourcePackage: String?,
+    val coverUrl: String?,
+    val coverBitmap: Bitmap?,
+    val durationMs: Long
+)
 
 class StatsRepository private constructor(context: Context) {
 
@@ -196,6 +214,7 @@ class StatsRepository private constructor(context: Context) {
 
     fun updateLiveNowPlaying(nowPlaying: LiveNowPlaying?) {
         _liveNowPlaying.value = nowPlaying
+        VolnaWidgetUpdater.onLiveStateChanged(appContext, nowPlaying)
     }
 
     fun notifyUiResumed() {
@@ -690,8 +709,77 @@ class StatsRepository private constructor(context: Context) {
         return Triple(parsed.size, added, skipped)
     }
 
+    fun loadWidgetSnapshot(zoneId: ZoneId = ZoneId.systemDefault()): WidgetSnapshot {
+        val all = db.getAllEvents()
+        val events = all.filter { !it.isDemo }.ifEmpty { all }
+        val today = LocalDate.now(zoneId)
+        val activeDates = HashSet<LocalDate>()
+        var todayMs = 0L
+        var todayPlays = 0
+        for (ev in events) {
+            val d = Instant.ofEpochMilli(ev.playedAtEpochMs).atZone(zoneId).toLocalDate()
+            activeDates.add(d)
+            if (d == today) {
+                todayMs += ev.listenedMs.coerceAtLeast(0L)
+                todayPlays++
+            }
+        }
+        val todayMinutes = (todayMs / 60_000.0).roundToInt()
+
+        var streak = 0
+        var cursor = when {
+            activeDates.contains(today) -> today
+            activeDates.contains(today.minusDays(1)) -> today.minusDays(1)
+            else -> null
+        }
+        while (cursor != null && activeDates.contains(cursor)) {
+            streak++
+            cursor = cursor.minusDays(1)
+        }
+
+        val live = _liveNowPlaying.value
+        return if (live != null) {
+            val matchedCover = live.coverUrl?.takeIf { it.isNotBlank() }
+                ?: live.artistImageUrl?.takeIf { it.isNotBlank() }
+                ?: events.firstOrNull {
+                    it.title.equals(live.title, ignoreCase = true) && !it.coverUrl.isNullOrBlank()
+                }?.coverUrl
+            WidgetSnapshot(
+                todayMinutes = todayMinutes,
+                todayPlays = todayPlays,
+                currentStreakDays = streak,
+                isLive = true,
+                isPlaying = live.isPlaying,
+                trackTitle = live.title,
+                trackArtist = live.artist,
+                sourceLabel = MediaSources.classifyPackage(live.packageName)?.shortLabel,
+                sourcePackage = live.packageName,
+                coverUrl = matchedCover,
+                coverBitmap = live.coverBitmap,
+                durationMs = live.durationMs
+            )
+        } else {
+            val last = events.maxByOrNull { it.playedAtEpochMs }
+            WidgetSnapshot(
+                todayMinutes = todayMinutes,
+                todayPlays = todayPlays,
+                currentStreakDays = streak,
+                isLive = false,
+                isPlaying = false,
+                trackTitle = last?.title,
+                trackArtist = last?.artistsDisplay?.takeIf { it.isNotBlank() } ?: last?.primaryArtist,
+                sourceLabel = last?.sourcePackage?.let { MediaSources.classifyPackage(it)?.shortLabel },
+                sourcePackage = last?.sourcePackage,
+                coverUrl = last?.coverUrl ?: last?.artistImageUrl,
+                coverBitmap = null,
+                durationMs = last?.durationMs ?: 0L
+            )
+        }
+    }
+
     private fun notifyChanged() {
         _eventsVersion.value = _eventsVersion.value + 1L
+        VolnaWidgetUpdater.requestUpdate(appContext)
     }
 
     companion object {

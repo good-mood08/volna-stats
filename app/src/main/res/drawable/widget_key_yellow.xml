@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="utf-8"?>
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:state_pressed="true">
+        <layer-list>
+            <item>
+                <shape android:shape="rectangle">
+                    <corners android:radius="10dp" />
+                    <solid android:color="#FF5C4B00" />
+                </shape>
+            </item>
+            <item
+                android:bottom="1.5dp"
+                android:top="1.5dp">
+                <shape android:shape="rectangle">
+                    <corners android:radius="9dp" />
+                    <gradient
+                        android:angle="270"
+                        android:startColor="#FFDEB800"
+                        android:endColor="#FFC9A500" />
+                    <stroke
+                        android:width="0.8dp"
+                        android:color="#40FFFFFF" />
+                </shape>
+            </item>
+        </layer-list>
+    </item>
+    <item>
+        <layer-list>
+            <item>
+                <shape android:shape="rectangle">
+                    <corners android:radius="10dp" />
+                    <solid android:color="#FF5C4B00" />
+                </shape>
+            </item>
+            <item android:bottom="3dp">
+                <shape android:shape="rectangle">
+                    <corners android:radius="9dp" />
+                    <gradient
+                        android:angle="270"
+                        android:startColor="#FFFFEB57"
+                        android:endColor="#FFF2C800" />
+                    <stroke
+                        android:width="0.8dp"
+                        android:color="#44FFFFFF" />
+                </shape>
+            </item>
+            <item
+                android:bottom="4dp"
+                android:left="6dp"
+                android:right="6dp"
+                android:top="1dp">
+                <shape android:shape="rectangle">
+                    <corners android:radius="8dp" />
+                    <gradient
+                        android:angle="270"
+                        android:startColor="#66FFFFFF"
+                        android:centerColor="#00FFFFFF"
+                        android:endColor="#00FFFFFF" />
+                </shape>
+            </item>
+        </layer-list>
+    </item>
+</selector>
