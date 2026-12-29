@@ -2894,7 +2894,7 @@ private fun SlideCollectiblePoster(
                         }
                     }
 
-                    // Perforated ticket stub divider
+                    // Clean dashed footer divider (no protruding edge circles)
                     Box(modifier = Modifier.fillMaxWidth().height(14.dp), contentAlignment = Alignment.Center) {
                         Canvas(modifier = Modifier.fillMaxSize()) {
                             val cy = size.height / 2f
@@ -2905,8 +2905,6 @@ private fun SlideCollectiblePoster(
                                 strokeWidth = 1.dp.toPx(),
                                 pathEffect = PathEffect.dashPathEffect(floatArrayOf(7f, 6f), 0f)
                             )
-                            drawCircle(color = Color(0xFF0A0A10), radius = 7.dp.toPx(), center = Offset(-12.dp.toPx(), cy))
-                            drawCircle(color = Color(0xFF0A0A10), radius = 7.dp.toPx(), center = Offset(size.width + 12.dp.toPx(), cy))
                         }
                     }
 

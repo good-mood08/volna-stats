@@ -81,7 +81,6 @@ object ReportImageExporter {
         val cardFill: Int,
         val cardStroke: Int,
         val pillBg: Int,
-        val notchBg: Int,
         val fmAccent: Int
     )
 
@@ -105,7 +104,6 @@ object ReportImageExporter {
             cardFill = Color.argb(192, 22, 22, 32),
             cardStroke = Color.argb(38, 255, 255, 255),
             pillBg = Color.argb(28, 255, 255, 255),
-            notchBg = Color.parseColor("#09090D"),
             fmAccent = Color.parseColor("#FF8C2A")
         )
         WrappedPosterStyle.YELLOW -> PosterPalette(
@@ -127,7 +125,6 @@ object ReportImageExporter {
             cardFill = Color.argb(232, 16, 16, 22),
             cardStroke = Color.argb(46, 255, 255, 255),
             pillBg = Color.argb(36, 12, 12, 16),
-            notchBg = Color.parseColor("#FFB900"),
             fmAccent = Color.parseColor("#FFE01B")
         )
         WrappedPosterStyle.NEON -> PosterPalette(
@@ -149,7 +146,6 @@ object ReportImageExporter {
             cardFill = Color.argb(198, 18, 16, 38),
             cardStroke = Color.argb(84, 0, 229, 255),
             pillBg = Color.argb(32, 0, 229, 255),
-            notchBg = Color.parseColor("#050712"),
             fmAccent = Color.parseColor("#00E5FF")
         )
     }
@@ -650,19 +646,16 @@ object ReportImageExporter {
             )
         }
 
-        // 7. Perforated Souvenir Ticket Stub Footer
+        // 7. Perforated Souvenir Ticket Stub Footer (clean inset dashed divider, no edge circles)
         val tearY = 1696f
         canvas.drawLine(
-            frameRect.left + 32f, tearY, frameRect.right - 32f, tearY,
+            pad, tearY, width - pad, tearY,
             Paint(Paint.ANTI_ALIAS_FLAG).apply {
                 color = pal.frameStroke
                 strokeWidth = 2.5f
                 pathEffect = DashPathEffect(floatArrayOf(16f, 12f), 0f)
             }
         )
-        val notchPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = pal.notchBg }
-        canvas.drawCircle(frameRect.left, tearY, 22f, notchPaint)
-        canvas.drawCircle(frameRect.right, tearY, 22f, notchPaint)
 
         // 40-bar seeded waveform barcode + track count on left
         val bcColor = if (isYellow) Color.argb(180, 12, 12, 16) else Color.argb(150, 255, 255, 255)
