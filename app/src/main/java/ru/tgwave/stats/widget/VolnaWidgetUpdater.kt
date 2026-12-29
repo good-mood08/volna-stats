@@ -6,17 +6,7 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
-import android.graphics.Canvas
-import android.graphics.Color
-import android.graphics.LinearGradient
-import android.graphics.Paint
-import android.graphics.Path
-import android.graphics.Rect
-import android.graphics.RectF
-import android.graphics.Shader
-import android.os.Build
 import android.os.SystemClock
-import android.view.View
 import android.widget.RemoteViews
 import androidx.compose.ui.graphics.asAndroidBitmap
 import kotlinx.coroutines.CoroutineScope
@@ -33,7 +23,6 @@ import ru.tgwave.stats.domain.LiveNowPlaying
 import ru.tgwave.stats.service.TelegramMediaListenerService
 import ru.tgwave.stats.ui.components.loadCachedBitmapSync
 import ru.tgwave.stats.ui.components.loadImageBitmap
-import kotlin.math.abs
 
 object VolnaWidgetUpdater {
 
@@ -75,15 +64,6 @@ object VolnaWidgetUpdater {
 
     @Volatile
     private var lastSessionRefreshMs: Long = 0L
-
-    private val fallbackGradients = listOf(
-        Color.parseColor("#FFFED42B") to Color.parseColor("#FFFF6B35"),
-        Color.parseColor("#FFFF4D6D") to Color.parseColor("#FF7B61FF"),
-        Color.parseColor("#FF00D2FF") to Color.parseColor("#FF7B61FF"),
-        Color.parseColor("#FF00E5A3") to Color.parseColor("#FF0099FF"),
-        Color.parseColor("#FFC77DFF") to Color.parseColor("#FFFF4D6D"),
-        Color.parseColor("#FFFF9F1C") to Color.parseColor("#FFE71D36")
-    )
 
     fun hasAnyWidgets(context: Context): Boolean {
         val manager = AppWidgetManager.getInstance(context)
@@ -139,31 +119,78 @@ object VolnaWidgetUpdater {
 
         val snapshot = repo.loadWidgetSnapshot()
         val rawCover = resolveCoverBitmap(appContext, snapshot)
+        val hasTrack = !snapshot.trackTitle.isNullOrBlank()
 
-        val coverDeck = renderRoundedCover(
-            raw = rawCover,
-            fallbackTitle = snapshot.trackArtist ?: snapshot.trackTitle ?: "Волна",
-            sizePx = 176,
-            radiusPx = 32f
-        )
-        val coverMini = renderRoundedCover(
-            raw = rawCover,
-            fallbackTitle = snapshot.trackArtist ?: snapshot.trackTitle ?: "Волна",
-            sizePx = 136,
-            radiusPx = 26f
-        )
-        val backdrop = renderBlurredBackdropBitmap(
-            rawCover = rawCover,
-            fallbackTitle = snapshot.trackArtist ?: snapshot.trackTitle ?: "Волна"
-        )
+        for (id in deckIds) {
+            val opts = manager.getAppWidgetOptions(id)
+            val widthDp = opts.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 320).takeIf { it > 0 } ?: 320
+            val heightDp = opts.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 152).takeIf { it > 0 } ?: 152
+            val rendered = VolnaGadgetRenderer.renderDeck4x2(
+                context = appContext,
+                snapshot = snapshot,
+                rawCover = rawCover,
+                widthDp = widthDp,
+                heightDp = heightDp
+            )
+            val views = RemoteViews(appContext.packageName, R.layout.widget_volna_deck)
+            views.setImageViewBitmap(R.id.widget_gadget_canvas, rendered)
 
-        if (deckIds.isNotEmpty()) {
-            val deckViews = buildDeckViews(appContext, snapshot, coverDeck, backdrop)
-            manager.updateAppWidget(deckIds, deckViews)
+            val homePi = buildActivityPendingIntent(appContext, REQ_HOME_DECK, NAV_OPEN_HOME, snapshot)
+            val trackPi = buildActivityPendingIntent(
+                appContext,
+                REQ_TRACK_DECK,
+                if (hasTrack) NAV_OPEN_TRACK else NAV_OPEN_HOME,
+                snapshot
+            )
+            val lyricsPi = buildActivityPendingIntent(
+                appContext,
+                REQ_LYRICS_DECK,
+                if (hasTrack) NAV_OPEN_LYRICS else NAV_OPEN_HOME,
+                snapshot
+            )
+
+            views.setOnClickPendingIntent(R.id.widget_root, homePi)
+            views.setOnClickPendingIntent(R.id.widget_track_area, trackPi)
+            views.setOnClickPendingIntent(R.id.widget_btn_prev, buildActionBroadcastIntent(appContext, REQ_PREV, ACTION_PREV))
+            views.setOnClickPendingIntent(R.id.widget_btn_play_pause, buildActionBroadcastIntent(appContext, REQ_PLAY_PAUSE, ACTION_PLAY_PAUSE))
+            views.setOnClickPendingIntent(R.id.widget_btn_next, buildActionBroadcastIntent(appContext, REQ_NEXT, ACTION_NEXT))
+            views.setOnClickPendingIntent(R.id.widget_btn_lyrics, lyricsPi)
+            manager.updateAppWidget(id, views)
         }
-        if (miniIds.isNotEmpty()) {
-            val miniViews = buildMiniViews(appContext, snapshot, coverMini, backdrop)
-            manager.updateAppWidget(miniIds, miniViews)
+
+        for (id in miniIds) {
+            val opts = manager.getAppWidgetOptions(id)
+            val widthDp = opts.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 164).takeIf { it > 0 } ?: 164
+            val heightDp = opts.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 164).takeIf { it > 0 } ?: 164
+            val rendered = VolnaGadgetRenderer.renderMini2x2(
+                context = appContext,
+                snapshot = snapshot,
+                rawCover = rawCover,
+                widthDp = widthDp,
+                heightDp = heightDp
+            )
+            val views = RemoteViews(appContext.packageName, R.layout.widget_volna_mini)
+            views.setImageViewBitmap(R.id.widget_gadget_canvas, rendered)
+
+            val homePi = buildActivityPendingIntent(appContext, REQ_HOME_MINI, NAV_OPEN_HOME, snapshot)
+            val trackPi = buildActivityPendingIntent(
+                appContext,
+                REQ_TRACK_MINI,
+                if (hasTrack) NAV_OPEN_TRACK else NAV_OPEN_HOME,
+                snapshot
+            )
+            val lyricsPi = buildActivityPendingIntent(
+                appContext,
+                REQ_LYRICS_MINI,
+                if (hasTrack) NAV_OPEN_LYRICS else NAV_OPEN_HOME,
+                snapshot
+            )
+
+            views.setOnClickPendingIntent(R.id.widget_root, homePi)
+            views.setOnClickPendingIntent(R.id.widget_track_area, trackPi)
+            views.setOnClickPendingIntent(R.id.widget_btn_play_pause, buildActionBroadcastIntent(appContext, REQ_PLAY_PAUSE, ACTION_PLAY_PAUSE))
+            views.setOnClickPendingIntent(R.id.widget_btn_lyrics, lyricsPi)
+            manager.updateAppWidget(id, views)
         }
     }
 
@@ -191,162 +218,6 @@ object VolnaWidgetUpdater {
             }
         }
         return null
-    }
-
-    private fun buildDeckViews(
-        context: Context,
-        snapshot: WidgetSnapshot,
-        coverBitmap: Bitmap,
-        chassisBitmap: Bitmap
-    ): RemoteViews {
-        val views = RemoteViews(context.packageName, R.layout.widget_volna_deck)
-        views.setImageViewBitmap(R.id.widget_ambient_glow, chassisBitmap)
-        views.setImageViewBitmap(R.id.widget_cover, coverBitmap)
-
-        val hasTrack = !snapshot.trackTitle.isNullOrBlank()
-        val sourceSuffix = snapshot.sourceLabel?.takeIf { it.isNotBlank() }?.let { " · ${it.uppercase()}" }.orEmpty()
-
-        when {
-            snapshot.isLive && snapshot.isPlaying -> {
-                views.setImageViewResource(R.id.widget_status_led, R.drawable.widget_led_live)
-                views.setTextViewText(R.id.widget_status_text, "В ЭФИРЕ$sourceSuffix")
-                views.setTextColor(R.id.widget_status_text, Color.parseColor("#FFFFE01B"))
-            }
-            snapshot.isLive -> {
-                views.setImageViewResource(R.id.widget_status_led, R.drawable.widget_led_paused)
-                views.setTextViewText(R.id.widget_status_text, "НА ПАУЗЕ$sourceSuffix")
-                views.setTextColor(R.id.widget_status_text, Color.parseColor("#FF00D2FF"))
-            }
-            hasTrack -> {
-                views.setImageViewResource(R.id.widget_status_led, R.drawable.widget_led_idle)
-                views.setTextViewText(R.id.widget_status_text, "ПОСЛЕДНИЙ ТРЕК$sourceSuffix")
-                views.setTextColor(R.id.widget_status_text, Color.parseColor("#FF9FA4B5"))
-            }
-            else -> {
-                views.setImageViewResource(R.id.widget_status_led, R.drawable.widget_led_idle)
-                views.setTextViewText(R.id.widget_status_text, "ВОЛНА")
-                views.setTextColor(R.id.widget_status_text, Color.parseColor("#FF9FA4B5"))
-            }
-        }
-
-        views.setTextViewText(R.id.widget_today_minutes, "${snapshot.todayMinutes} мин")
-        bindStreakPill(views, snapshot)
-
-        views.setTextViewText(
-            R.id.widget_track_title,
-            snapshot.trackTitle?.takeIf { it.isNotBlank() } ?: "Включи музыку"
-        )
-        views.setTextViewText(
-            R.id.widget_track_artist,
-            snapshot.trackArtist?.takeIf { it.isNotBlank() } ?: "Волна подхватит эфир"
-        )
-
-        views.setImageViewResource(
-            R.id.widget_play_pause_icon,
-            if (snapshot.isLive && snapshot.isPlaying) R.drawable.ic_widget_pause else R.drawable.ic_widget_play
-        )
-
-        val homePi = buildActivityPendingIntent(context, REQ_HOME_DECK, NAV_OPEN_HOME, snapshot)
-        val trackPi = buildActivityPendingIntent(
-            context,
-            REQ_TRACK_DECK,
-            if (hasTrack) NAV_OPEN_TRACK else NAV_OPEN_HOME,
-            snapshot
-        )
-        val lyricsPi = buildActivityPendingIntent(
-            context,
-            REQ_LYRICS_DECK,
-            if (hasTrack) NAV_OPEN_LYRICS else NAV_OPEN_HOME,
-            snapshot
-        )
-
-        views.setOnClickPendingIntent(R.id.widget_root, homePi)
-        views.setOnClickPendingIntent(R.id.widget_header, homePi)
-        views.setOnClickPendingIntent(R.id.widget_track_area, trackPi)
-        views.setOnClickPendingIntent(R.id.widget_btn_lyrics, lyricsPi)
-        views.setOnClickPendingIntent(R.id.widget_btn_prev, buildActionBroadcastIntent(context, REQ_PREV, ACTION_PREV))
-        views.setOnClickPendingIntent(R.id.widget_btn_play_pause, buildActionBroadcastIntent(context, REQ_PLAY_PAUSE, ACTION_PLAY_PAUSE))
-        views.setOnClickPendingIntent(R.id.widget_btn_next, buildActionBroadcastIntent(context, REQ_NEXT, ACTION_NEXT))
-        return views
-    }
-
-    private fun buildMiniViews(
-        context: Context,
-        snapshot: WidgetSnapshot,
-        coverBitmap: Bitmap,
-        chassisBitmap: Bitmap
-    ): RemoteViews {
-        val views = RemoteViews(context.packageName, R.layout.widget_volna_mini)
-        views.setImageViewBitmap(R.id.widget_ambient_glow, chassisBitmap)
-        views.setImageViewBitmap(R.id.widget_cover, coverBitmap)
-
-        val hasTrack = !snapshot.trackTitle.isNullOrBlank()
-        views.setImageViewResource(
-            R.id.widget_status_led,
-            when {
-                snapshot.isLive && snapshot.isPlaying -> R.drawable.widget_led_live
-                snapshot.isLive -> R.drawable.widget_led_paused
-                else -> R.drawable.widget_led_idle
-            }
-        )
-
-        views.setTextViewText(R.id.widget_today_minutes, "${snapshot.todayMinutes} мин")
-        bindStreakPill(views, snapshot)
-
-        views.setTextViewText(
-            R.id.widget_track_title,
-            snapshot.trackTitle?.takeIf { it.isNotBlank() } ?: "Включи музыку"
-        )
-        views.setTextViewText(
-            R.id.widget_track_artist,
-            snapshot.trackArtist?.takeIf { it.isNotBlank() } ?: "Волна"
-        )
-
-        views.setImageViewResource(
-            R.id.widget_play_pause_icon,
-            if (snapshot.isLive && snapshot.isPlaying) R.drawable.ic_widget_pause_light else R.drawable.ic_widget_play_light
-        )
-
-        val homePi = buildActivityPendingIntent(context, REQ_HOME_MINI, NAV_OPEN_HOME, snapshot)
-        val trackPi = buildActivityPendingIntent(
-            context,
-            REQ_TRACK_MINI,
-            if (hasTrack) NAV_OPEN_TRACK else NAV_OPEN_HOME,
-            snapshot
-        )
-        val lyricsPi = buildActivityPendingIntent(
-            context,
-            REQ_LYRICS_MINI,
-            if (hasTrack) NAV_OPEN_LYRICS else NAV_OPEN_HOME,
-            snapshot
-        )
-
-        views.setOnClickPendingIntent(R.id.widget_root, homePi)
-        views.setOnClickPendingIntent(R.id.widget_header, homePi)
-        views.setOnClickPendingIntent(R.id.widget_track_area, trackPi)
-        views.setOnClickPendingIntent(R.id.widget_btn_lyrics, lyricsPi)
-        views.setOnClickPendingIntent(R.id.widget_btn_play_pause, buildActionBroadcastIntent(context, REQ_PLAY_PAUSE, ACTION_PLAY_PAUSE))
-        return views
-    }
-
-    private fun bindStreakPill(views: RemoteViews, snapshot: WidgetSnapshot) {
-        when {
-            snapshot.currentStreakDays > 0 -> {
-                views.setViewVisibility(R.id.widget_streak_pill, View.VISIBLE)
-                views.setViewVisibility(R.id.widget_streak_icon, View.VISIBLE)
-                views.setTextViewText(R.id.widget_streak_text, "${snapshot.currentStreakDays} дн")
-                views.setTextColor(R.id.widget_streak_text, Color.parseColor("#FFFFE01B"))
-            }
-            snapshot.todayPlays > 0 -> {
-                views.setViewVisibility(R.id.widget_streak_pill, View.VISIBLE)
-                views.setViewVisibility(R.id.widget_streak_icon, View.GONE)
-                views.setTextViewText(R.id.widget_streak_text, "${snapshot.todayPlays} тр.")
-                views.setTextColor(R.id.widget_streak_text, Color.parseColor("#FFE6E8F0"))
-            }
-            else -> {
-                views.setViewVisibility(R.id.widget_streak_pill, View.GONE)
-            }
-        }
     }
 
     private fun buildActivityPendingIntent(
@@ -386,182 +257,5 @@ object VolnaWidgetUpdater {
             intent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
-    }
-
-    private fun renderRoundedCover(
-        raw: Bitmap?,
-        fallbackTitle: String,
-        sizePx: Int,
-        radiusPx: Float
-    ): Bitmap {
-        val out = Bitmap.createBitmap(sizePx, sizePx, Bitmap.Config.ARGB_8888)
-        val canvas = Canvas(out)
-        val rect = RectF(0f, 0f, sizePx.toFloat(), sizePx.toFloat())
-        val clipPath = Path().apply {
-            addRoundRect(rect, radiusPx, radiusPx, Path.Direction.CW)
-        }
-
-        if (raw != null && !raw.isRecycled && raw.width > 0 && raw.height > 0) {
-            val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
-            canvas.save()
-            canvas.clipPath(clipPath)
-            val srcSize = minOf(raw.width, raw.height)
-            val left = (raw.width - srcSize) / 2
-            val top = (raw.height - srcSize) / 2
-            val srcRect = Rect(left, top, left + srcSize, top + srcSize)
-            canvas.drawBitmap(raw, srcRect, rect, paint)
-            canvas.restore()
-        } else {
-            val pair = fallbackGradients[abs(fallbackTitle.hashCode()) % fallbackGradients.size]
-            val bgPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                shader = LinearGradient(
-                    0f, 0f, sizePx.toFloat(), sizePx.toFloat(),
-                    pair.first, pair.second, Shader.TileMode.CLAMP
-                )
-            }
-            canvas.drawRoundRect(rect, radiusPx, radiusPx, bgPaint)
-
-            val notePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                color = Color.WHITE
-                textSize = sizePx * 0.42f
-                textAlign = Paint.Align.CENTER
-                isFakeBoldText = true
-            }
-            val fm = notePaint.fontMetrics
-            val cy = sizePx * 0.5f - (fm.ascent + fm.descent) * 0.5f
-            canvas.drawText("♪", sizePx * 0.5f, cy, notePaint)
-        }
-
-        val strokePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            style = Paint.Style.STROKE
-            strokeWidth = 1.5f
-            color = Color.argb(48, 255, 255, 255)
-        }
-        canvas.drawRoundRect(
-            RectF(0.75f, 0.75f, sizePx - 0.75f, sizePx - 0.75f),
-            radiusPx,
-            radiusPx,
-            strokePaint
-        )
-        return out
-    }
-
-    private fun renderBlurredBackdropBitmap(
-        rawCover: Bitmap?,
-        fallbackTitle: String
-    ): Bitmap {
-        val outSize = 192
-        val base = if (rawCover != null && !rawCover.isRecycled && rawCover.width > 0 && rawCover.height > 0) {
-            val smallSize = 48
-            val srcSize = minOf(rawCover.width, rawCover.height)
-            val left = (rawCover.width - srcSize) / 2
-            val top = (rawCover.height - srcSize) / 2
-            val square = Bitmap.createBitmap(smallSize, smallSize, Bitmap.Config.ARGB_8888)
-            val sqCanvas = Canvas(square)
-            sqCanvas.drawBitmap(
-                rawCover,
-                Rect(left, top, left + srcSize, top + srcSize),
-                Rect(0, 0, smallSize, smallSize),
-                Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
-            )
-            val pixels = IntArray(smallSize * smallSize)
-            square.getPixels(pixels, 0, smallSize, 0, 0, smallSize, smallSize)
-            val blurred = boxBlur2Pass(pixels, smallSize, smallSize, radius = 5)
-            // Boost color vibrancy slightly and clamp luminance for moody frosted glass
-            val hsv = FloatArray(3)
-            for (i in blurred.indices) {
-                Color.colorToHSV(blurred[i], hsv)
-                hsv[1] = (hsv[1] * 1.28f).coerceIn(0f, 0.90f)
-                hsv[2] = hsv[2].coerceIn(0.14f, 0.72f)
-                blurred[i] = Color.HSVToColor(255, hsv)
-            }
-            square.setPixels(blurred, 0, smallSize, 0, 0, smallSize, smallSize)
-            val upscaled = Bitmap.createScaledBitmap(square, outSize, outSize, true)
-            if (upscaled !== square) square.recycle()
-            upscaled
-        } else {
-            val bmp = Bitmap.createBitmap(outSize, outSize, Bitmap.Config.ARGB_8888)
-            val canvas = Canvas(bmp)
-            val pair = fallbackGradients[abs(fallbackTitle.hashCode()) % fallbackGradients.size]
-            val hsv = FloatArray(3)
-            Color.colorToHSV(pair.first, hsv)
-            hsv[1] = (hsv[1] * 0.55f).coerceAtMost(0.45f)
-            hsv[2] = 0.24f
-            val topCol = Color.HSVToColor(255, hsv)
-            val bgPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                shader = LinearGradient(
-                    0f, 0f, outSize.toFloat(), outSize.toFloat(),
-                    intArrayOf(topCol, Color.parseColor("#FF1E1C28"), Color.parseColor("#FF0F1016")),
-                    floatArrayOf(0f, 0.52f, 1f),
-                    Shader.TileMode.CLAMP
-                )
-            }
-            canvas.drawRect(0f, 0f, outSize.toFloat(), outSize.toFloat(), bgPaint)
-            bmp
-        }
-
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            return base
-        }
-
-        // Pre-API 31 fallback without android:clipToOutline
-        val rounded = Bitmap.createBitmap(outSize, outSize, Bitmap.Config.ARGB_8888)
-        val rCanvas = Canvas(rounded)
-        val rect = RectF(0f, 0f, outSize.toFloat(), outSize.toFloat())
-        val clip = Path().apply {
-            addRoundRect(rect, 26f, 26f, Path.Direction.CW)
-        }
-        rCanvas.clipPath(clip)
-        rCanvas.drawBitmap(base, 0f, 0f, Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG))
-        if (rounded !== base) base.recycle()
-        return rounded
-    }
-
-    private fun boxBlur2Pass(src: IntArray, w: Int, h: Int, radius: Int): IntArray {
-        val pass1 = boxBlurHorizontal(src, w, h, radius)
-        val pass2 = boxBlurVertical(pass1, w, h, radius)
-        val pass3 = boxBlurHorizontal(pass2, w, h, radius)
-        return boxBlurVertical(pass3, w, h, radius)
-    }
-
-    private fun boxBlurHorizontal(src: IntArray, w: Int, h: Int, radius: Int): IntArray {
-        val dst = IntArray(src.size)
-        val window = radius * 2 + 1
-        for (y in 0 until h) {
-            val row = y * w
-            for (x in 0 until w) {
-                var r = 0
-                var g = 0
-                var b = 0
-                for (dx in -radius..radius) {
-                    val px = src[row + (x + dx).coerceIn(0, w - 1)]
-                    r += Color.red(px)
-                    g += Color.green(px)
-                    b += Color.blue(px)
-                }
-                dst[row + x] = Color.rgb(r / window, g / window, b / window)
-            }
-        }
-        return dst
-    }
-
-    private fun boxBlurVertical(src: IntArray, w: Int, h: Int, radius: Int): IntArray {
-        val dst = IntArray(src.size)
-        val window = radius * 2 + 1
-        for (x in 0 until w) {
-            for (y in 0 until h) {
-                var r = 0
-                var g = 0
-                var b = 0
-                for (dy in -radius..radius) {
-                    val px = src[(y + dy).coerceIn(0, h - 1) * w + x]
-                    r += Color.red(px)
-                    g += Color.green(px)
-                    b += Color.blue(px)
-                }
-                dst[y * w + x] = Color.rgb(r / window, g / window, b / window)
-            }
-        }
-        return dst
     }
 }
