@@ -1,6 +1,7 @@
 package ru.tgwave.stats.ui.screens
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateIntAsState
 import androidx.compose.animation.core.tween
@@ -27,10 +28,12 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.GenericShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -48,7 +51,9 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.boundsInWindow
@@ -62,6 +67,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.delay
 import ru.tgwave.stats.R
 import ru.tgwave.stats.domain.GenreStat
 import ru.tgwave.stats.domain.MediaSourceGroup
@@ -374,7 +380,7 @@ private fun GenreDnaCard(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
-                text = "Жанровая ДНК",
+                text = "Баланс жанров",
                 style = MaterialTheme.typography.titleLarge,
                 color = YandexColors.TextPrimary
             )
@@ -1041,6 +1047,7 @@ private fun PersonalRecordsCard(
 ) {
     val records = report.personalRecords
     val canOpenPeakDay = !records.peakDayDateIso.isNullOrBlank()
+    val canOpenSessionDay = !records.longestSessionDateIso.isNullOrBlank()
     val canOpenDiverseDay = !records.mostDiverseDayDateIso.isNullOrBlank()
     val repeatCover = remember(records.bestSingleDayTrackTitle, report.topTracks) {
         val title = records.bestSingleDayTrackTitle ?: return@remember null
@@ -1057,11 +1064,6 @@ private fun PersonalRecordsCard(
     val screenHeightPx = with(LocalDensity.current) {
         LocalConfiguration.current.screenHeightDp.dp.toPx()
     }
-    val animatedPeakMinutes by animateIntAsState(
-        targetValue = if (counterTriggered) records.peakDayMinutes.coerceAtLeast(0) else 0,
-        animationSpec = tween(durationMillis = 1150, easing = FastOutSlowInEasing),
-        label = "peakCounter"
-    )
     val animatedSessionMinutes by animateIntAsState(
         targetValue = if (counterTriggered) records.longestSessionMinutes.coerceAtLeast(0) else 0,
         animationSpec = tween(durationMillis = 950, easing = FastOutSlowInEasing),
@@ -1073,7 +1075,15 @@ private fun PersonalRecordsCard(
         label = "diverseCounter"
     )
     val digitCount = maxOf(3, records.peakDayMinutes.coerceAtLeast(0).toString().length)
-    val peakDigits = animatedPeakMinutes.toString().padStart(digitCount, '0')
+    val peakDigits = records.peakDayMinutes.coerceAtLeast(0).toString().padStart(digitCount, '0')
+    val peakSubtitle = buildString {
+        append(records.peakDayLabel)
+        if (records.peakDayPlays > 0) {
+            append(" · ")
+            append(records.peakDayPlays)
+            append(" треков")
+        }
+    }
 
     Box(
         modifier = Modifier
@@ -1132,7 +1142,7 @@ private fun PersonalRecordsCard(
                 }
             }
 
-            // Recessed Mechanical Split-Flap Counter Window — rolls up when scrolled into view
+            // Recessed Mechanical 3D Split-Flap Scoreboard Window — flips when scrolled into view
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -1151,7 +1161,7 @@ private fun PersonalRecordsCard(
                         records.peakDayDateIso?.let(onOpenDate)
                     }
                     .padding(horizontal = 14.dp, vertical = 13.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
+                verticalArrangement = Arrangement.spacedBy(11.dp)
             ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -1202,33 +1212,13 @@ private fun PersonalRecordsCard(
                         verticalAlignment = Alignment.Bottom,
                         horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
-                        peakDigits.forEach { ch ->
-                            Box(
-                                modifier = Modifier
-                                    .size(width = 34.dp, height = 46.dp)
-                                    .clip(RoundedCornerShape(8.dp))
-                                    .background(
-                                        Brush.verticalGradient(
-                                            listOf(Color(0xFF1A1D28), Color(0xFF12141C), Color(0xFF171923))
-                                        )
-                                    )
-                                    .border(0.7.dp, Color.White.copy(alpha = 0.12f), RoundedCornerShape(8.dp)),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Text(
-                                    text = ch.toString(),
-                                    color = YandexColors.Yellow,
-                                    fontSize = 24.sp,
-                                    fontWeight = FontWeight.Black,
-                                    style = LocalTextStyle.current.copy(fontFeatureSettings = "tnum")
-                                )
-                                Box(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .height(1.dp)
-                                        .background(Color.Black.copy(alpha = 0.65f))
-                                )
-                            }
+                        peakDigits.forEachIndexed { idx, ch ->
+                            SplitFlapDigitTile(
+                                targetDigit = ch,
+                                triggered = counterTriggered,
+                                staggerDelayMs = idx * 85L,
+                                flipSteps = 5 + idx
+                            )
                         }
                         Text(
                             text = "МИН",
@@ -1236,22 +1226,22 @@ private fun PersonalRecordsCard(
                             fontSize = 11.sp,
                             fontWeight = FontWeight.ExtraBold,
                             letterSpacing = 0.8.sp,
-                            modifier = Modifier.padding(bottom = 5.dp, start = 2.dp)
+                            modifier = Modifier.padding(bottom = 6.dp, start = 2.dp)
                         )
                     }
                     Text(
-                        text = records.peakDayLabel,
+                        text = peakSubtitle,
                         color = YandexColors.TextSecondary,
-                        fontSize = 12.sp,
+                        fontSize = 11.5.sp,
                         fontWeight = FontWeight.SemiBold,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.padding(bottom = 5.dp)
+                        modifier = Modifier.padding(bottom = 6.dp, start = 8.dp)
                     )
                 }
             }
 
-            // Twin Unique Personal Record Modules: Марафон без пауз | Самый разный день
+            // Twin Unique Dated Record Modules: Марафон без пауз | Самый разный день
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
@@ -1263,6 +1253,9 @@ private fun PersonalRecordsCard(
                         .clip(RoundedCornerShape(14.dp))
                         .background(Color(0xFF0B0C11))
                         .border(0.8.dp, Color(0xFFFF8C2A).copy(alpha = 0.34f), RoundedCornerShape(14.dp))
+                        .clickable(enabled = canOpenSessionDay) {
+                            records.longestSessionDateIso?.let(onOpenDate)
+                        }
                         .padding(horizontal = 12.dp, vertical = 11.dp),
                     verticalArrangement = Arrangement.spacedBy(5.dp)
                 ) {
@@ -1291,10 +1284,12 @@ private fun PersonalRecordsCard(
                         overflow = TextOverflow.Ellipsis
                     )
                     Text(
-                        text = "самая долгая сессия",
-                        color = YandexColors.TextMuted,
+                        text = if (canOpenSessionDay) "${records.longestSessionDateLabel} · Открыть ›" else "самая долгая сессия",
+                        color = if (canOpenSessionDay) Color(0xFFFF8C2A) else YandexColors.TextMuted,
                         fontSize = 10.sp,
-                        maxLines = 1
+                        fontWeight = if (canOpenSessionDay) FontWeight.Bold else FontWeight.Normal,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
 
@@ -1415,5 +1410,182 @@ private fun PersonalRecordsCard(
                 }
             }
         }
+    }
+}
+
+private val TopHalfShape = GenericShape { size, _ ->
+    addRect(androidx.compose.ui.geometry.Rect(0f, 0f, size.width, size.height * 0.5f))
+}
+
+private val BottomHalfShape = GenericShape { size, _ ->
+    addRect(androidx.compose.ui.geometry.Rect(0f, size.height * 0.5f, size.width, size.height))
+}
+
+@Composable
+private fun SplitFlapDigitTile(
+    targetDigit: Char,
+    triggered: Boolean,
+    staggerDelayMs: Long,
+    flipSteps: Int
+) {
+    var currentChar by remember(targetDigit) { mutableStateOf('0') }
+    var nextChar by remember(targetDigit) { mutableStateOf('0') }
+    val flipProgress = remember(targetDigit) { Animatable(0f) }
+
+    LaunchedEffect(triggered, targetDigit) {
+        if (!triggered) {
+            currentChar = '0'
+            nextChar = '0'
+            flipProgress.snapTo(0f)
+            return@LaunchedEffect
+        }
+        val targetInt = targetDigit.digitToIntOrNull() ?: 0
+        val count = maxOf(2, flipSteps)
+        val startVal = (targetInt - count).mod(10)
+        val sequence = (1..count).map { step -> ((startVal + step) % 10).digitToChar() }
+
+        currentChar = sequence.firstOrNull()?.let { ((it.digitToInt() + 9) % 10).digitToChar() } ?: '0'
+        nextChar = currentChar
+        delay(staggerDelayMs)
+        for (stepChar in sequence) {
+            nextChar = stepChar
+            flipProgress.snapTo(0f)
+            flipProgress.animateTo(
+                targetValue = 1f,
+                animationSpec = tween(durationMillis = 115, easing = FastOutSlowInEasing)
+            )
+            currentChar = stepChar
+            flipProgress.snapTo(0f)
+        }
+    }
+
+    val p = flipProgress.value
+    val density = LocalDensity.current.density
+    val topStaticChar = if (p > 0.001f) nextChar else currentChar
+
+    Box(
+        modifier = Modifier
+            .size(width = 38.dp, height = 52.dp)
+            .clip(RoundedCornerShape(8.dp))
+            .background(Color(0xFF0B0C11))
+            .border(0.8.dp, Color.White.copy(alpha = 0.14f), RoundedCornerShape(8.dp))
+    ) {
+        // Static Top Half (reveals nextChar as top flap falls)
+        FlapHalfFace(
+            digit = topStaticChar,
+            isTop = true,
+            modifier = Modifier
+                .fillMaxSize()
+                .clip(TopHalfShape)
+        )
+
+        // Static Bottom Half (shows currentChar until bottom flap lands)
+        FlapHalfFace(
+            digit = currentChar,
+            isTop = false,
+            modifier = Modifier
+                .fillMaxSize()
+                .clip(BottomHalfShape)
+        )
+
+        // Animated Hinged Flap — first half (0..0.5): top flap folds downward around center hinge
+        if (p in 0.001f..0.5f) {
+            val shadeAlpha = (p * 2f) * 0.56f
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .graphicsLayer {
+                        transformOrigin = TransformOrigin(0.5f, 0.5f)
+                        rotationX = -p * 180f
+                        cameraDistance = 12f * density
+                    }
+                    .clip(TopHalfShape)
+            ) {
+                FlapHalfFace(
+                    digit = currentChar,
+                    isTop = true,
+                    modifier = Modifier.fillMaxSize()
+                )
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(Color.Black.copy(alpha = shadeAlpha))
+                )
+            }
+        }
+
+        // Animated Hinged Flap — second half (0.5..1.0): bottom flap unfolds downward onto bottom half
+        if (p > 0.5f) {
+            val sheenAlpha = ((1f - p) * 2f) * 0.22f
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .graphicsLayer {
+                        transformOrigin = TransformOrigin(0.5f, 0.5f)
+                        rotationX = (1f - p) * 180f
+                        cameraDistance = 12f * density
+                    }
+                    .clip(BottomHalfShape)
+            ) {
+                FlapHalfFace(
+                    digit = nextChar,
+                    isTop = false,
+                    modifier = Modifier.fillMaxSize()
+                )
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(Color.White.copy(alpha = sheenAlpha))
+                )
+            }
+        }
+
+        // Crisp mechanical horizontal slit + tiny left/right hinge pins
+        Box(
+            modifier = Modifier
+                .align(Alignment.Center)
+                .fillMaxWidth()
+                .height(1.2.dp)
+                .background(Color.Black.copy(alpha = 0.85f))
+        )
+        Box(
+            modifier = Modifier
+                .align(Alignment.CenterStart)
+                .size(width = 2.5.dp, height = 5.dp)
+                .background(Color(0xFF474C5D), RoundedCornerShape(topEnd = 2.dp, bottomEnd = 2.dp))
+        )
+        Box(
+            modifier = Modifier
+                .align(Alignment.CenterEnd)
+                .size(width = 2.5.dp, height = 5.dp)
+                .background(Color(0xFF474C5D), RoundedCornerShape(topStart = 2.dp, bottomStart = 2.dp))
+        )
+    }
+}
+
+@Composable
+private fun FlapHalfFace(
+    digit: Char,
+    isTop: Boolean,
+    modifier: Modifier = Modifier
+) {
+    Box(
+        modifier = modifier
+            .background(
+                if (isTop) {
+                    Brush.verticalGradient(listOf(Color(0xFF212432), Color(0xFF161822)))
+                } else {
+                    Brush.verticalGradient(listOf(Color(0xFF12141C), Color(0xFF191C27)))
+                }
+            ),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            text = digit.toString(),
+            color = YandexColors.Yellow,
+            fontSize = 27.sp,
+            fontWeight = FontWeight.Black,
+            style = LocalTextStyle.current.copy(fontFeatureSettings = "tnum")
+        )
     }
 }

@@ -457,7 +457,10 @@ object StatsCalculator {
         } else {
             0
         }
-        val (longestSessionMinutes, longestSessionTracks) = computeLongestSession(filtered)
+        val (longestSessionMinutes, longestSessionTracks, longestSessionDate) = computeLongestSession(filtered, zoneId)
+        val longestSessionDateLabel = longestSessionDate?.let { d ->
+            "${d.dayOfMonth} ${russianMonthsGenitiveShort.getOrElse(d.monthValue - 1) { "" }}"
+        } ?: "—"
         val mostDiverseDayEntry = filtered
             .groupBy { Instant.ofEpochMilli(it.playedAtEpochMs).atZone(zoneId).toLocalDate() }
             .mapValues { (_, dayEvents) -> dayEvents.map { canonicalArtistKey(it.primaryArtist) }.toSet().size }
@@ -480,7 +483,10 @@ object StatsCalculator {
             longestSessionTracks = longestSessionTracks,
             mostDiverseDayArtists = mostDiverseDayEntry?.value ?: 0,
             mostDiverseDayDateIso = mostDiverseDayEntry?.key?.toString(),
-            mostDiverseDayLabel = mostDiverseDayLabel
+            mostDiverseDayLabel = mostDiverseDayLabel,
+            peakDayPlays = peakEntry?.key?.let { dailyPlays[it] } ?: 0,
+            longestSessionDateIso = longestSessionDate?.toString(),
+            longestSessionDateLabel = longestSessionDateLabel
         )
 
         return PeriodReport(
@@ -945,13 +951,15 @@ object StatsCalculator {
         return sessions to avgMinutes
     }
 
-    private fun computeLongestSession(filtered: List<ListeningEvent>): Pair<Int, Int> {
-        if (filtered.isEmpty()) return 0 to 0
+    private fun computeLongestSession(filtered: List<ListeningEvent>, zoneId: ZoneId): Triple<Int, Int, LocalDate?> {
+        if (filtered.isEmpty()) return Triple(0, 0, null)
         val sorted = filtered.sortedBy { it.playedAtEpochMs }
         var maxMs = max(sorted.first().listenedMs, 0L)
         var maxTracks = 1
+        var maxStartDate: LocalDate = Instant.ofEpochMilli(sorted.first().playedAtEpochMs).atZone(zoneId).toLocalDate()
         var curMs = maxMs
         var curTracks = 1
+        var curStartDate: LocalDate = maxStartDate
         var prevEnd = sorted.first().playedAtEpochMs + maxMs
         for (i in 1 until sorted.size) {
             val ev = sorted[i]
@@ -960,9 +968,11 @@ object StatsCalculator {
                 if (curMs > maxMs || (curMs == maxMs && curTracks > maxTracks)) {
                     maxMs = curMs
                     maxTracks = curTracks
+                    maxStartDate = curStartDate
                 }
                 curMs = dur
                 curTracks = 1
+                curStartDate = Instant.ofEpochMilli(ev.playedAtEpochMs).atZone(zoneId).toLocalDate()
             } else {
                 curMs += dur
                 curTracks++
@@ -973,8 +983,9 @@ object StatsCalculator {
         if (curMs > maxMs || (curMs == maxMs && curTracks > maxTracks)) {
             maxMs = curMs
             maxTracks = curTracks
+            maxStartDate = curStartDate
         }
-        return (maxMs / 60_000.0).roundToInt().coerceAtLeast(1) to maxTracks
+        return Triple((maxMs / 60_000.0).roundToInt().coerceAtLeast(1), maxTracks, maxStartDate)
     }
 
     private fun computeAvgCompletionPercent(filtered: List<ListeningEvent>): Int {

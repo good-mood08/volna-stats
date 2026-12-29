@@ -220,7 +220,10 @@ data class PersonalRecords(
     val longestSessionTracks: Int = 0,
     val mostDiverseDayArtists: Int = 0,
     val mostDiverseDayDateIso: String? = null,
-    val mostDiverseDayLabel: String = "—"
+    val mostDiverseDayLabel: String = "—",
+    val peakDayPlays: Int = 0,
+    val longestSessionDateIso: String? = null,
+    val longestSessionDateLabel: String = "—"
 )
 
 data class PeriodReport(
