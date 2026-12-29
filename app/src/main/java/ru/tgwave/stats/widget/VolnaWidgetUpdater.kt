@@ -11,10 +11,10 @@ import android.graphics.Color
 import android.graphics.LinearGradient
 import android.graphics.Paint
 import android.graphics.Path
-import android.graphics.RadialGradient
 import android.graphics.Rect
 import android.graphics.RectF
 import android.graphics.Shader
+import android.os.Build
 import android.os.SystemClock
 import android.view.View
 import android.widget.RemoteViews
@@ -139,48 +139,30 @@ object VolnaWidgetUpdater {
 
         val snapshot = repo.loadWidgetSnapshot()
         val rawCover = resolveCoverBitmap(appContext, snapshot)
-        val accentColor = if (rawCover != null) extractAccentColor(rawCover) else Color.parseColor("#FFFFE01B")
 
         val coverDeck = renderRoundedCover(
             raw = rawCover,
             fallbackTitle = snapshot.trackArtist ?: snapshot.trackTitle ?: "Волна",
-            sizePx = 160,
-            radiusPx = 28f
+            sizePx = 176,
+            radiusPx = 32f
         )
         val coverMini = renderRoundedCover(
             raw = rawCover,
             fallbackTitle = snapshot.trackArtist ?: snapshot.trackTitle ?: "Волна",
-            sizePx = 120,
-            radiusPx = 24f
+            sizePx = 136,
+            radiusPx = 26f
         )
-        val glowAlpha = if (snapshot.isLive && snapshot.isPlaying) 68 else 46
-        val chassisDeck = renderDeckChassisBitmap(
-            width = 540,
-            height = 260,
-            cornerRadiusPx = 42f,
-            accentColor = accentColor,
-            glowAlpha = glowAlpha,
-            glowCenterX = 0.14f,
-            glowCenterY = 0.36f,
-            showSpeakerGrille = true
-        )
-        val chassisMini = renderDeckChassisBitmap(
-            width = 320,
-            height = 320,
-            cornerRadiusPx = 46f,
-            accentColor = accentColor,
-            glowAlpha = glowAlpha,
-            glowCenterX = 0.24f,
-            glowCenterY = 0.24f,
-            showSpeakerGrille = false
+        val backdrop = renderBlurredBackdropBitmap(
+            rawCover = rawCover,
+            fallbackTitle = snapshot.trackArtist ?: snapshot.trackTitle ?: "Волна"
         )
 
         if (deckIds.isNotEmpty()) {
-            val deckViews = buildDeckViews(appContext, snapshot, coverDeck, chassisDeck)
+            val deckViews = buildDeckViews(appContext, snapshot, coverDeck, backdrop)
             manager.updateAppWidget(deckIds, deckViews)
         }
         if (miniIds.isNotEmpty()) {
-            val miniViews = buildMiniViews(appContext, snapshot, coverMini, chassisMini)
+            val miniViews = buildMiniViews(appContext, snapshot, coverMini, backdrop)
             manager.updateAppWidget(miniIds, miniViews)
         }
     }
@@ -452,11 +434,11 @@ object VolnaWidgetUpdater {
 
         val strokePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             style = Paint.Style.STROKE
-            strokeWidth = 2.5f
-            color = Color.argb(58, 255, 255, 255)
+            strokeWidth = 1.5f
+            color = Color.argb(48, 255, 255, 255)
         }
         canvas.drawRoundRect(
-            RectF(1.25f, 1.25f, sizePx - 1.25f, sizePx - 1.25f),
+            RectF(0.75f, 0.75f, sizePx - 0.75f, sizePx - 0.75f),
             radiusPx,
             radiusPx,
             strokePaint
@@ -464,130 +446,122 @@ object VolnaWidgetUpdater {
         return out
     }
 
-    private fun extractAccentColor(bitmap: Bitmap): Int {
-        return runCatching {
-            val tiny = Bitmap.createScaledBitmap(bitmap, 8, 8, true)
-            var rSum = 0L
-            var gSum = 0L
-            var bSum = 0L
-            var count = 0L
-            for (y in 0 until tiny.height) {
-                for (x in 0 until tiny.width) {
-                    val px = tiny.getPixel(x, y)
-                    rSum += Color.red(px)
-                    gSum += Color.green(px)
-                    bSum += Color.blue(px)
-                    count++
-                }
-            }
-            if (tiny !== bitmap) tiny.recycle()
-            if (count == 0L) return Color.parseColor("#FFFFE01B")
-            val r = (rSum / count).toInt().coerceIn(0, 255)
-            val g = (gSum / count).toInt().coerceIn(0, 255)
-            val b = (bSum / count).toInt().coerceIn(0, 255)
+    private fun renderBlurredBackdropBitmap(
+        rawCover: Bitmap?,
+        fallbackTitle: String
+    ): Bitmap {
+        val outSize = 192
+        val base = if (rawCover != null && !rawCover.isRecycled && rawCover.width > 0 && rawCover.height > 0) {
+            val smallSize = 48
+            val srcSize = minOf(rawCover.width, rawCover.height)
+            val left = (rawCover.width - srcSize) / 2
+            val top = (rawCover.height - srcSize) / 2
+            val square = Bitmap.createBitmap(smallSize, smallSize, Bitmap.Config.ARGB_8888)
+            val sqCanvas = Canvas(square)
+            sqCanvas.drawBitmap(
+                rawCover,
+                Rect(left, top, left + srcSize, top + srcSize),
+                Rect(0, 0, smallSize, smallSize),
+                Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
+            )
+            val pixels = IntArray(smallSize * smallSize)
+            square.getPixels(pixels, 0, smallSize, 0, 0, smallSize, smallSize)
+            val blurred = boxBlur2Pass(pixels, smallSize, smallSize, radius = 5)
+            // Boost color vibrancy slightly and clamp luminance for moody frosted glass
             val hsv = FloatArray(3)
-            Color.RGBToHSV(r, g, b, hsv)
-            hsv[1] = hsv[1].coerceAtLeast(0.45f).coerceAtMost(0.85f)
-            hsv[2] = hsv[2].coerceAtLeast(0.78f)
-            Color.HSVToColor(hsv)
-        }.getOrDefault(Color.parseColor("#FFFFE01B"))
+            for (i in blurred.indices) {
+                Color.colorToHSV(blurred[i], hsv)
+                hsv[1] = (hsv[1] * 1.28f).coerceIn(0f, 0.90f)
+                hsv[2] = hsv[2].coerceIn(0.14f, 0.72f)
+                blurred[i] = Color.HSVToColor(255, hsv)
+            }
+            square.setPixels(blurred, 0, smallSize, 0, 0, smallSize, smallSize)
+            val upscaled = Bitmap.createScaledBitmap(square, outSize, outSize, true)
+            if (upscaled !== square) square.recycle()
+            upscaled
+        } else {
+            val bmp = Bitmap.createBitmap(outSize, outSize, Bitmap.Config.ARGB_8888)
+            val canvas = Canvas(bmp)
+            val pair = fallbackGradients[abs(fallbackTitle.hashCode()) % fallbackGradients.size]
+            val hsv = FloatArray(3)
+            Color.colorToHSV(pair.first, hsv)
+            hsv[1] = (hsv[1] * 0.55f).coerceAtMost(0.45f)
+            hsv[2] = 0.24f
+            val topCol = Color.HSVToColor(255, hsv)
+            val bgPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                shader = LinearGradient(
+                    0f, 0f, outSize.toFloat(), outSize.toFloat(),
+                    intArrayOf(topCol, Color.parseColor("#FF1E1C28"), Color.parseColor("#FF0F1016")),
+                    floatArrayOf(0f, 0.52f, 1f),
+                    Shader.TileMode.CLAMP
+                )
+            }
+            canvas.drawRect(0f, 0f, outSize.toFloat(), outSize.toFloat(), bgPaint)
+            bmp
+        }
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            return base
+        }
+
+        // Pre-API 31 fallback without android:clipToOutline
+        val rounded = Bitmap.createBitmap(outSize, outSize, Bitmap.Config.ARGB_8888)
+        val rCanvas = Canvas(rounded)
+        val rect = RectF(0f, 0f, outSize.toFloat(), outSize.toFloat())
+        val clip = Path().apply {
+            addRoundRect(rect, 26f, 26f, Path.Direction.CW)
+        }
+        rCanvas.clipPath(clip)
+        rCanvas.drawBitmap(base, 0f, 0f, Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG))
+        if (rounded !== base) base.recycle()
+        return rounded
     }
 
-    private fun renderDeckChassisBitmap(
-        width: Int,
-        height: Int,
-        cornerRadiusPx: Float,
-        accentColor: Int,
-        glowAlpha: Int,
-        glowCenterX: Float,
-        glowCenterY: Float,
-        showSpeakerGrille: Boolean
-    ): Bitmap {
-        val out = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
-        val canvas = Canvas(out)
-        val rect = RectF(0f, 0f, width.toFloat(), height.toFloat())
-        val maskPath = Path().apply {
-            addRoundRect(rect, cornerRadiusPx, cornerRadiusPx, Path.Direction.CW)
-        }
-        canvas.clipPath(maskPath)
+    private fun boxBlur2Pass(src: IntArray, w: Int, h: Int, radius: Int): IntArray {
+        val pass1 = boxBlurHorizontal(src, w, h, radius)
+        val pass2 = boxBlurVertical(pass1, w, h, radius)
+        val pass3 = boxBlurHorizontal(pass2, w, h, radius)
+        return boxBlurVertical(pass3, w, h, radius)
+    }
 
-        // Base deep obsidian anodized gradient
-        val basePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            shader = LinearGradient(
-                0f, 0f, 0f, height.toFloat(),
-                Color.parseColor("#FF181A24"),
-                Color.parseColor("#FF0D0E14"),
-                Shader.TileMode.CLAMP
-            )
-        }
-        canvas.drawRect(rect, basePaint)
-
-        // Cover-tinted radial glow radiating from behind artwork
-        val primaryGlow = Color.argb(
-            glowAlpha.coerceIn(0, 95),
-            Color.red(accentColor),
-            Color.green(accentColor),
-            Color.blue(accentColor)
-        )
-        val midGlow = Color.argb(
-            (glowAlpha / 3).coerceIn(0, 40),
-            Color.red(accentColor),
-            Color.green(accentColor),
-            Color.blue(accentColor)
-        )
-        val glowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            shader = RadialGradient(
-                width * glowCenterX,
-                height * glowCenterY,
-                maxOf(width, height) * 0.62f,
-                intArrayOf(primaryGlow, midGlow, Color.TRANSPARENT),
-                floatArrayOf(0f, 0.5f, 1f),
-                Shader.TileMode.CLAMP
-            )
-        }
-        canvas.drawRect(rect, glowPaint)
-
-        // Subtle machined top specular catch-light
-        val specPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            style = Paint.Style.STROKE
-            strokeWidth = 2f
-            shader = LinearGradient(
-                width * 0.1f, 0f, width * 0.9f, 0f,
-                intArrayOf(Color.TRANSPARENT, Color.argb(46, 255, 255, 255), Color.TRANSPARENT),
-                floatArrayOf(0f, 0.5f, 1f),
-                Shader.TileMode.CLAMP
-            )
-        }
-        canvas.drawLine(cornerRadiusPx, 2f, width - cornerRadiusPx, 2f, specPaint)
-
-        // Subtle 5x2 micro speaker-dot grille (Braun / Teenage Engineering detail)
-        if (showSpeakerGrille) {
-            val dotPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                color = Color.argb(28, 255, 255, 255)
-            }
-            val startX = width - 78f
-            val startY = 104f
-            val stepX = 11f
-            val stepY = 10f
-            for (row in 0 until 2) {
-                for (col in 0 until 5) {
-                    canvas.drawCircle(startX + col * stepX, startY + row * stepY, 2.1f, dotPaint)
+    private fun boxBlurHorizontal(src: IntArray, w: Int, h: Int, radius: Int): IntArray {
+        val dst = IntArray(src.size)
+        val window = radius * 2 + 1
+        for (y in 0 until h) {
+            val row = y * w
+            for (x in 0 until w) {
+                var r = 0
+                var g = 0
+                var b = 0
+                for (dx in -radius..radius) {
+                    val px = src[row + (x + dx).coerceIn(0, w - 1)]
+                    r += Color.red(px)
+                    g += Color.green(px)
+                    b += Color.blue(px)
                 }
+                dst[row + x] = Color.rgb(r / window, g / window, b / window)
             }
         }
+        return dst
+    }
 
-        // Outer hairline metallic frame
-        val borderPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            style = Paint.Style.STROKE
-            strokeWidth = 2f
-            color = Color.argb(34, 255, 255, 255)
+    private fun boxBlurVertical(src: IntArray, w: Int, h: Int, radius: Int): IntArray {
+        val dst = IntArray(src.size)
+        val window = radius * 2 + 1
+        for (x in 0 until w) {
+            for (y in 0 until h) {
+                var r = 0
+                var g = 0
+                var b = 0
+                for (dy in -radius..radius) {
+                    val px = src[(y + dy).coerceIn(0, h - 1) * w + x]
+                    r += Color.red(px)
+                    g += Color.green(px)
+                    b += Color.blue(px)
+                }
+                dst[y * w + x] = Color.rgb(r / window, g / window, b / window)
+            }
         }
-        canvas.drawRoundRect(
-            RectF(1f, 1f, width - 1f, height - 1f),
-            cornerRadiusPx,
-            cornerRadiusPx,
-            borderPaint
-        )
-        return out
+        return dst
     }
 }

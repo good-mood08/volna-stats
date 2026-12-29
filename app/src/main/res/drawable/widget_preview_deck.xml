@@ -3,83 +3,86 @@
     android:height="156dp"
     android:viewportWidth="320"
     android:viewportHeight="156">
-    <!-- Chassis -->
+    <!-- Frosted glass base -->
     <path
-        android:fillColor="#FF14161F"
-        android:pathData="M24,0h272c13.3,0 24,10.7 24,24v108c0,13.3 -10.7,24 -24,24H24c-13.3,0 -24,-10.7 -24,-24V24C0,10.7 10.7,0 24,0z"
-        android:strokeWidth="1.5"
-        android:strokeColor="#26FFFFFF" />
-    <!-- Subtle cover aura -->
+        android:fillColor="#FF151621"
+        android:pathData="M26,0h268c14.4,0 26,11.6 26,26v104c0,14.4 -11.6,26 -26,26H26c-14.4,0 -26,-11.6 -26,-26V26C0,11.6 11.6,0 26,0z"
+        android:strokeWidth="1.2"
+        android:strokeColor="#28FFFFFF" />
+    <!-- Soft blurred album tint -->
+    <path
+        android:fillColor="#30FFE01B"
+        android:pathData="M62,48m-70,0a70,70 0,1 1,140 0a70,70 0,1 1,-140 0" />
+    <path
+        android:fillColor="#227B61FF"
+        android:pathData="M260,34m-68,0a68,68 0,1 1,136 0a68,68 0,1 1,-136 0" />
+    <!-- Rounded album cover -->
+    <path
+        android:fillColor="#FFFFC400"
+        android:pathData="M28,16h44c6.6,0 12,5.4 12,12v44c0,6.6 -5.4,12 -12,12H28c-6.6,0 -12,-5.4 -12,-12V28c0,-6.6 5.4,-12 12,-12z"
+        android:strokeWidth="1"
+        android:strokeColor="#40FFFFFF" />
+    <path
+        android:fillColor="#FF101015"
+        android:pathData="M48,36v21c-1.3,-0.6 -2.7,-1 -4.2,-1c-4.2,0 -7.4,3.1 -7.4,7s3.2,7 7.4,7s7.4,-3.1 7.4,-7V43.5h7.3V36H48z" />
+    <!-- Status LED & label -->
+    <path
+        android:fillColor="#FFFFE01B"
+        android:pathData="M101,29m-3.5,0a3.5,3.5 0,1 1,7 0a3.5,3.5 0,1 1,-7 0" />
+    <path
+        android:fillColor="#BBFFE01B"
+        android:pathData="M110,26h58v5.5h-58z" />
+    <!-- Frosted telemetry chip -->
+    <path
+        android:fillColor="#22FFFFFF"
+        android:pathData="M226,18h66c6.1,0 11,4.9 11,11s-4.9,11 -11,11h-66c-6.1,0 -11,-4.9 -11,-11s4.9,-11 11,-11z"
+        android:strokeWidth="0.9"
+        android:strokeColor="#28FFFFFF" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M228,26h28v5.5h-28z" />
+    <path
+        android:fillColor="#FFFFE01B"
+        android:pathData="M266,26h24v5.5h-24z" />
+    <!-- Title & artist -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M98,48h154v12H98z" />
+    <path
+        android:fillColor="#CCFFFFFF"
+        android:pathData="M98,66h102v8H98z" />
+    <!-- Prev glass button -->
+    <path
+        android:fillColor="#24FFFFFF"
+        android:pathData="M29,100h42c7.2,0 13,5.8 13,13v16c0,7.2 -5.8,13 -13,13H29c-7.2,0 -13,-5.8 -13,-13v-16c0,-7.2 5.8,-13 13,-13z"
+        android:strokeWidth="1"
+        android:strokeColor="#2CFFFFFF" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M43,114h2.5v14H43zM47,121l9.5,-6.5v13z" />
+    <!-- Play yellow button -->
+    <path
+        android:fillColor="#FFFFE01B"
+        android:pathData="M105,100h48c7.2,0 13,5.8 13,13v16c0,7.2 -5.8,13 -13,13h-48c-7.2,0 -13,-5.8 -13,-13v-16c0,-7.2 5.8,-13 13,-13z" />
+    <path
+        android:fillColor="#FF101015"
+        android:pathData="M124,113l13,8l-13,8z" />
+    <!-- Next glass button -->
+    <path
+        android:fillColor="#24FFFFFF"
+        android:pathData="M187,100h42c7.2,0 13,5.8 13,13v16c0,7.2 -5.8,13 -13,13h-42c-7.2,0 -13,-5.8 -13,-13v-16c0,-7.2 5.8,-13 13,-13z"
+        android:strokeWidth="1"
+        android:strokeColor="#2CFFFFFF" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M212.5,114H215v14h-2.5zM211,121l-9.5,6.5v-13z" />
+    <!-- Lyrics yellow-tinted glass button -->
     <path
         android:fillColor="#26FFE01B"
-        android:pathData="M44,44m-44,0a44,44 0,1 1,88 0a44,44 0,1 1,-88 0" />
-    <!-- Cover square -->
-    <path
-        android:fillColor="#FFFFB300"
-        android:pathData="M26,16h38c6.6,0 12,5.4 12,12v38c0,6.6 -5.4,12 -12,12H26c-6.6,0 -12,-5.4 -12,-12V28c0,-6.6 5.4,-12 12,-12z" />
-    <path
-        android:fillColor="#FF101015"
-        android:pathData="M44,34v20c-1.2,-0.6 -2.6,-1 -4,-1c-4,0 -7,3 -7,6.8s3,6.8 7,6.8s7,-3 7,-6.8V41.5h7V34H44z" />
-    <!-- LED + status -->
-    <path
-        android:fillColor="#FFFFE01B"
-        android:pathData="M94,25m-4,0a4,4 0,1 1,8 0a4,4 0,1 1,-8 0" />
-    <path
-        android:fillColor="#AAFFE01B"
-        android:pathData="M104,22h56v6h-56z" />
-    <!-- Telemetry pill -->
-    <path
-        android:fillColor="#FF0A0B10"
-        android:pathData="M236,16h58c6.1,0 11,4.9 11,11s-4.9,11 -11,11h-58c-6.1,0 -11,-4.9 -11,-11s4.9,-11 11,-11z"
+        android:pathData="M263,100h28c7.2,0 13,5.8 13,13v16c0,7.2 -5.8,13 -13,13h-28c-7.2,0 -13,-5.8 -13,-13v-16c0,-7.2 5.8,-13 13,-13z"
         android:strokeWidth="1"
-        android:strokeColor="#22FFFFFF" />
-    <path
-        android:fillColor="#FFFFFFFF"
-        android:pathData="M236,24h26v6h-26z" />
+        android:strokeColor="#77FFE01B" />
     <path
         android:fillColor="#FFFFE01B"
-        android:pathData="M270,24h22v6h-22z" />
-    <!-- Track lines -->
-    <path
-        android:fillColor="#FFFFFFFF"
-        android:pathData="M90,44h154v11H90z" />
-    <path
-        android:fillColor="#FF9FA4B5"
-        android:pathData="M90,62h98v8H90z" />
-    <!-- Key bay -->
-    <path
-        android:fillColor="#FF06070B"
-        android:pathData="M24,94h272c7.7,0 14,6.3 14,14v22c0,7.7 -6.3,14 -14,14H24c-7.7,0 -14,-6.3 -14,-14v-22c0,-7.7 6.3,-14 14,-14z"
-        android:strokeWidth="1"
-        android:strokeColor="#18FFFFFF" />
-    <!-- Prev key -->
-    <path
-        android:fillColor="#FF272C3B"
-        android:pathData="M24,98h44c4.4,0 8,3.6 8,8v26c0,4.4 -3.6,8 -8,8H24c-4.4,0 -8,-3.6 -8,-8v-26c0,-4.4 3.6,-8 8,-8z" />
-    <path
-        android:fillColor="#FFE6E8F0"
-        android:pathData="M39,112h2.5v14H39zM43,119l9.5,-6.5v13z" />
-    <!-- Play yellow key -->
-    <path
-        android:fillColor="#FFFFE01B"
-        android:pathData="M90,98h54c4.4,0 8,3.6 8,8v26c0,4.4 -3.6,8 -8,8H90c-4.4,0 -8,-3.6 -8,-8v-26c0,-4.4 3.6,-8 8,-8z" />
-    <path
-        android:fillColor="#FF101015"
-        android:pathData="M112,111l13,8l-13,8z" />
-    <!-- Next key -->
-    <path
-        android:fillColor="#FF272C3B"
-        android:pathData="M166,98h44c4.4,0 8,3.6 8,8v26c0,4.4 -3.6,8 -8,8h-44c-4.4,0 -8,-3.6 -8,-8v-26c0,-4.4 3.6,-8 8,-8z" />
-    <path
-        android:fillColor="#FFE6E8F0"
-        android:pathData="M193.5,112H196v14h-2.5zM192,119l-9.5,6.5v-13z" />
-    <!-- Lyrics key -->
-    <path
-        android:fillColor="#FF222634"
-        android:pathData="M232,98h64c4.4,0 8,3.6 8,8v26c0,4.4 -3.6,8 -8,8h-64c-4.4,0 -8,-3.6 -8,-8v-26c0,-4.4 3.6,-8 8,-8z"
-        android:strokeWidth="1.2"
-        android:strokeColor="#88FFE01B" />
-    <path
-        android:fillColor="#FFFFE01B"
-        android:pathData="M256,102h16v2.2h-16zM242,116h44v6h-44z" />
+        android:pathData="M262,118h30v6h-30z" />
 </vector>
