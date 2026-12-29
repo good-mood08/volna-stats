@@ -74,8 +74,10 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import kotlin.math.abs
 import kotlin.math.roundToInt
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -97,7 +99,7 @@ import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
 
-private const val TOTAL_SLIDES = 9
+private const val TOTAL_SLIDES = 11
 private const val SLIDE_DURATION_MS = 6500L
 private val LocalStoryPaused = compositionLocalOf { false }
 
@@ -108,6 +110,7 @@ fun WrappedStoriesOverlay(
     externalPaused: Boolean = false,
     onShareReport: (WrappedPosterStyle) -> Unit
 ) {
+    val haptic = LocalHapticFeedback.current
     var currentSlide by remember { mutableIntStateOf(0) }
     var progress by remember { mutableFloatStateOf(0f) }
     var isPaused by remember { mutableStateOf(false) }
@@ -149,6 +152,7 @@ fun WrappedStoriesOverlay(
                     },
                     onTap = { offset ->
                         if (offset.x < size.width * 0.28f) {
+                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                             if (currentSlide > 0) {
                                 currentSlide--
                                 progress = 0f
@@ -156,6 +160,7 @@ fun WrappedStoriesOverlay(
                                 progress = 0f
                             }
                         } else {
+                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                             if (currentSlide < TOTAL_SLIDES - 1) {
                                 currentSlide++
                                 progress = 0f
@@ -273,8 +278,10 @@ fun WrappedStoriesOverlay(
                                     2 -> SlideOnRepeatTrack(report)
                                     3 -> SlideTopFiveInteractive(report)
                                     4 -> SlideMusicColorDna(report)
-                                    5 -> SlideBiorhythmFacts(report)
-                                    6 -> SlideFavoritePlayer(report)
+                                    5 -> SlideFmFrequencyEra(report)
+                                    6 -> SlideBiorhythmFacts(report)
+                                    7 -> SlideBroadcastRecords(report)
+                                    8 -> SlideFavoritePlayer(report)
                                     else -> SlideMusicPersona(report)
                                 }
                             }
@@ -309,14 +316,12 @@ private fun WrappedFluidBackground(
         1 -> Triple(YandexColors.WavePink, YandexColors.Yellow, YandexColors.WaveViolet)
         2 -> Triple(Color(0xFFB8FF3C), YandexColors.WaveCyan, YandexColors.WaveViolet)
         3 -> Triple(YandexColors.WaveCyan, YandexColors.Yellow, YandexColors.WavePink)
-        4 -> Triple(
-            Color(0xFF00D4FF),
-            YandexColors.WaveViolet,
-            YandexColors.WavePink
-        )
-        5 -> Triple(YandexColors.WaveEmerald, YandexColors.WaveCyan, YandexColors.Yellow)
-        6 -> Triple(Color(0xFF2AABEE), YandexColors.WaveEmerald, YandexColors.Yellow)
-        7 -> Triple(YandexColors.WaveViolet, YandexColors.Yellow, YandexColors.WaveEmerald)
+        4 -> Triple(Color(0xFF00D4FF), YandexColors.WaveViolet, YandexColors.WavePink)
+        5 -> Triple(Color(0xFFFF8C2A), YandexColors.Yellow, Color(0xFF3E2614))
+        6 -> Triple(YandexColors.WaveEmerald, YandexColors.WaveCyan, YandexColors.Yellow)
+        7 -> Triple(Color(0xFFFFB703), Color(0xFFE63946), YandexColors.WaveViolet)
+        8 -> Triple(Color(0xFF2AABEE), YandexColors.WaveEmerald, YandexColors.Yellow)
+        9 -> Triple(YandexColors.WaveViolet, YandexColors.Yellow, YandexColors.WaveEmerald)
         else -> Triple(YandexColors.Yellow, YandexColors.WavePink, YandexColors.WaveCyan)
     }
     val pal0 by animateColorAsState(rawPalette.first, tween(520), label = "storyPal0")
@@ -330,9 +335,11 @@ private fun WrappedFluidBackground(
         2 -> "ХИТ"
         3 -> "ЧАРТ"
         4 -> "ДНК"
-        5 -> "РИТМ"
-        6 -> "ПЛЕЕР"
-        7 -> "ВАЙБ"
+        5 -> "FM"
+        6 -> "РИТМ"
+        7 -> "РЕКОРД"
+        8 -> "ПЛЕЕР"
+        9 -> "ВАЙБ"
         else -> "ПОСТЕР"
     }
 
@@ -1479,6 +1486,412 @@ private fun SlideBiorhythmFacts(report: PeriodReport) {
 }
 
 @OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun SlideFmFrequencyEra(report: PeriodReport) {
+    val avgYear = report.averageReleaseYear
+    val targetFreq = if (avgYear != null) {
+        88.5f + ((avgYear - 1975).coerceIn(0, 51) / 51f) * (107.9f - 88.5f)
+    } else {
+        101.4f
+    }
+    val targetFrac = ((targetFreq - 88f) / 20f).coerceIn(0.03f, 0.97f)
+    var tuneStarted by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) { tuneStarted = true }
+    val needleFrac by animateFloatAsState(
+        targetValue = if (tuneStarted) targetFrac else 0.08f,
+        animationSpec = tween(durationMillis = 900, easing = FastOutSlowInEasing),
+        label = "fmNeedle"
+    )
+    val dominantDecade = report.decadeStats.firstOrNull()
+    val pulseTime = rememberContinuousTimeSec(active = !LocalStoryPaused.current, targetFps = 15)
+
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
+    ) {
+        Text(
+            text = "Твоя частота FM",
+            color = Color.White,
+            fontSize = 30.sp,
+            fontWeight = FontWeight.Black,
+            letterSpacing = (-0.6).sp
+        )
+
+        // Analog Illuminated FM Tuner Panel
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(24.dp))
+                .background(Color(0xE0121116))
+                .border(1.dp, Color(0xFFFF8C2A).copy(alpha = 0.42f), RoundedCornerShape(24.dp))
+                .padding(18.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    val blink = (0.45f + 0.55f * sin(pulseTime.value * 4.2f)).coerceIn(0.35f, 1f)
+                    Box(
+                        modifier = Modifier
+                            .size(8.dp)
+                            .clip(CircleShape)
+                            .background(Color(0xFFFF5A36).copy(alpha = blink))
+                    )
+                    Text(
+                        text = "ON AIR",
+                        color = Color(0xFFFF8C2A),
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        letterSpacing = 1.sp
+                    )
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(6.dp))
+                            .background(YandexColors.Yellow.copy(alpha = 0.16f))
+                            .padding(horizontal = 7.dp, vertical = 2.dp)
+                    ) {
+                        Text(
+                            text = "STEREO",
+                            color = YandexColors.Yellow,
+                            fontSize = 9.sp,
+                            fontWeight = FontWeight.Black,
+                            letterSpacing = 0.8.sp
+                        )
+                    }
+                    Text(
+                        text = "88–108 MHz",
+                        color = Color.White.copy(alpha = 0.50f),
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+            }
+
+            // Custom Analog Scale & Sweeping Glowing Needle
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(84.dp)
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(Color(0xFF0B0A0E))
+                    .border(0.7.dp, Color.White.copy(alpha = 0.08f), RoundedCornerShape(14.dp))
+            ) {
+                Canvas(modifier = Modifier.fillMaxSize().padding(horizontal = 14.dp, vertical = 10.dp)) {
+                    val w = size.width
+                    val h = size.height
+                    // Phosphor center glow behind needle
+                    val needleX = w * needleFrac
+                    drawRect(
+                        brush = Brush.radialGradient(
+                            colors = listOf(Color(0xFFFF8C2A).copy(alpha = 0.24f), Color.Transparent),
+                            center = Offset(needleX, h * 0.5f),
+                            radius = w * 0.24f
+                        )
+                    )
+                    // Horizontal tuning rails
+                    drawLine(
+                        color = Color.White.copy(alpha = 0.14f),
+                        start = Offset(0f, h * 0.55f),
+                        end = Offset(w, h * 0.55f),
+                        strokeWidth = 1.dp.toPx()
+                    )
+                    // Tick marks 88..108
+                    val totalTicks = 40
+                    for (i in 0..totalTicks) {
+                        val x = (i.toFloat() / totalTicks.toFloat()) * w
+                        val isMajor = i % 4 == 0
+                        val tickH = if (isMajor) 20.dp.toPx() else 10.dp.toPx()
+                        val tickColor = if (abs(x - needleX) < w * 0.08f) {
+                            YandexColors.Yellow.copy(alpha = 0.90f)
+                        } else if (isMajor) {
+                            Color.White.copy(alpha = 0.52f)
+                        } else {
+                            Color.White.copy(alpha = 0.22f)
+                        }
+                        drawLine(
+                            color = tickColor,
+                            start = Offset(x, h * 0.55f - tickH * 0.5f),
+                            end = Offset(x, h * 0.55f + tickH * 0.5f),
+                            strokeWidth = if (isMajor) 1.6.dp.toPx() else 1.dp.toPx(),
+                            cap = StrokeCap.Round
+                        )
+                    }
+                    // Glowing orange-red tuning needle
+                    drawLine(
+                        color = Color(0xFFFF4D2E).copy(alpha = 0.45f),
+                        start = Offset(needleX, 0f),
+                        end = Offset(needleX, h),
+                        strokeWidth = 6.dp.toPx(),
+                        cap = StrokeCap.Round
+                    )
+                    drawLine(
+                        color = Color(0xFFFFCC00),
+                        start = Offset(needleX, 0f),
+                        end = Offset(needleX, h),
+                        strokeWidth = 2.dp.toPx(),
+                        cap = StrokeCap.Round
+                    )
+                }
+                Row(
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .fillMaxWidth()
+                        .padding(horizontal = 12.dp, vertical = 5.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    listOf("88", "92", "96", "100", "104", "108").forEach { lbl ->
+                        Text(
+                            text = lbl,
+                            color = Color.White.copy(alpha = 0.46f),
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.Bold,
+                            style = LocalTextStyle.current.copy(fontFeatureSettings = "tnum")
+                        )
+                    }
+                }
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.Bottom
+            ) {
+                Text(
+                    text = "%.1f FM".format(targetFreq),
+                    color = YandexColors.Yellow,
+                    fontSize = 42.sp,
+                    fontWeight = FontWeight.Black,
+                    letterSpacing = (-1.2).sp,
+                    style = LocalTextStyle.current.copy(fontFeatureSettings = "tnum")
+                )
+                if (avgYear != null) {
+                    Text(
+                        text = "$avgYear г.",
+                        color = Color.White.copy(alpha = 0.85f),
+                        fontSize = 20.sp,
+                        fontWeight = FontWeight.ExtraBold
+                    )
+                }
+            }
+        }
+
+        if (dominantDecade != null) {
+            Box(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(50))
+                    .background(YandexColors.YellowSoft)
+                    .border(0.8.dp, YandexColors.Yellow.copy(alpha = 0.45f), RoundedCornerShape(50))
+                    .padding(horizontal = 14.dp, vertical = 7.dp)
+            ) {
+                Text(
+                    text = "Эпоха-пик: ${dominantDecade.label} · ${dominantDecade.sharePercent}%",
+                    color = YandexColors.Yellow,
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.Bold
+                )
+            }
+        }
+        if (report.oldestTrackLabel != null || report.newestTrackLabel != null) {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                report.oldestTrackLabel?.let { oldLbl ->
+                    Text(
+                        text = "Самый ранний: $oldLbl",
+                        color = Color.White.copy(alpha = 0.72f),
+                        fontSize = 13.sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+                report.newestTrackLabel?.let { newLbl ->
+                    Text(
+                        text = "Самый свежий: $newLbl",
+                        color = Color.White.copy(alpha = 0.72f),
+                        fontSize = 13.sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SlideBroadcastRecords(report: PeriodReport) {
+    val records = report.personalRecords
+    val topAchievement = report.achievements.firstOrNull { it.unlocked }
+    val vuTime = rememberContinuousTimeSec(active = !LocalStoryPaused.current, targetFps = 24)
+
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
+    ) {
+        Text(
+            text = "Рекорды эфира",
+            color = Color.White,
+            fontSize = 30.sp,
+            fontWeight = FontWeight.Black,
+            letterSpacing = (-0.6).sp
+        )
+
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(24.dp))
+                .background(Color(0xE0131218))
+                .border(1.dp, Color(0xFFFFB703).copy(alpha = 0.40f), RoundedCornerShape(24.dp))
+                .padding(18.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            // Twin analog VU needle arcs (one shared Canvas + clock)
+            Canvas(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(68.dp)
+            ) {
+                val t = vuTime.value
+                val gap = 16.dp.toPx()
+                val meterW = (size.width - gap) / 2f
+                val meterH = size.height
+                listOf("L" to 0f, "R" to meterW + gap).forEachIndexed { idx, (_, startX) ->
+                    drawRoundRect(
+                        color = Color(0xFF0A090D),
+                        topLeft = Offset(startX, 0f),
+                        size = Size(meterW, meterH),
+                        cornerRadius = CornerRadius(12.dp.toPx(), 12.dp.toPx())
+                    )
+                    val cx = startX + meterW / 2f
+                    val cy = meterH * 0.90f
+                    val r = minOf(meterW * 0.39f, meterH * 0.72f)
+                    // Normal scale arc
+                    drawArc(
+                        color = Color.White.copy(alpha = 0.35f),
+                        startAngle = 205f,
+                        sweepAngle = 95f,
+                        useCenter = false,
+                        topLeft = Offset(cx - r, cy - r),
+                        size = Size(r * 2f, r * 2f),
+                        style = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round)
+                    )
+                    // Red peak arc
+                    drawArc(
+                        color = Color(0xFFFF453A).copy(alpha = 0.85f),
+                        startAngle = 300f,
+                        sweepAngle = 35f,
+                        useCenter = false,
+                        topLeft = Offset(cx - r, cy - r),
+                        size = Size(r * 2f, r * 2f),
+                        style = Stroke(width = 2.5.dp.toPx(), cap = StrokeCap.Round)
+                    )
+                    // Gently oscillating VU needle
+                    val swing = if (idx == 0) {
+                        0.58f + 0.24f * sin(t * 2.1f) + 0.08f * cos(t * 5.3f)
+                    } else {
+                        0.54f + 0.26f * sin(t * 1.9f + 0.9f) + 0.08f * sin(t * 4.7f)
+                    }
+                    val angleDeg = 205f + swing.coerceIn(0.12f, 0.95f) * 130f
+                    val rad = Math.toRadians(angleDeg.toDouble())
+                    drawLine(
+                        color = YandexColors.Yellow,
+                        start = Offset(cx, cy),
+                        end = Offset(cx + (r * 0.92f) * cos(rad).toFloat(), cy + (r * 0.92f) * sin(rad).toFloat()),
+                        strokeWidth = 2.dp.toPx(),
+                        cap = StrokeCap.Round
+                    )
+                    drawCircle(color = Color.White.copy(alpha = 0.8f), radius = 3.dp.toPx(), center = Offset(cx, cy))
+                }
+            }
+
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                BroadcastLogRow("ПИКОВЫЙ ДЕНЬ", "${records.peakDayMinutes} мин", records.peakDayLabel, YandexColors.Yellow)
+                BroadcastLogRow("МАКС. СЕРИЯ", "${records.longestStreakDays} дн.", "без перерыва", Color(0xFF2ED573))
+                BroadcastLogRow("В ЭФИРЕ", "${report.totalMinutes} мин", "${report.totalPlays} треков", Color.White)
+            }
+
+            if (topAchievement != null) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(Color(topAchievement.accentHex).copy(alpha = 0.14f))
+                        .border(0.7.dp, Color(topAchievement.accentHex).copy(alpha = 0.45f), RoundedCornerShape(14.dp))
+                        .padding(horizontal = 12.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Text(
+                        text = topAchievement.badgeCode,
+                        color = Color(topAchievement.accentHex),
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Black
+                    )
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = topAchievement.title,
+                            color = Color.White,
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Text(
+                            text = topAchievement.metricText,
+                            color = Color.White.copy(alpha = 0.68f),
+                            fontSize = 11.sp
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun BroadcastLogRow(
+    label: String,
+    value: String,
+    sub: String,
+    valueColor: Color
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Column {
+            Text(
+                text = label,
+                color = Color.White.copy(alpha = 0.50f),
+                fontSize = 10.sp,
+                fontWeight = FontWeight.Bold,
+                letterSpacing = 0.9.sp
+            )
+            Text(
+                text = sub,
+                color = Color.White.copy(alpha = 0.72f),
+                fontSize = 12.sp
+            )
+        }
+        Text(
+            text = value,
+            color = valueColor,
+            fontSize = 24.sp,
+            fontWeight = FontWeight.Black,
+            style = LocalTextStyle.current.copy(fontFeatureSettings = "tnum")
+        )
+    }
+}
+
 @Composable
 private fun SlideMusicPersona(report: PeriodReport) {
     val persona = report.persona

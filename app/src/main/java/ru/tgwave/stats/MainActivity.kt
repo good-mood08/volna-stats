@@ -7,14 +7,23 @@ import android.provider.Settings
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -62,7 +71,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -203,7 +214,29 @@ class MainActivity : ComponentActivity() {
                 val state by viewModel.uiState.collectAsState()
                 val liveNowPlaying by viewModel.liveNowPlaying.collectAsState()
                 val snackbarHostState = remember { SnackbarHostState() }
+                val uiScope = rememberCoroutineScope()
+                val importJsonLauncher = rememberLauncherForActivityResult(
+                    contract = ActivityResultContracts.OpenDocument()
+                ) { uri ->
+                    if (uri == null) return@rememberLauncherForActivityResult
+                    uiScope.launch {
+                        val raw = withContext(Dispatchers.IO) {
+                            runCatching {
+                                contentResolver.openInputStream(uri)?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }
+                            }.getOrNull()
+                        }
+                        if (raw.isNullOrBlank()) {
+                            snackbarHostState.showSnackbar("Не удалось прочитать JSON-файл")
+                        } else {
+                            viewModel.importJsonHistory(raw)
+                        }
+                    }
+                }
                 var isHomeHeroVisible by remember { mutableStateOf(true) }
+                var lastLyricsUi by remember { mutableStateOf(state.lyricsUi) }
+                if (state.lyricsUi.visible) {
+                    lastLyricsUi = state.lyricsUi
+                }
                 var fullscreenArtwork by remember { mutableStateOf<FullscreenArtworkRequest?>(null) }
                 var lastLiveSnapshot by remember { mutableStateOf(liveNowPlaying) }
                 if (liveNowPlaying != null) {
@@ -347,7 +380,8 @@ class MainActivity : ComponentActivity() {
                                     },
                                     onOpenArtist = viewModel::openArtist,
                                     onOpenGenre = viewModel::openGenre,
-                                    onOpenTrack = viewModel::openTrack
+                                    onOpenTrack = viewModel::openTrack,
+                                    onOpenDate = viewModel::openDateEvents
                                 )
                                 AppTab.TASTES -> TastesScreen(
                                     state = state,
@@ -359,7 +393,8 @@ class MainActivity : ComponentActivity() {
                                     onOpenArtistsChart = { viewModel.openCharts(ChartSection.ARTISTS) },
                                     onOpenYearsChart = { viewModel.openCharts(ChartSection.YEARS) },
                                     onOpenWrapped = viewModel::openWrappedStories,
-                                    onOpenWeekday = viewModel::openWeekdayEvents
+                                    onOpenWeekday = viewModel::openWeekdayEvents,
+                                    onOpenDate = viewModel::openDateEvents
                                 )
                                 AppTab.SETTINGS -> SettingsScreen(
                                     state = state,
@@ -383,6 +418,7 @@ class MainActivity : ComponentActivity() {
                                     onRefreshEnrichments = viewModel::refreshEnrichments,
                                     onExportCsv = { viewModel.exportCsv(this@MainActivity) },
                                     onExportJson = { viewModel.exportJson(this@MainActivity) },
+                                    onImportJson = { importJsonLauncher.launch(arrayOf("application/json", "text/*", "*/*")) },
                                     onSharePng = {
                                         ReportImageExporter.shareReportAsPng(this@MainActivity, state.report)
                                     },
@@ -394,70 +430,92 @@ class MainActivity : ComponentActivity() {
                         }
                     }
 
-                    when (val detail = state.activeDetail) {
-                        is DetailScreenState.Artist -> ArtistDetailScreen(
-                            detail = detail.report,
-                            periodLabel = detail.periodLabel,
-                            onDeleteArtist = viewModel::deleteArtist,
-                            onBack = viewModel::popDetail,
-                            onOpenGenre = viewModel::openGenre,
-                            onOpenTrack = viewModel::openTrack
-                        )
-                        is DetailScreenState.Genre -> GenreDetailScreen(
-                            detail = detail.report,
-                            periodLabel = detail.periodLabel,
-                            onBack = viewModel::popDetail,
-                            onOpenArtist = viewModel::openArtist,
-                            onOpenTrack = viewModel::openTrack
-                        )
-                        is DetailScreenState.Track -> TrackDetailScreen(
-                            detail = detail.report,
-                            periodLabel = detail.periodLabel,
-                            followLive = detail.followLive,
-                            liveNowPlaying = liveNowPlaying,
-                            liveBeat = liveBeat,
-                            hasAudioPermission = hasAudioPermission,
-                            aiEnabled = state.aiSettings.enabled && state.aiSettings.apiKey.isNotBlank(),
-                            onRequestAudioPermission = requestAudioPermission,
-                            onTogglePlayPause = viewModel::togglePlayPause,
-                            onSkipPrevious = viewModel::skipToPrevious,
-                            onSkipNext = viewModel::skipToNext,
-                            onOpenLyrics = { artist, title, coverUrl, durMs, follow ->
-                                viewModel.openLyrics(artist, title, coverUrl, durMs, follow)
-                            },
-                            onSearchByLyrics = { snippet -> viewModel.searchTrackByLyrics(snippet) },
-                            onIdentifyWithAi = { artist, title, snippet ->
-                                viewModel.identifyTrackWithAi(artist, title, snippet)
-                            },
-                            onSaveManualEdit = { oldPrimary, oldTitle, newArtist, newTitle, newGenre, newYear ->
-                                viewModel.saveManualTrackEdit(oldPrimary, oldTitle, newArtist, newTitle, newGenre, newYear)
-                            },
-                            isBusy = state.isBusy,
-                            onRefreshTrackInfo = viewModel::refreshSingleTrack,
-                            onOpenTrackRecognition = { d ->
-                                viewModel.openTrackRecognition(
-                                    primaryArtist = d.primaryArtist,
-                                    displayArtist = d.artistName,
-                                    title = d.title,
-                                    genre = d.genre,
-                                    releaseYear = d.releaseYear,
-                                    durationMs = d.recentPlays.firstOrNull { it.durationMs > 0L }?.durationMs ?: 0L,
-                                    reopenLyricsAfter = false
-                                )
-                            },
-                            onDeleteTrack = viewModel::deleteTrack,
-                            telegramMusicBot = state.telegramMusicBot,
-                            onLaunchTrack = { artist, title, pkg, override ->
-                                viewModel.launchTrack(this@MainActivity, artist, title, pkg, override)
-                            },
-                            onCopyTrackQuery = { artist, title ->
-                                viewModel.copyTrackQuery(this@MainActivity, artist, title)
-                            },
-                            onBack = viewModel::popDetail,
-                            onOpenArtist = viewModel::openArtist,
-                            onOpenGenre = viewModel::openGenre
-                        )
-                        null -> Unit
+                    AnimatedContent(
+                        targetState = state.activeDetail,
+                        contentKey = { d ->
+                            when (d) {
+                                is DetailScreenState.Artist -> "artist:${d.report.artistName}"
+                                is DetailScreenState.Genre -> "genre:${d.report.genre}"
+                                is DetailScreenState.Track -> "track:${d.report.artistName}::${d.report.title}"
+                                null -> "none"
+                            }
+                        },
+                        transitionSpec = {
+                            if (targetState != null) {
+                                (slideInHorizontally(tween(240)) { it / 4 } + fadeIn(tween(200))) togetherWith
+                                    (slideOutHorizontally(tween(200)) { -it / 8 } + fadeOut(tween(150)))
+                            } else {
+                                fadeIn(tween(120)) togetherWith
+                                    (slideOutHorizontally(tween(220)) { it / 4 } + fadeOut(tween(180)))
+                            }
+                        },
+                        label = "detailTransition"
+                    ) { detail ->
+                        when (detail) {
+                            is DetailScreenState.Artist -> ArtistDetailScreen(
+                                detail = detail.report,
+                                periodLabel = detail.periodLabel,
+                                onDeleteArtist = viewModel::deleteArtist,
+                                onBack = viewModel::popDetail,
+                                onOpenGenre = viewModel::openGenre,
+                                onOpenTrack = viewModel::openTrack
+                            )
+                            is DetailScreenState.Genre -> GenreDetailScreen(
+                                detail = detail.report,
+                                periodLabel = detail.periodLabel,
+                                onBack = viewModel::popDetail,
+                                onOpenArtist = viewModel::openArtist,
+                                onOpenTrack = viewModel::openTrack
+                            )
+                            is DetailScreenState.Track -> TrackDetailScreen(
+                                detail = detail.report,
+                                periodLabel = detail.periodLabel,
+                                followLive = detail.followLive,
+                                liveNowPlaying = liveNowPlaying,
+                                liveBeat = liveBeat,
+                                hasAudioPermission = hasAudioPermission,
+                                aiEnabled = state.aiSettings.enabled && state.aiSettings.apiKey.isNotBlank(),
+                                onRequestAudioPermission = requestAudioPermission,
+                                onTogglePlayPause = viewModel::togglePlayPause,
+                                onSkipPrevious = viewModel::skipToPrevious,
+                                onSkipNext = viewModel::skipToNext,
+                                onOpenLyrics = { artist, title, coverUrl, durMs, follow ->
+                                    viewModel.openLyrics(artist, title, coverUrl, durMs, follow)
+                                },
+                                onSearchByLyrics = { snippet -> viewModel.searchTrackByLyrics(snippet) },
+                                onIdentifyWithAi = { artist, title, snippet ->
+                                    viewModel.identifyTrackWithAi(artist, title, snippet)
+                                },
+                                onSaveManualEdit = { oldPrimary, oldTitle, newArtist, newTitle, newGenre, newYear ->
+                                    viewModel.saveManualTrackEdit(oldPrimary, oldTitle, newArtist, newTitle, newGenre, newYear)
+                                },
+                                isBusy = state.isBusy,
+                                onRefreshTrackInfo = viewModel::refreshSingleTrack,
+                                onOpenTrackRecognition = { d ->
+                                    viewModel.openTrackRecognition(
+                                        primaryArtist = d.primaryArtist,
+                                        displayArtist = d.artistName,
+                                        title = d.title,
+                                        genre = d.genre,
+                                        releaseYear = d.releaseYear,
+                                        durationMs = d.recentPlays.firstOrNull { it.durationMs > 0L }?.durationMs ?: 0L,
+                                        reopenLyricsAfter = false
+                                    )
+                                },
+                                onDeleteTrack = viewModel::deleteTrack,
+                                telegramMusicBot = state.telegramMusicBot,
+                                onLaunchTrack = { artist, title, pkg, override ->
+                                    viewModel.launchTrack(this@MainActivity, artist, title, pkg, override)
+                                },
+                                onCopyTrackQuery = { artist, title ->
+                                    viewModel.copyTrackQuery(this@MainActivity, artist, title)
+                                },
+                                onBack = viewModel::popDetail,
+                                onOpenArtist = viewModel::openArtist,
+                                onOpenGenre = viewModel::openGenre
+                            )
+                            null -> Unit
+                        }
                     }
 
                     state.dayExplorer?.let { explorer ->
@@ -479,7 +537,11 @@ class MainActivity : ComponentActivity() {
                         )
                     }
 
-                    if (state.showWrappedStories) {
+                    AnimatedVisibility(
+                        visible = state.showWrappedStories,
+                        enter = slideInVertically(tween(240)) { it / 5 } + fadeIn(tween(220)),
+                        exit = slideOutVertically(tween(200)) { it / 5 } + fadeOut(tween(180))
+                    ) {
                         WrappedStoriesOverlay(
                             report = state.report,
                             onClose = viewModel::closeWrappedStories,
@@ -494,8 +556,12 @@ class MainActivity : ComponentActivity() {
                         )
                     }
 
-                    if (state.lyricsUi.visible) {
-                        val lyr = state.lyricsUi
+                    AnimatedVisibility(
+                        visible = state.lyricsUi.visible,
+                        enter = slideInVertically(tween(260)) { it / 3 } + fadeIn(tween(220)),
+                        exit = slideOutVertically(tween(220)) { it / 3 } + fadeOut(tween(180))
+                    ) {
+                        val lyr = if (state.lyricsUi.visible) state.lyricsUi else lastLyricsUi
                         val quoteScope = rememberCoroutineScope()
                         val liveForLyrics = liveNowPlaying?.takeIf {
                             lyr.followLive || isMatchingLiveTrack(it, lyr.artist, lyr.title)

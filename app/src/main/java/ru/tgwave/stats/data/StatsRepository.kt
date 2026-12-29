@@ -682,6 +682,14 @@ class StatsRepository private constructor(context: Context) {
         notifyChanged()
     }
 
+    fun importJsonHistory(rawJson: String): Triple<Int, Int, Int> {
+        val parsed = ru.tgwave.stats.share.StatsDataExporter.parseImportedJson(rawJson)
+        if (parsed.isEmpty()) return Triple(0, 0, 0)
+        val (added, skipped) = db.insertEventsDeduplicated(parsed)
+        if (added > 0) notifyChanged()
+        return Triple(parsed.size, added, skipped)
+    }
+
     private fun notifyChanged() {
         _eventsVersion.value = _eventsVersion.value + 1L
     }

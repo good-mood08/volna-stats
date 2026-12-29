@@ -1,7 +1,9 @@
 package ru.tgwave.stats.ui.components
 
+import android.app.Activity
 import android.content.ClipboardManager
 import android.content.Context
+import android.content.ContextWrapper
 import android.content.Intent
 import android.graphics.Bitmap
 import android.media.AudioDeviceInfo
@@ -9,8 +11,10 @@ import android.media.AudioManager
 import android.net.Uri
 import android.os.Build
 import android.os.SystemClock
+import android.view.WindowManager
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.Spring
@@ -32,6 +36,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsDraggedAsState
 import androidx.compose.foundation.layout.Arrangement
@@ -60,6 +65,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
@@ -86,8 +92,11 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
@@ -137,6 +146,9 @@ fun KaraokeLyricsOverlay(
 ) {
     val coroutineScope = rememberCoroutineScope()
     val context = LocalContext.current
+    val haptic = LocalHapticFeedback.current
+    val density = LocalDensity.current
+    val dragOffsetY = remember(artist, title) { Animatable(0f) }
 
     var rawColors by remember(artist, title) {
         mutableStateOf(Color(0xFF3A295F) to Color(0xFF14111E))
@@ -150,6 +162,18 @@ fun KaraokeLyricsOverlay(
     val isPlaying = isLiveTrack && liveNowPlaying?.isPlaying == true
     val durMs = if (isLiveTrack) (liveNowPlaying?.durationMs ?: 0L) else 0L
     val outputLatencyMs = remember(artist, title, isPlaying) { detectOutputLatencyMs(context) }
+
+    DisposableEffect(isPlaying, context) {
+        val window = context.findActivity()?.window
+        if (isPlaying) {
+            window?.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        } else {
+            window?.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        }
+        onDispose {
+            window?.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        }
+    }
 
     // Smooth 60fps interpolated position reading (pos, ts, speed) atomically from the same snapshot
     val livePosInput = liveNowPlaying?.positionMs ?: 0L
@@ -182,6 +206,7 @@ fun KaraokeLyricsOverlay(
     Box(
         modifier = Modifier
             .fillMaxSize()
+            .graphicsLayer { translationY = dragOffsetY.value.coerceAtLeast(0f) }
             .background(Color(0xFF07070B))
     ) {
         // Static blurred artwork layer (Skia caches static blur — zero per-frame blur pass)
@@ -307,10 +332,49 @@ fun KaraokeLyricsOverlay(
                 .statusBarsPadding()
                 .navigationBarsPadding()
         ) {
+            // Subtle swipe-down handle
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 6.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Box(
+                    modifier = Modifier
+                        .width(36.dp)
+                        .height(3.5.dp)
+                        .clip(RoundedCornerShape(50))
+                        .background(Color.White.copy(alpha = 0.24f))
+                )
+            }
             // Frosted dark-glass header card with spinning peeking vinyl
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .pointerInput(onClose) {
+                        val dismissThresholdPx = with(density) { 90.dp.toPx() }
+                        detectVerticalDragGestures(
+                            onDragEnd = {
+                                if (dragOffsetY.value > dismissThresholdPx) {
+                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                    onClose()
+                                } else {
+                                    coroutineScope.launch {
+                                        dragOffsetY.animateTo(0f, spring(stiffness = Spring.StiffnessMediumLow))
+                                    }
+                                }
+                            },
+                            onDragCancel = {
+                                coroutineScope.launch {
+                                    dragOffsetY.animateTo(0f, spring(stiffness = Spring.StiffnessMediumLow))
+                                }
+                            },
+                            onVerticalDrag = { _, dragAmount ->
+                                val next = (dragOffsetY.value + dragAmount).coerceAtLeast(0f)
+                                coroutineScope.launch { dragOffsetY.snapTo(next) }
+                            }
+                        )
+                    }
                     .padding(horizontal = 16.dp, vertical = 10.dp)
                     .clip(RoundedCornerShape(22.dp))
                     .background(Color(0x66101018))
@@ -379,6 +443,7 @@ fun KaraokeLyricsOverlay(
                                 shape = RoundedCornerShape(50)
                             )
                             .clickable {
+                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                 quoteMode = !quoteMode
                                 if (!quoteMode) selectedQuoteIndices.clear()
                             }
@@ -440,7 +505,10 @@ fun KaraokeLyricsOverlay(
                                         else Color.White.copy(alpha = 0.16f),
                                         RoundedCornerShape(50)
                                     )
-                                    .clickable(enabled = !isTranslating, onClick = onToggleTranslation)
+                                    .clickable(enabled = !isTranslating) {
+                                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                        onToggleTranslation()
+                                    }
                                     .padding(horizontal = 10.dp, vertical = 4.dp)
                             ) {
                                 if (isTranslating) {
@@ -946,6 +1014,7 @@ private fun SyncedLyricsList(
     onSeekTo: (Long) -> Unit
 ) {
     val listState = rememberLazyListState()
+    val haptic = LocalHapticFeedback.current
     val isUserDragging by listState.interactionSource.collectIsDraggedAsState()
     var lastUserScrollMs by remember { mutableLongStateOf(0L) }
 
@@ -1058,10 +1127,18 @@ private fun SyncedLyricsList(
                     interactionSource = remember { MutableInteractionSource() },
                     indication = null,
                     onClick = {
-                        if (quoteMode) onToggleQuoteIndex(idx)
-                        else if (isLiveTrack) onSeekTo(line.timeMs)
+                        if (quoteMode) {
+                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            onToggleQuoteIndex(idx)
+                        } else if (isLiveTrack) {
+                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            onSeekTo(line.timeMs)
+                        }
                     },
-                    onLongClick = { onEnterQuoteMode(idx) }
+                    onLongClick = {
+                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                        onEnterQuoteMode(idx)
+                    }
                 )
 
             Column(
@@ -1422,4 +1499,10 @@ private fun PlainLyricsList(
             }
         }
     }
+}
+
+private tailrec fun Context.findActivity(): Activity? = when (this) {
+    is Activity -> this
+    is ContextWrapper -> baseContext.findActivity()
+    else -> null
 }

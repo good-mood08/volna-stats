@@ -1,6 +1,7 @@
 package ru.tgwave.stats.ui.screens
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -223,6 +224,7 @@ fun ArtistDetailScreen(
                     .padding(horizontal = 16.dp)
                     .clip(RoundedCornerShape(20.dp))
                     .background(YandexColors.Surface)
+                    .border(0.7.dp, Color.White.copy(alpha = 0.07f), RoundedCornerShape(20.dp))
                     .padding(vertical = 14.dp, horizontal = 8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {

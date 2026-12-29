@@ -1039,7 +1039,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun rebindListenerService() {
         val ctx = getApplication<Application>()
         TelegramMediaListenerService.ensureServiceBound(ctx, forceToggle = true)
-        _statusMsg.value = "Перезапускаем перехватчик музыки Telegram..."
+        _statusMsg.value = "Перезапускаем сервис перехвата музыки..."
         viewModelScope.launch {
             kotlinx.coroutines.delay(900L)
             refreshPermissions()
@@ -1203,6 +1203,22 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     fun dismissStatusMessage() {
         _statusMsg.value = null
+    }
+
+    fun importJsonHistory(rawJson: String) {
+        if (_isBusy.value) return
+        viewModelScope.launch {
+            _isBusy.value = true
+            val (parsedCount, added, skipped) = withContext(Dispatchers.IO) {
+                repository.importJsonHistory(rawJson)
+            }
+            _isBusy.value = false
+            _statusMsg.value = when {
+                parsedCount == 0 -> "В файле не найдено прослушиваний"
+                added > 0 -> "Восстановлено: $added прослушиваний" + if (skipped > 0) " (дублей пропущено: $skipped)" else ""
+                else -> "Все записи ($skipped) уже есть в истории"
+            }
+        }
     }
 
     fun deleteEvent(id: Long) {

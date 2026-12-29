@@ -205,6 +205,57 @@ class StatsDatabaseHelper(context: Context) : SQLiteOpenHelper(
         }
     }
 
+    fun insertEventsDeduplicated(events: List<ListeningEvent>): Pair<Int, Int> {
+        if (events.isEmpty()) return 0 to 0
+        val db = writableDatabase
+        val existingKeys = HashSet<String>()
+        db.rawQuery(
+            "SELECT played_at, LOWER(primary_artist), LOWER(title) FROM $TABLE_EVENTS WHERE is_demo = 0",
+            null
+        ).use { cursor ->
+            while (cursor.moveToNext()) {
+                val bucket = cursor.getLong(0) / 5_000L
+                val artist = cursor.getString(1).orEmpty()
+                val title = cursor.getString(2).orEmpty()
+                existingKeys.add("$bucket::$artist::$title")
+            }
+        }
+        var inserted = 0
+        var skipped = 0
+        db.beginTransaction()
+        try {
+            for (event in events) {
+                val bucket = event.playedAtEpochMs / 5_000L
+                val key = "$bucket::${event.primaryArtist.lowercase()}::${event.title.lowercase()}"
+                if (!existingKeys.add(key)) {
+                    skipped++
+                    continue
+                }
+                val values = ContentValues().apply {
+                    put("title", event.title)
+                    put("primary_artist", event.primaryArtist)
+                    put("artists_display", event.artistsDisplay)
+                    put("genre", event.genre)
+                    put("duration_ms", event.durationMs)
+                    put("listened_ms", event.listenedMs)
+                    put("played_at", event.playedAtEpochMs)
+                    put("source_package", event.sourcePackage)
+                    put("cover_url", event.coverUrl)
+                    put("artist_image_url", event.artistImageUrl)
+                    if (event.releaseYear != null) put("release_year", event.releaseYear) else putNull("release_year")
+                    if (event.bpm != null) put("bpm", event.bpm) else putNull("bpm")
+                    put("is_demo", 0)
+                }
+                db.insert(TABLE_EVENTS, null, values)
+                inserted++
+            }
+            db.setTransactionSuccessful()
+        } finally {
+            db.endTransaction()
+        }
+        return inserted to skipped
+    }
+
     fun updateEventListenedMs(eventId: Long, listenedMs: Long) {
         writableDatabase.execSQL(
             "UPDATE $TABLE_EVENTS SET listened_ms = MAX(listened_ms, ?), duration_ms = CASE WHEN duration_ms < ? THEN ? ELSE duration_ms END WHERE id = ?",

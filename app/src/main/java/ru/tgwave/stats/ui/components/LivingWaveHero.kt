@@ -530,7 +530,7 @@ private fun HeroShowcaseCard(
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Text(
-                    text = "Подключить Telegram",
+                    text = "Подключить плееры",
                     fontWeight = FontWeight.Bold,
                     fontSize = 13.sp
                 )

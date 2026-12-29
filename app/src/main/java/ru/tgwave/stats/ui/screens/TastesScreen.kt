@@ -1,5 +1,6 @@
 package ru.tgwave.stats.ui.screens
 
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -55,17 +56,17 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import ru.tgwave.stats.R
+import ru.tgwave.stats.domain.AchievementItem
 import ru.tgwave.stats.domain.GenreStat
 import ru.tgwave.stats.domain.MediaSourceGroup
 import ru.tgwave.stats.domain.PeriodFilter
 import ru.tgwave.stats.domain.PeriodReport
+import ru.tgwave.stats.domain.PersonalRecords
 import ru.tgwave.stats.ui.MainUiState
 import ru.tgwave.stats.ui.components.ArtworkImage
 import ru.tgwave.stats.ui.components.CrispProgressBar
 import ru.tgwave.stats.ui.components.EraTimelineBridgeCard
 import ru.tgwave.stats.ui.components.HourlyActivityCard
-import ru.tgwave.stats.ui.components.PeriodLeadersDuoCard
-import ru.tgwave.stats.ui.components.RepeatAndDiscoveryRow
 import ru.tgwave.stats.ui.components.SegmentedWeekdayVuCard
 import ru.tgwave.stats.ui.components.TasteAuraHeroCard
 import ru.tgwave.stats.ui.components.TasteBalanceGauge
@@ -84,7 +85,8 @@ fun TastesScreen(
     onOpenArtistsChart: () -> Unit,
     onOpenYearsChart: () -> Unit = {},
     onOpenWrapped: () -> Unit,
-    onOpenWeekday: (Int) -> Unit = {}
+    onOpenWeekday: (Int) -> Unit = {},
+    onOpenDate: (String) -> Unit = {}
 ) {
     val report = state.report
     var showMonthPicker by remember { mutableStateOf(false) }
@@ -96,31 +98,24 @@ fun TastesScreen(
             .background(YandexColors.Background)
             .statusBarsPadding(),
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
+        verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         item {
-            Column {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
                 Text(
                     text = "Мои вкусы",
                     style = MaterialTheme.typography.displaySmall,
                     color = YandexColors.TextPrimary
                 )
-                Text(
-                    text = report.periodLabel,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = YandexColors.TextSecondary
+                CompactPeriodHeaderPill(
+                    label = report.periodLabel,
+                    onClick = { showMonthPicker = true }
                 )
             }
-        }
-
-        item {
-            PeriodFilterBar(
-                selectedFilter = state.selectedFilter,
-                currentYear = today.year,
-                currentMonth = today.monthValue,
-                onSelectFilter = onSelectFilter,
-                onOpenMonthPicker = { showMonthPicker = true }
-            )
         }
 
         if (state.availableSources.size > 1) {
@@ -141,25 +136,15 @@ fun TastesScreen(
             )
         }
 
-        if (report.topArtists.isNotEmpty() || report.topTracks.isNotEmpty()) {
-            item {
-                PeriodLeadersDuoCard(
-                    topArtist = report.topArtists.firstOrNull(),
-                    topTrack = report.topTracks.firstOrNull(),
-                    onOpenArtist = onOpenArtist,
-                    onOpenTrack = onOpenTrack
-                )
-            }
-            item {
-                RepeatAndDiscoveryRow(
-                    topTracks = report.topTracks,
-                    topArtists = report.topArtists,
-                    newArtistsCount = report.newArtistsCount,
-                    streakDays = report.streakDays,
-                    onOpenTrack = onOpenTrack,
-                    onOpenArtists = onOpenArtistsChart
-                )
-            }
+        // Personal records & editorial achievements (replaces duplicated Home leaders/repeat cards)
+        item {
+            RecordsAndAchievementsCard(
+                records = report.personalRecords,
+                achievements = report.achievements,
+                totalMinutes = report.totalMinutes,
+                onOpenDate = onOpenDate,
+                onOpenTrack = onOpenTrack
+            )
         }
 
         item {
@@ -834,6 +819,306 @@ private fun YearlyWaveCard(
                         .clip(RoundedCornerShape(6.dp))
                         .clickable { selectedIdx = idx }
                         .padding(horizontal = 2.dp, vertical = 2.dp)
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun RecordsAndAchievementsCard(
+    records: PersonalRecords,
+    achievements: List<AchievementItem>,
+    totalMinutes: Int,
+    onOpenDate: (String) -> Unit,
+    onOpenTrack: (String, String) -> Unit
+) {
+    var expanded by remember { mutableStateOf(false) }
+    val unlockedCount = remember(achievements) { achievements.count { it.unlocked } }
+    val previewItems = remember(achievements) {
+        val unlocked = achievements.filter { it.unlocked }
+        val locked = achievements.filterNot { it.unlocked }.sortedByDescending { it.progress }
+        (unlocked + locked).take(3)
+    }
+
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(22.dp))
+            .background(YandexColors.Surface)
+            .border(0.7.dp, Color.White.copy(alpha = 0.07f), RoundedCornerShape(22.dp))
+            .padding(18.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = "Рекорды и достижения",
+                style = MaterialTheme.typography.titleLarge,
+                color = YandexColors.TextPrimary
+            )
+            Box(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(50))
+                    .background(if (unlockedCount > 0) YandexColors.YellowSoft else Color.White.copy(alpha = 0.08f))
+                    .padding(horizontal = 9.dp, vertical = 3.dp)
+            ) {
+                Text(
+                    text = "$unlockedCount из ${achievements.size}",
+                    color = if (unlockedCount > 0) YandexColors.Yellow else YandexColors.TextSecondary,
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.Bold
+                )
+            }
+        }
+
+        // 3-column Personal Records strip
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(16.dp))
+                .background(YandexColors.SurfaceElevated)
+                .padding(vertical = 12.dp, horizontal = 8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .clip(RoundedCornerShape(10.dp))
+                    .clickable(enabled = !records.peakDayDateIso.isNullOrBlank()) {
+                        records.peakDayDateIso?.let(onOpenDate)
+                    }
+                    .padding(horizontal = 4.dp, vertical = 2.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(2.dp)
+            ) {
+                Text(
+                    text = "${records.peakDayMinutes} м",
+                    color = YandexColors.Yellow,
+                    fontSize = 18.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    style = LocalTextStyle.current.copy(fontFeatureSettings = "tnum"),
+                    maxLines = 1
+                )
+                Text(
+                    text = "Пиковый день",
+                    color = YandexColors.TextSecondary,
+                    fontSize = 10.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 1
+                )
+                Text(
+                    text = records.peakDayLabel,
+                    color = YandexColors.TextMuted,
+                    fontSize = 10.sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+            Box(
+                modifier = Modifier
+                    .width(0.5.dp)
+                    .height(38.dp)
+                    .background(YandexColors.Divider)
+            )
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .padding(horizontal = 4.dp, vertical = 2.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(2.dp)
+            ) {
+                Text(
+                    text = "${records.longestStreakDays} дн.",
+                    color = YandexColors.TextPrimary,
+                    fontSize = 18.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    style = LocalTextStyle.current.copy(fontFeatureSettings = "tnum"),
+                    maxLines = 1
+                )
+                Text(
+                    text = "Макс. серия",
+                    color = YandexColors.TextSecondary,
+                    fontSize = 10.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 1
+                )
+                Text(
+                    text = "подряд",
+                    color = YandexColors.TextMuted,
+                    fontSize = 10.sp,
+                    maxLines = 1
+                )
+            }
+            Box(
+                modifier = Modifier
+                    .width(0.5.dp)
+                    .height(38.dp)
+                    .background(YandexColors.Divider)
+            )
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .padding(horizontal = 4.dp, vertical = 2.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(2.dp)
+            ) {
+                Text(
+                    text = if (records.totalHours > 0) "${records.totalHours} ч" else "$totalMinutes м",
+                    color = YandexColors.TextPrimary,
+                    fontSize = 18.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    style = LocalTextStyle.current.copy(fontFeatureSettings = "tnum"),
+                    maxLines = 1
+                )
+                Text(
+                    text = "В эфире",
+                    color = YandexColors.TextSecondary,
+                    fontSize = 10.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 1
+                )
+                Text(
+                    text = if (records.bestSingleDayTrackPlays >= 3) "до ${records.bestSingleDayTrackPlays}×/день" else "за период",
+                    color = YandexColors.TextMuted,
+                    fontSize = 10.sp,
+                    maxLines = 1
+                )
+            }
+        }
+
+        if (!records.bestSingleDayTrackTitle.isNullOrBlank() &&
+            !records.bestSingleDayTrackArtist.isNullOrBlank() &&
+            records.bestSingleDayTrackPlays >= 3
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(Color.White.copy(alpha = 0.045f))
+                    .clickable {
+                        onOpenTrack(records.bestSingleDayTrackArtist, records.bestSingleDayTrackTitle)
+                    }
+                    .padding(horizontal = 12.dp, vertical = 9.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = "Рекорд дня: ${records.bestSingleDayTrackTitle} (${records.bestSingleDayTrackPlays}×)",
+                    color = YandexColors.TextPrimary,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f)
+                )
+                Text("›", color = YandexColors.Yellow, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+            }
+        }
+
+        val shownList = if (expanded) achievements else previewItems
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            shownList.forEach { item ->
+                AchievementRow(item = item)
+            }
+        }
+
+        if (achievements.size > 3) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(50))
+                    .background(YandexColors.SurfaceElevated)
+                    .clickable { expanded = !expanded }
+                    .padding(vertical = 9.dp),
+                horizontalArrangement = Arrangement.Center,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = if (expanded) "Свернуть ▴" else "Все достижения (${achievements.size}) ▾",
+                    color = YandexColors.Yellow,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Bold
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun AchievementRow(item: AchievementItem) {
+    val accent = Color(item.accentHex)
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(14.dp))
+            .background(
+                if (item.unlocked) accent.copy(alpha = 0.11f)
+                else Color.White.copy(alpha = 0.035f)
+            )
+            .border(
+                width = 0.7.dp,
+                color = if (item.unlocked) accent.copy(alpha = 0.40f) else Color.White.copy(alpha = 0.06f),
+                shape = RoundedCornerShape(14.dp)
+            )
+            .padding(horizontal = 12.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Box(
+            modifier = Modifier
+                .size(44.dp)
+                .clip(RoundedCornerShape(12.dp))
+                .background(if (item.unlocked) accent.copy(alpha = 0.22f) else Color.White.copy(alpha = 0.06f)),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(
+                text = item.badgeCode,
+                color = if (item.unlocked) accent else YandexColors.TextMuted,
+                fontSize = 11.sp,
+                fontWeight = FontWeight.Black,
+                style = LocalTextStyle.current.copy(fontFeatureSettings = "tnum"),
+                maxLines = 1
+            )
+        }
+        Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(3.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = item.title,
+                    color = if (item.unlocked) YandexColors.TextPrimary else YandexColors.TextSecondary,
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.Bold
+                )
+                Text(
+                    text = if (item.unlocked) "✓" else "${(item.progress * 100).roundToInt()}%",
+                    color = if (item.unlocked) accent else YandexColors.TextMuted,
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.ExtraBold
+                )
+            }
+            Text(
+                text = item.metricText,
+                color = YandexColors.TextMuted,
+                fontSize = 11.sp,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            if (!item.unlocked) {
+                CrispProgressBar(
+                    progress = item.progress,
+                    color = accent.copy(alpha = 0.65f),
+                    trackColor = Color.White.copy(alpha = 0.08f),
+                    height = 3.dp
                 )
             }
         }

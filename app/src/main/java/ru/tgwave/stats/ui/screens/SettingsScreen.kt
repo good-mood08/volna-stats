@@ -91,6 +91,7 @@ fun SettingsScreen(
     onRefreshEnrichments: () -> Unit,
     onExportCsv: () -> Unit,
     onExportJson: () -> Unit,
+    onImportJson: () -> Unit = {},
     onSharePng: () -> Unit,
     onLoadDemoData: () -> Unit,
     onRemoveDemoData: () -> Unit,
@@ -554,6 +555,46 @@ fun SettingsScreen(
                             onClick = onOpenNotificationSettings
                         )
 
+                        if (!state.hasNotificationAccess && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                            val appCtx = LocalContext.current
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(14.dp))
+                                    .background(YandexColors.YellowSoft)
+                                    .border(0.7.dp, YandexColors.Yellow.copy(alpha = 0.35f), RoundedCornerShape(14.dp))
+                                    .padding(12.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Text(
+                                    text = "На Pixel / Android 13+ переключатель заблокирован? Открой «О приложении» → меню ⋮ в углу → «Разрешить ограниченные настройки».",
+                                    color = YandexColors.TextPrimary,
+                                    fontSize = 11.sp,
+                                    lineHeight = 16.sp
+                                )
+                                Button(
+                                    onClick = {
+                                        runCatching {
+                                            appCtx.startActivity(
+                                                Intent(
+                                                    android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                                                    Uri.parse("package:${appCtx.packageName}")
+                                                ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                                            )
+                                        }
+                                    },
+                                    colors = ButtonDefaults.buttonColors(
+                                        containerColor = YandexColors.Yellow,
+                                        contentColor = YandexColors.OnYellow
+                                    ),
+                                    shape = RoundedCornerShape(50),
+                                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
+                                ) {
+                                    Text("О приложении", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                                }
+                            }
+                        }
+
                         PermissionChecklistRow(
                             title = "2. Работа в фоне без ограничений",
                             description = "Чтобы HyperOS/MIUI/OneUI не усыпляла счётчик музыки.",
@@ -775,13 +816,13 @@ fun SettingsScreen(
                         verticalArrangement = Arrangement.spacedBy(2.dp)
                     ) {
                         Text(
-                            text = "Выгрузить статистику",
+                            text = "Резервная копия и экспорт",
                             color = YandexColors.TextPrimary,
                             fontSize = 14.sp,
                             fontWeight = FontWeight.Bold
                         )
                         Text(
-                            text = "CSV, JSON или PNG-постер",
+                            text = "Экспорт CSV/JSON/PNG и восстановление",
                             color = YandexColors.TextSecondary,
                             fontSize = 12.sp
                         )
@@ -794,50 +835,67 @@ fun SettingsScreen(
                     )
                 }
                 AnimatedVisibility(visible = exportExpanded) {
-                    Row(
+                    Column(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(top = 6.dp, bottom = 8.dp),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        Button(
-                            onClick = onExportCsv,
-                            enabled = !state.isBusy,
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = YandexColors.Yellow,
-                                contentColor = YandexColors.OnYellow
-                            ),
-                            shape = RoundedCornerShape(50),
-                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 9.dp),
-                            modifier = Modifier.weight(1f)
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            Text("CSV", fontWeight = FontWeight.ExtraBold, fontSize = 13.sp)
+                            Button(
+                                onClick = onExportCsv,
+                                enabled = !state.isBusy,
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = YandexColors.Yellow,
+                                    contentColor = YandexColors.OnYellow
+                                ),
+                                shape = RoundedCornerShape(50),
+                                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 9.dp),
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                Text("CSV", fontWeight = FontWeight.ExtraBold, fontSize = 13.sp)
+                            }
+                            Button(
+                                onClick = onExportJson,
+                                enabled = !state.isBusy,
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = YandexColors.SurfaceElevated,
+                                    contentColor = YandexColors.TextPrimary
+                                ),
+                                shape = RoundedCornerShape(50),
+                                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 9.dp),
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                Text("JSON", fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                            }
+                            Button(
+                                onClick = onSharePng,
+                                enabled = !state.isBusy && state.report.totalPlays > 0,
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = YandexColors.SurfaceElevated,
+                                    contentColor = YandexColors.TextPrimary
+                                ),
+                                shape = RoundedCornerShape(50),
+                                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 9.dp),
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                Text("PNG", fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                            }
                         }
                         Button(
-                            onClick = onExportJson,
+                            onClick = onImportJson,
                             enabled = !state.isBusy,
                             colors = ButtonDefaults.buttonColors(
                                 containerColor = YandexColors.SurfaceElevated,
-                                contentColor = YandexColors.TextPrimary
+                                contentColor = YandexColors.Yellow
                             ),
                             shape = RoundedCornerShape(50),
-                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 9.dp),
-                            modifier = Modifier.weight(1f)
+                            modifier = Modifier.fillMaxWidth()
                         ) {
-                            Text("JSON", fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                        }
-                        Button(
-                            onClick = onSharePng,
-                            enabled = !state.isBusy && state.report.totalPlays > 0,
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = YandexColors.SurfaceElevated,
-                                contentColor = YandexColors.TextPrimary
-                            ),
-                            shape = RoundedCornerShape(50),
-                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 9.dp),
-                            modifier = Modifier.weight(1f)
-                        ) {
-                            Text("PNG", fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                            Text("Восстановить из JSON", fontWeight = FontWeight.Bold, fontSize = 13.sp)
                         }
                     }
                 }

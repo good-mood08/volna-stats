@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -29,6 +30,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
@@ -577,36 +579,82 @@ fun MonthPickerDialog(
         onDismissRequest = onDismiss,
         containerColor = YandexColors.SurfaceElevated,
         title = {
-            Text("Выбери месяц", color = YandexColors.TextPrimary, fontWeight = FontWeight.Bold)
+            Text("Период статистики", color = YandexColors.TextPrimary, fontWeight = FontWeight.Bold)
         },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                options.take(12).forEach { ym ->
-                    val isSelected = selectedFilter is PeriodFilter.Month &&
-                        selectedFilter.year == ym.year &&
-                        selectedFilter.month == ym.month
-                    Row(
+            Column(
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier
+                    .heightIn(max = 360.dp)
+                    .verticalScroll(rememberScrollState())
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    val isYear = selectedFilter is PeriodFilter.Year && selectedFilter.year == today.year
+                    val isAll = selectedFilter is PeriodFilter.AllTime
+                    Box(
                         modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(if (isSelected) YandexColors.YellowSoft else YandexColors.Surface)
-                            .clickable { onSelect(PeriodFilter.Month(ym.year, ym.month)) }
-                            .padding(horizontal = 14.dp, vertical = 12.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
+                            .weight(1f)
+                            .clip(RoundedCornerShape(50))
+                            .background(if (isYear) YandexColors.Yellow else YandexColors.Surface)
+                            .clickable { onSelect(PeriodFilter.Year(today.year)) }
+                            .padding(vertical = 9.dp),
+                        contentAlignment = Alignment.Center
                     ) {
                         Text(
-                            text = "${StatsCalculator.monthName(ym.month)} ${ym.year}",
-                            color = if (isSelected) YandexColors.Yellow else YandexColors.TextPrimary,
-                            fontWeight = FontWeight.SemiBold
+                            text = "Весь ${today.year}",
+                            color = if (isYear) YandexColors.OnYellow else YandexColors.TextPrimary,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Bold
                         )
-                        if (isSelected) {
-                            Icon(
-                                imageVector = AppIcons.Check,
-                                contentDescription = null,
-                                tint = YandexColors.Yellow,
-                                modifier = Modifier.size(18.dp)
+                    }
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .clip(RoundedCornerShape(50))
+                            .background(if (isAll) YandexColors.Yellow else YandexColors.Surface)
+                            .clickable { onSelect(PeriodFilter.AllTime) }
+                            .padding(vertical = 9.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = "Всё время",
+                            color = if (isAll) YandexColors.OnYellow else YandexColors.TextPrimary,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                }
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    options.take(18).forEach { ym ->
+                        val isSelected = selectedFilter is PeriodFilter.Month &&
+                            selectedFilter.year == ym.year &&
+                            selectedFilter.month == ym.month
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(if (isSelected) YandexColors.YellowSoft else YandexColors.Surface)
+                                .clickable { onSelect(PeriodFilter.Month(ym.year, ym.month)) }
+                                .padding(horizontal = 14.dp, vertical = 12.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = "${StatsCalculator.monthName(ym.month)} ${ym.year}",
+                                color = if (isSelected) YandexColors.Yellow else YandexColors.TextPrimary,
+                                fontWeight = FontWeight.SemiBold
                             )
+                            if (isSelected) {
+                                Icon(
+                                    imageVector = AppIcons.Check,
+                                    contentDescription = null,
+                                    tint = YandexColors.Yellow,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                            }
                         }
                     }
                 }
@@ -618,6 +666,38 @@ fun MonthPickerDialog(
             }
         }
     )
+}
+
+@Composable
+fun CompactPeriodHeaderPill(
+    label: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Row(
+        modifier = modifier
+            .clip(RoundedCornerShape(50))
+            .background(YandexColors.SurfaceElevated)
+            .border(0.7.dp, Color.White.copy(alpha = 0.08f), RoundedCornerShape(50))
+            .clickable(onClick = onClick)
+            .padding(horizontal = 12.dp, vertical = 7.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(5.dp)
+    ) {
+        Text(
+            text = label,
+            color = YandexColors.TextPrimary,
+            fontSize = 12.sp,
+            fontWeight = FontWeight.Bold,
+            maxLines = 1
+        )
+        Text(
+            text = "▾",
+            color = YandexColors.Yellow,
+            fontSize = 12.sp,
+            fontWeight = FontWeight.Black
+        )
+    }
 }
 
 @Composable

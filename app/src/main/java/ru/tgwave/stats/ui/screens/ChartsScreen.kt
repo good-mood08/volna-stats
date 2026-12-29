@@ -65,6 +65,8 @@ import ru.tgwave.stats.ui.components.TrackLeaderHeroCard
 import ru.tgwave.stats.ui.components.eraColorForYear
 import ru.tgwave.stats.ui.theme.YandexColors
 import java.time.LocalDate
+import java.time.format.DateTimeFormatter
+import java.util.Locale
 
 private enum class ChartMode(val label: String) {
     TRACKS("Треки"),
@@ -92,7 +94,8 @@ fun ChartsScreen(
     onLaunchTrack: (artist: String, title: String, sourcePackage: String?) -> Unit = { _, _, _ -> },
     onOpenArtist: (String) -> Unit,
     onOpenGenre: (String) -> Unit,
-    onOpenTrack: (String, String) -> Unit
+    onOpenTrack: (String, String) -> Unit,
+    onOpenDate: (String) -> Unit = {}
 ) {
     var mode by remember {
         mutableStateOf(
@@ -115,7 +118,7 @@ fun ChartsScreen(
     var showMonthPicker by remember { mutableStateOf(false) }
     var artistScope by remember { mutableStateOf(ArtistListScope.TOP) }
     var artistSort by remember { mutableStateOf(ArtistSortMode.TIME) }
-    var artistQuery by remember { mutableStateOf("") }
+    var globalQuery by remember { mutableStateOf("") }
     var yearsAscending by remember { mutableStateOf(false) }
     val today = remember { LocalDate.now() }
     val report = state.report
@@ -126,22 +129,70 @@ fun ChartsScreen(
     val maxArtistMinutes = remember(report.topArtists) {
         (report.topArtists.maxOfOrNull { it.listenedMinutes } ?: 1).coerceAtLeast(1)
     }
-    val allFilteredArtists = remember(report.topArtists, artistQuery, artistSort) {
-        val normQuery = artistQuery.trim().lowercase().replace('ё', 'е')
-        val filtered = if (normQuery.isEmpty()) {
-            report.topArtists
-        } else {
-            report.topArtists.filter {
-                it.artistName.lowercase().replace('ё', 'е').contains(normQuery)
-            }
+    val normGlobalQuery = remember(globalQuery) {
+        globalQuery.trim().lowercase(Locale.ROOT).replace('ё', 'е')
+    }
+    val isGlobalSearching = normGlobalQuery.isNotEmpty()
+
+    val searchTracks = remember(report.topTracks, normGlobalQuery) {
+        if (normGlobalQuery.isEmpty()) emptyList()
+        else report.topTracks.filter {
+            it.title.lowercase(Locale.ROOT).replace('ё', 'е').contains(normGlobalQuery) ||
+                it.artistName.lowercase(Locale.ROOT).replace('ё', 'е').contains(normGlobalQuery)
+        }.take(15)
+    }
+    val searchArtists = remember(report.topArtists, normGlobalQuery) {
+        if (normGlobalQuery.isEmpty()) emptyList()
+        else report.topArtists.filter {
+            it.artistName.lowercase(Locale.ROOT).replace('ё', 'е').contains(normGlobalQuery)
+        }.take(10)
+    }
+    val searchGenres = remember(report.genreStats, normGlobalQuery) {
+        if (normGlobalQuery.isEmpty()) emptyList()
+        else report.genreStats.filter {
+            it.genre.lowercase(Locale.ROOT).replace('ё', 'е').contains(normGlobalQuery)
+        }.take(6)
+    }
+    val searchDates = remember(report.allDaysMap, normGlobalQuery, today) {
+        if (normGlobalQuery.isEmpty()) emptyList()
+        else {
+            val ruLocale = Locale.forLanguageTag("ru")
+            val dayMonthFmt = DateTimeFormatter.ofPattern("d MMMM", ruLocale)
+            val ddMmFmt = DateTimeFormatter.ofPattern("dd.MM", ruLocale)
+            val fullFmt = DateTimeFormatter.ofPattern("yyyy-MM-dd", ruLocale)
+            val weekdayNames = listOf("понедельник", "вторник", "среда", "четверг", "пятница", "суббота", "воскресенье")
+            val monthNamesNom = listOf("январь", "февраль", "март", "апрель", "май", "июнь", "июль", "август", "сентябрь", "октябрь", "ноябрь", "декабрь")
+            val monthNamesGen = listOf("января", "февраля", "марта", "апреля", "мая", "июня", "июля", "августа", "сентября", "октября", "ноября", "декабря")
+            report.allDaysMap.entries
+                .filter { it.value.minutes > 0 }
+                .sortedByDescending { it.key }
+                .filter { (d, _) ->
+                    val wd = weekdayNames.getOrElse(d.dayOfWeek.value - 1) { "" }
+                    val mNom = monthNamesNom.getOrElse(d.monthValue - 1) { "" }
+                    val mGen = monthNamesGen.getOrElse(d.monthValue - 1) { "" }
+                    val dm = d.format(dayMonthFmt).lowercase(ruLocale)
+                    val ddmm = d.format(ddMmFmt)
+                    val iso = d.format(fullFmt)
+                    (normGlobalQuery == "сегодня" && d == today) ||
+                        (normGlobalQuery == "вчера" && d == today.minusDays(1)) ||
+                        dm.contains(normGlobalQuery) ||
+                        ddmm.contains(normGlobalQuery) ||
+                        iso.contains(normGlobalQuery) ||
+                        (normGlobalQuery.length >= 3 && (wd.contains(normGlobalQuery) || mNom.contains(normGlobalQuery) || mGen.contains(normGlobalQuery)))
+                }
+                .take(6)
+                .map { it.key to it.value }
         }
+    }
+
+    val allSortedArtists = remember(report.topArtists, artistSort) {
         when (artistSort) {
-            ArtistSortMode.TIME -> filtered
-            ArtistSortMode.PLAYS -> filtered.sortedWith(
+            ArtistSortMode.TIME -> report.topArtists
+            ArtistSortMode.PLAYS -> report.topArtists.sortedWith(
                 compareByDescending<ArtistStat> { it.playCount }
                     .thenByDescending { it.listenedMinutes }
             )
-            ArtistSortMode.ALPHA -> filtered.sortedBy { it.artistName.lowercase() }
+            ArtistSortMode.ALPHA -> report.topArtists.sortedBy { it.artistName.lowercase(Locale.ROOT) }
         }
     }
     val datedGroups = remember(report.topTracks, yearsAscending) {
@@ -166,61 +217,310 @@ fun ChartsScreen(
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         item {
-            Column {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
                 Text(
                     text = "Топы",
                     style = MaterialTheme.typography.displaySmall,
                     color = YandexColors.TextPrimary
                 )
-                Text(
-                    text = report.periodLabel,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = YandexColors.TextSecondary
+                CompactPeriodHeaderPill(
+                    label = report.periodLabel,
+                    onClick = { showMonthPicker = true }
                 )
             }
         }
 
+        // Single global search bar across tracks, artists, genres & dates
         item {
-            PeriodFilterBar(
-                selectedFilter = state.selectedFilter,
-                currentYear = today.year,
-                currentMonth = today.monthValue,
-                onSelectFilter = onSelectFilter,
-                onOpenMonthPicker = { showMonthPicker = true }
+            OutlinedTextField(
+                value = globalQuery,
+                onValueChange = { globalQuery = it },
+                placeholder = {
+                    Text(
+                        text = "Трек, артист, жанр или дата…",
+                        color = YandexColors.TextMuted,
+                        fontSize = 14.sp
+                    )
+                },
+                trailingIcon = {
+                    if (globalQuery.isNotEmpty()) {
+                        Box(
+                            modifier = Modifier
+                                .size(28.dp)
+                                .clip(CircleShape)
+                                .background(Color.White.copy(alpha = 0.10f))
+                                .clickable { globalQuery = "" },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text("×", color = YandexColors.TextPrimary, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                        }
+                    }
+                },
+                singleLine = true,
+                shape = RoundedCornerShape(16.dp),
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedTextColor = YandexColors.TextPrimary,
+                    unfocusedTextColor = YandexColors.TextPrimary,
+                    focusedContainerColor = YandexColors.Surface,
+                    unfocusedContainerColor = YandexColors.Surface,
+                    focusedBorderColor = YandexColors.Yellow,
+                    unfocusedBorderColor = Color.White.copy(alpha = 0.08f),
+                    cursorColor = YandexColors.Yellow
+                ),
+                modifier = Modifier.fillMaxWidth()
             )
         }
 
-        if (state.availableSources.size > 1) {
-            item {
-                SourceFilterStrip(
-                    availableSources = state.availableSources,
-                    selectedSource = state.selectedSourceFilter,
-                    onSelectSource = onSelectSourceFilter
-                )
+        if (isGlobalSearching) {
+            val nothingFound = searchDates.isEmpty() && searchArtists.isEmpty() && searchTracks.isEmpty() && searchGenres.isEmpty()
+            if (nothingFound) {
+                item {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(22.dp))
+                            .background(YandexColors.Surface)
+                            .border(0.7.dp, Color.White.copy(alpha = 0.07f), RoundedCornerShape(22.dp))
+                            .padding(24.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Text(
+                            text = "Ничего не найдено по «${globalQuery.trim()}»",
+                            color = YandexColors.TextSecondary,
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.Medium,
+                            textAlign = TextAlign.Center
+                        )
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(50))
+                                .background(YandexColors.Yellow)
+                                .clickable { globalQuery = "" }
+                                .padding(horizontal = 16.dp, vertical = 8.dp)
+                        ) {
+                            Text("Очистить поиск", color = YandexColors.OnYellow, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                        }
+                    }
+                }
+            } else {
+                if (searchDates.isNotEmpty()) {
+                    item {
+                        Text(
+                            text = "Дни",
+                            color = YandexColors.TextSecondary,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                    item {
+                        val ruLocale = remember { Locale.forLanguageTag("ru") }
+                        val prettyFmt = remember { DateTimeFormatter.ofPattern("d MMMM yyyy, EEE", ruLocale) }
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(20.dp))
+                                .background(YandexColors.Surface)
+                                .border(0.7.dp, Color.White.copy(alpha = 0.07f), RoundedCornerShape(20.dp))
+                        ) {
+                            searchDates.forEachIndexed { idx, (date, dStats) ->
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clickable { onOpenDate(date.toString()) }
+                                        .padding(horizontal = 14.dp, vertical = 12.dp),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(
+                                            text = date.format(prettyFmt),
+                                            color = YandexColors.TextPrimary,
+                                            fontSize = 14.sp,
+                                            fontWeight = FontWeight.SemiBold
+                                        )
+                                        Text(
+                                            text = "${dStats.minutes} мин · ${dStats.plays}×",
+                                            color = YandexColors.TextSecondary,
+                                            fontSize = 12.sp
+                                        )
+                                    }
+                                    Text("›", color = YandexColors.TextMuted, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                                }
+                                if (idx < searchDates.lastIndex) {
+                                    HorizontalDivider(
+                                        modifier = Modifier.padding(horizontal = 14.dp),
+                                        thickness = 0.5.dp,
+                                        color = YandexColors.Divider
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+                if (searchArtists.isNotEmpty()) {
+                    item {
+                        Text(
+                            text = "Артисты",
+                            color = YandexColors.TextSecondary,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                    item {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(20.dp))
+                                .background(YandexColors.Surface)
+                                .border(0.7.dp, Color.White.copy(alpha = 0.07f), RoundedCornerShape(20.dp))
+                        ) {
+                            searchArtists.forEachIndexed { idx, artist ->
+                                ArtistChartRow(
+                                    rank = idx + 1,
+                                    artist = artist,
+                                    relativeRatio = artist.listenedMinutes.toFloat() / maxArtistMinutes.toFloat(),
+                                    onClick = { onOpenArtist(artist.artistName) }
+                                )
+                                if (idx < searchArtists.lastIndex) {
+                                    HorizontalDivider(
+                                        modifier = Modifier.padding(start = 104.dp, end = 14.dp),
+                                        thickness = 0.5.dp,
+                                        color = YandexColors.Divider
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+                if (searchTracks.isNotEmpty()) {
+                    item {
+                        Text(
+                            text = "Треки",
+                            color = YandexColors.TextSecondary,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                    item {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(20.dp))
+                                .background(YandexColors.Surface)
+                                .border(0.7.dp, Color.White.copy(alpha = 0.07f), RoundedCornerShape(20.dp))
+                        ) {
+                            searchTracks.forEachIndexed { idx, track ->
+                                TrackChartRow(
+                                    rank = idx + 1,
+                                    track = track,
+                                    relativeRatio = track.listenedMinutes.toFloat() / maxTrackMinutes.toFloat(),
+                                    onClick = { onOpenTrack(track.artistName, track.title) },
+                                    onLaunch = { onLaunchTrack(track.artistName, track.title, track.primarySourcePackage) }
+                                )
+                                if (idx < searchTracks.lastIndex) {
+                                    HorizontalDivider(
+                                        modifier = Modifier.padding(start = 104.dp, end = 14.dp),
+                                        thickness = 0.5.dp,
+                                        color = YandexColors.Divider
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+                if (searchGenres.isNotEmpty()) {
+                    item {
+                        Text(
+                            text = "Жанры",
+                            color = YandexColors.TextSecondary,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                    item {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(20.dp))
+                                .background(YandexColors.Surface)
+                                .border(0.7.dp, Color.White.copy(alpha = 0.07f), RoundedCornerShape(20.dp))
+                        ) {
+                            searchGenres.forEachIndexed { idx, genre ->
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clickable { onOpenGenre(genre.genre) }
+                                        .padding(horizontal = 14.dp, vertical = 12.dp),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                        modifier = Modifier.weight(1f)
+                                    ) {
+                                        Box(
+                                            modifier = Modifier
+                                                .size(10.dp)
+                                                .clip(CircleShape)
+                                                .background(Color(genre.colorHex))
+                                        )
+                                        Column {
+                                            Text(genre.genre, color = YandexColors.TextPrimary, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                                            Text("${genre.listenedMinutes} мин · ${genre.sharePercent}%", color = YandexColors.TextSecondary, fontSize = 12.sp)
+                                        }
+                                    }
+                                    Text("›", color = YandexColors.TextMuted, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                                }
+                                if (idx < searchGenres.lastIndex) {
+                                    HorizontalDivider(
+                                        modifier = Modifier.padding(horizontal = 14.dp),
+                                        thickness = 0.5.dp,
+                                        color = YandexColors.Divider
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
             }
-        }
-
-        // 4-segment control: Треки / Артисты / Жанры / Годы
-        item {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(50))
-                    .background(YandexColors.SurfaceElevated)
-                    .padding(4.dp)
-            ) {
-                ChartMode.entries.forEach { tab ->
-                    ChartTabChip(
-                        text = tab.label,
-                        selected = mode == tab,
-                        onClick = { mode = tab },
-                        modifier = Modifier.weight(1f)
+        } else {
+            if (state.availableSources.size > 1) {
+                item {
+                    SourceFilterStrip(
+                        availableSources = state.availableSources,
+                        selectedSource = state.selectedSourceFilter,
+                        onSelectSource = onSelectSourceFilter
                     )
                 }
             }
-        }
 
-        when (mode) {
+            // 4-segment control: Треки / Артисты / Жанры / Годы
+            item {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(50))
+                        .background(YandexColors.SurfaceElevated)
+                        .padding(4.dp)
+                ) {
+                    ChartMode.entries.forEach { tab ->
+                        ChartTabChip(
+                            text = tab.label,
+                            selected = mode == tab,
+                            onClick = { mode = tab },
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+                }
+            }
+
+            when (mode) {
             ChartMode.TRACKS -> {
                 val tracks = report.topTracks.take(30)
                 if (tracks.isEmpty()) {
@@ -268,28 +568,53 @@ fun ChartsScreen(
                 if (report.topArtists.isEmpty()) {
                     item { EmptyChartPlaceholder() }
                 } else {
-                    // Scope toggle: Топ / Все (N)
+                    // Compact 1-row scope toggle: Топ / Все (N) + sort cycle pill
                     item {
                         Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(RoundedCornerShape(50))
-                                .background(YandexColors.Surface)
-                                .padding(4.dp),
-                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
                         ) {
-                            ChartTabChip(
-                                text = "Топ",
-                                selected = artistScope == ArtistListScope.TOP,
-                                onClick = { artistScope = ArtistListScope.TOP },
-                                modifier = Modifier.weight(1f)
-                            )
-                            ChartTabChip(
-                                text = "Все (${report.topArtists.size})",
-                                selected = artistScope == ArtistListScope.ALL,
-                                onClick = { artistScope = ArtistListScope.ALL },
-                                modifier = Modifier.weight(1f)
-                            )
+                            Row(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(50))
+                                    .background(YandexColors.Surface)
+                                    .padding(3.dp),
+                                horizontalArrangement = Arrangement.spacedBy(3.dp)
+                            ) {
+                                ChartTabChip(
+                                    text = "Топ",
+                                    selected = artistScope == ArtistListScope.TOP,
+                                    onClick = { artistScope = ArtistListScope.TOP }
+                                )
+                                ChartTabChip(
+                                    text = "Все (${report.topArtists.size})",
+                                    selected = artistScope == ArtistListScope.ALL,
+                                    onClick = { artistScope = ArtistListScope.ALL }
+                                )
+                            }
+                            if (artistScope == ArtistListScope.ALL) {
+                                val nextSort = when (artistSort) {
+                                    ArtistSortMode.TIME -> ArtistSortMode.PLAYS
+                                    ArtistSortMode.PLAYS -> ArtistSortMode.ALPHA
+                                    ArtistSortMode.ALPHA -> ArtistSortMode.TIME
+                                }
+                                Box(
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(50))
+                                        .background(YandexColors.SurfaceElevated)
+                                        .border(0.7.dp, Color.White.copy(alpha = 0.08f), RoundedCornerShape(50))
+                                        .clickable { artistSort = nextSort }
+                                        .padding(horizontal = 12.dp, vertical = 7.dp)
+                                ) {
+                                    Text(
+                                        text = "⇅ ${artistSort.label}",
+                                        color = YandexColors.Yellow,
+                                        fontSize = 11.sp,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                }
+                            }
                         }
                     }
 
@@ -330,71 +655,10 @@ fun ChartsScreen(
                             }
                         }
                     } else {
-                        // Search + sort chips for ALL artists (no .take(30) cap!)
-                        item {
-                            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                                OutlinedTextField(
-                                    value = artistQuery,
-                                    onValueChange = { artistQuery = it },
-                                    placeholder = { Text("Поиск исполнителя…", color = YandexColors.TextMuted) },
-                                    singleLine = true,
-                                    shape = RoundedCornerShape(50),
-                                    colors = OutlinedTextFieldDefaults.colors(
-                                        focusedTextColor = YandexColors.TextPrimary,
-                                        unfocusedTextColor = YandexColors.TextPrimary,
-                                        focusedContainerColor = YandexColors.Surface,
-                                        unfocusedContainerColor = YandexColors.Surface,
-                                        focusedBorderColor = YandexColors.Yellow,
-                                        unfocusedBorderColor = Color.Transparent,
-                                        cursorColor = YandexColors.Yellow
-                                    ),
-                                    modifier = Modifier.fillMaxWidth()
-                                )
-                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    ArtistSortMode.entries.forEach { sortMode ->
-                                        val selected = artistSort == sortMode
-                                        Box(
-                                            modifier = Modifier
-                                                .clip(RoundedCornerShape(50))
-                                                .background(if (selected) YandexColors.Yellow else YandexColors.Surface)
-                                                .clickable { artistSort = sortMode }
-                                                .padding(horizontal = 12.dp, vertical = 7.dp)
-                                        ) {
-                                            Text(
-                                                text = sortMode.label,
-                                                color = if (selected) YandexColors.OnYellow else YandexColors.TextSecondary,
-                                                fontSize = 12.sp,
-                                                fontWeight = FontWeight.Bold
-                                            )
-                                        }
-                                    }
-                                }
-                            }
-                        }
-
-                        if (allFilteredArtists.isEmpty()) {
-                            item {
-                                Box(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .clip(RoundedCornerShape(20.dp))
-                                        .background(YandexColors.Surface)
-                                        .padding(24.dp),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Text(
-                                        text = "Никого не найдено по запросу",
-                                        color = YandexColors.TextSecondary,
-                                        fontSize = 14.sp,
-                                        fontWeight = FontWeight.Medium
-                                    )
-                                }
-                            }
-                        } else {
-                            itemsIndexed(
-                                items = allFilteredArtists,
-                                key = { idx, a -> "all_${a.artistName}_$idx" }
-                            ) { idx, artist ->
+                        itemsIndexed(
+                            items = allSortedArtists,
+                            key = { idx, a -> "all_${a.artistName}_$idx" }
+                        ) { _, artist ->
                                 Row(
                                     modifier = Modifier
                                         .fillMaxWidth()
@@ -439,7 +703,6 @@ fun ChartsScreen(
                                     )
                                 }
                             }
-                        }
                     }
                 }
             }
@@ -629,6 +892,7 @@ fun ChartsScreen(
                 }
             }
         }
+        }
 
         item { Spacer(modifier = Modifier.height(16.dp)) }
     }
@@ -668,7 +932,7 @@ private fun ChartTabChip(
             .clip(RoundedCornerShape(50))
             .background(bgColor)
             .clickable(onClick = onClick)
-            .padding(vertical = 9.dp),
+            .padding(horizontal = 12.dp, vertical = 8.dp),
         contentAlignment = Alignment.Center
     ) {
         Text(

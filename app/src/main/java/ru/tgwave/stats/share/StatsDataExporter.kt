@@ -5,12 +5,15 @@ import android.content.Intent
 import androidx.core.content.FileProvider
 import org.json.JSONArray
 import org.json.JSONObject
+import ru.tgwave.stats.domain.GenreMapper
 import ru.tgwave.stats.domain.ListeningEvent
+import ru.tgwave.stats.domain.MediaSources
 import ru.tgwave.stats.domain.PeriodReport
-import ru.tgwave.stats.domain.TelegramPackages
+import ru.tgwave.stats.domain.TelegramMetadataCleaner
 import java.io.File
 import java.io.FileOutputStream
 import java.time.Instant
+import java.time.LocalDateTime
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 
@@ -31,7 +34,7 @@ object StatsDataExporter {
             val yearStr = e.releaseYear?.toString().orEmpty()
             val listenedSec = (e.listenedMs / 1000L).coerceAtLeast(0L)
             val durSec = (e.durationMs / 1000L).coerceAtLeast(0L)
-            val src = TelegramPackages.humanName(e.sourcePackage)
+            val src = MediaSources.humanAppName(e.sourcePackage)
             sb.append(csvCell(dt)).append(';')
                 .append(csvCell(e.artistsDisplay)).append(';')
                 .append(csvCell(e.title)).append(';')
@@ -117,13 +120,19 @@ object StatsDataExporter {
                 events.forEach { e ->
                     put(JSONObject().apply {
                         put("playedAt", Instant.ofEpochMilli(e.playedAtEpochMs).atZone(zone).format(isoFmt))
+                        put("playedAtEpochMs", e.playedAtEpochMs)
                         put("artist", e.artistsDisplay)
+                        put("primaryArtist", e.primaryArtist)
                         put("title", e.title)
                         put("genre", e.genre)
                         put("releaseYear", e.releaseYear ?: JSONObject.NULL)
                         put("listenedSec", (e.listenedMs / 1000L).coerceAtLeast(0L))
                         put("durationSec", (e.durationMs / 1000L).coerceAtLeast(0L))
-                        put("source", TelegramPackages.humanName(e.sourcePackage))
+                        put("source", MediaSources.humanAppName(e.sourcePackage))
+                        put("sourcePackage", e.sourcePackage)
+                        if (!e.coverUrl.isNullOrBlank()) put("coverUrl", e.coverUrl)
+                        if (!e.artistImageUrl.isNullOrBlank()) put("artistImageUrl", e.artistImageUrl)
+                        if (e.bpm != null) put("bpm", e.bpm)
                     })
                 }
             })
@@ -131,6 +140,69 @@ object StatsDataExporter {
 
         outFile.writeText(root.toString(2), Charsets.UTF_8)
         return outFile
+    }
+
+    fun parseImportedJson(rawJson: String): List<ListeningEvent> {
+        val root = runCatching { JSONObject(rawJson) }.getOrNull() ?: return emptyList()
+        val arr = root.optJSONArray("events") ?: return emptyList()
+        val zone = ZoneId.systemDefault()
+        val result = ArrayList<ListeningEvent>(arr.length())
+        for (i in 0 until arr.length()) {
+            val obj = arr.optJSONObject(i) ?: continue
+            val title = obj.optString("title", "").trim()
+            if (title.isBlank()) continue
+            val artistDisplay = obj.optString("artist", "").trim().ifBlank { "Неизвестный артист" }
+            val primaryArtist = obj.optString("primaryArtist", "").trim()
+                .ifBlank { TelegramMetadataCleaner.extractPrimaryArtist(artistDisplay) }
+            val genre = obj.optString("genre", "").trim().ifBlank { GenreMapper.DEFAULT_TG_GENRE }
+
+            var playedAtMs = obj.optLong("playedAtEpochMs", 0L)
+            if (playedAtMs <= 0L) {
+                val playedAtStr = obj.optString("playedAt", "").trim()
+                if (playedAtStr.isNotBlank()) {
+                    playedAtMs = runCatching {
+                        LocalDateTime.parse(playedAtStr, isoFmt).atZone(zone).toInstant().toEpochMilli()
+                    }.getOrDefault(0L)
+                }
+            }
+            if (playedAtMs <= 0L) continue
+
+            val listenedMs = (obj.optLong("listenedSec", 0L) * 1000L).coerceAtLeast(0L)
+            val durationMs = maxOf((obj.optLong("durationSec", 0L) * 1000L).coerceAtLeast(0L), listenedMs)
+            val releaseYear = if (obj.isNull("releaseYear")) null else obj.optInt("releaseYear", 0).takeIf { it in 1900..2035 }
+            val bpm = if (obj.has("bpm") && !obj.isNull("bpm")) obj.optInt("bpm", 0).takeIf { it in 40..260 } else null
+            val coverUrl = obj.optString("coverUrl", "").takeIf { it.isNotBlank() && it != "null" }
+            val artistImageUrl = obj.optString("artistImageUrl", "").takeIf { it.isNotBlank() && it != "null" }
+            val sourcePkg = obj.optString("sourcePackage", "").trim().ifBlank {
+                val srcName = obj.optString("source", "").lowercase()
+                when {
+                    "яндекс" in srcName || "yandex" in srcName -> "ru.yandex.music"
+                    "vk" in srcName || "вк" in srcName -> "com.vk.music"
+                    "youtube music" in srcName || "yt music" in srcName -> "com.google.android.apps.youtube.music"
+                    "youtube" in srcName -> "com.google.android.youtube"
+                    "spotify" in srcName -> "com.spotify.music"
+                    else -> "org.telegram.messenger"
+                }
+            }
+            result.add(
+                ListeningEvent(
+                    title = title,
+                    primaryArtist = primaryArtist,
+                    artistsDisplay = artistDisplay,
+                    genre = genre,
+                    durationMs = durationMs,
+                    listenedMs = listenedMs,
+                    playedAtEpochMs = playedAtMs,
+                    sourcePackage = sourcePkg,
+                    coverUrl = coverUrl,
+                    artistImageUrl = artistImageUrl,
+                    releaseYear = releaseYear,
+                    bpm = bpm,
+                    isDemo = false
+                )
+            )
+        }
+        return result
     }
 
     fun launchShareIntent(context: Context, file: File, mimeType: String, chooserTitle: String) {

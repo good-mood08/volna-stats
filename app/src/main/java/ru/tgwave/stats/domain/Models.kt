@@ -205,6 +205,30 @@ data class SourceStat(
     val sharePercent: Int
 )
 
+data class PersonalRecords(
+    val peakDayDateIso: String? = null,
+    val peakDayLabel: String = "—",
+    val peakDayMinutes: Int = 0,
+    val longestStreakDays: Int = 0,
+    val bestSingleDayTrackTitle: String? = null,
+    val bestSingleDayTrackArtist: String? = null,
+    val bestSingleDayTrackPlays: Int = 0,
+    val totalHours: Int = 0,
+    val activeSourcesCount: Int = 0,
+    val eraSpanYears: Int = 0
+)
+
+data class AchievementItem(
+    val id: String,
+    val title: String,
+    val subtitle: String,
+    val badgeCode: String,
+    val unlocked: Boolean,
+    val progress: Float,
+    val metricText: String,
+    val accentHex: Long
+)
+
 data class PeriodReport(
     val periodLabel: String,
     val totalMinutes: Int,
@@ -248,7 +272,9 @@ data class PeriodReport(
     val newestTrackLabel: String? = null,
     val oldestTrack: TrackStat? = null,
     val newestTrack: TrackStat? = null,
-    val sourceStats: List<SourceStat> = emptyList()
+    val sourceStats: List<SourceStat> = emptyList(),
+    val personalRecords: PersonalRecords = PersonalRecords(),
+    val achievements: List<AchievementItem> = emptyList()
 )
 
 data class YearMonthKey(

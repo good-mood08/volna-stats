@@ -46,12 +46,15 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import ru.tgwave.stats.domain.LiveNowPlaying
+import ru.tgwave.stats.domain.MediaSources
 import ru.tgwave.stats.domain.TelegramPackages
 import ru.tgwave.stats.ui.AppTab
 import ru.tgwave.stats.ui.audio.BeatFrame
@@ -306,7 +309,7 @@ fun YandexMiniPlayerBar(
                         overflow = TextOverflow.Ellipsis
                     )
                     Text(
-                        text = "${liveNowPlaying.artist} • ${TelegramPackages.humanName(liveNowPlaying.packageName)}",
+                        text = "${liveNowPlaying.artist} • ${MediaSources.humanAppName(liveNowPlaying.packageName)}",
                         color = YandexColors.TextSecondary,
                         fontSize = 12.sp,
                         maxLines = 1,
@@ -392,6 +395,7 @@ fun YandexBottomBar(
                 .padding(horizontal = 8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
+            val haptic = LocalHapticFeedback.current
             val inactiveColor = Color(0xFF7E7E8A)
             listOf(AppTab.WAVE, AppTab.CHARTS, AppTab.TASTES).forEach { tab ->
                 val selected = selectedTab == tab
@@ -423,7 +427,12 @@ fun YandexBottomBar(
                         .clickable(
                             interactionSource = interaction,
                             indication = null,
-                            onClick = { onSelectTab(tab) }
+                            onClick = {
+                                if (!selected) {
+                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                }
+                                onSelectTab(tab)
+                            }
                         )
                         .padding(vertical = 6.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
