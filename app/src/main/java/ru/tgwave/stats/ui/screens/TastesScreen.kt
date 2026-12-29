@@ -1,8 +1,10 @@
 package ru.tgwave.stats.ui.screens
 
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -44,6 +46,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -58,9 +61,12 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.material3.LocalTextStyle
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
@@ -81,7 +87,9 @@ import ru.tgwave.stats.ui.theme.YandexColors
 import java.time.LocalDate
 import kotlin.math.PI
 import kotlin.math.atan2
+import kotlin.math.cos
 import kotlin.math.roundToInt
+import kotlin.math.sin
 import kotlin.math.sqrt
 
 @Composable
@@ -593,7 +601,11 @@ private fun GenreDonutPanel(
 ) {
     val safeIdx = selectedIdx.coerceIn(0, genres.lastIndex)
     val selectedGenre = genres[safeIdx]
-    val selectedColor = Color(selectedGenre.colorHex)
+    val animatedAccent by animateColorAsState(
+        targetValue = Color(selectedGenre.colorHex),
+        animationSpec = tween(durationMillis = 260),
+        label = "donut_accent"
+    )
     val totalMinutes = remember(genres) { genres.sumOf { it.listenedMinutes }.coerceAtLeast(1) }
     val sweeps = remember(genres, totalMinutes) {
         genres.map { (it.listenedMinutes.toFloat() / totalMinutes.toFloat()) * 360f }
@@ -604,9 +616,18 @@ private fun GenreDonutPanel(
         sweepAnim.snapTo(0f)
         sweepAnim.animateTo(
             targetValue = 1f,
-            animationSpec = tween(durationMillis = 700, easing = FastOutSlowInEasing)
+            animationSpec = tween(durationMillis = 720, easing = FastOutSlowInEasing)
         )
     }
+
+    val targetMidAngle = remember(sweeps, safeIdx) {
+        -90f + sweeps.take(safeIdx).sum() + sweeps[safeIdx] * 0.5f
+    }
+    val indicatorAngle by animateFloatAsState(
+        targetValue = targetMidAngle,
+        animationSpec = tween(durationMillis = 280, easing = FastOutSlowInEasing),
+        label = "donut_indicator"
+    )
 
     Box(
         modifier = Modifier
@@ -614,11 +635,11 @@ private fun GenreDonutPanel(
             .clip(RoundedCornerShape(18.dp))
             .background(Color(0xFF0A0B10))
             .border(0.8.dp, Color.White.copy(alpha = 0.08f), RoundedCornerShape(18.dp))
-            .padding(vertical = 16.dp),
+            .padding(vertical = 14.dp),
         contentAlignment = Alignment.Center
     ) {
         Box(
-            modifier = Modifier.size(196.dp),
+            modifier = Modifier.size(232.dp),
             contentAlignment = Alignment.Center
         ) {
             Canvas(
@@ -631,9 +652,9 @@ private fun GenreDonutPanel(
                             val dx = offset.x - cx
                             val dy = offset.y - cy
                             val dist = sqrt(dx * dx + dy * dy)
-                            val ringRadius = (minOf(size.width, size.height) * 0.5f) - 20.dp.toPx()
-                            val innerBound = ringRadius - 28.dp.toPx()
-                            val outerBound = ringRadius + 24.dp.toPx()
+                            val ringRadius = (minOf(size.width, size.height) * 0.5f) - 28.dp.toPx()
+                            val innerBound = ringRadius - 22.dp.toPx()
+                            val outerBound = ringRadius + 28.dp.toPx()
                             if (dist < innerBound || dist > outerBound) return@detectTapGestures
 
                             val rawDeg = (atan2(dy.toDouble(), dx.toDouble()) * (180.0 / PI)).toFloat()
@@ -651,95 +672,334 @@ private fun GenreDonutPanel(
                         }
                     }
             ) {
+                val cx = size.width * 0.5f
+                val cy = size.height * 0.5f
+                val center = Offset(cx, cy)
+                val baseRingRadius = (size.minDimension * 0.5f) - 28.dp.toPx()
+                val activeRadius = baseRingRadius + 2.5.dp.toPx()
+                val inactiveStroke = 20.dp.toPx()
                 val activeStroke = 25.dp.toPx()
-                val inactiveStroke = 19.dp.toPx()
-                val ringRadius = (size.minDimension * 0.5f) - 20.dp.toPx()
-                val topLeft = Offset(size.width * 0.5f - ringRadius, size.height * 0.5f - ringRadius)
-                val arcSize = Size(ringRadius * 2f, ringRadius * 2f)
-                val gapDeg = if (genres.size > 1) 2f else 0f
+                val bezelRadius = baseRingRadius + 19.dp.toPx()
+                val accent = animatedAccent
+                val sweepProgress = sweepAnim.value
 
-                // Subtle background track ring
+                // 1. Ambient radial aura
                 drawCircle(
-                    color = Color.White.copy(alpha = 0.05f),
-                    radius = ringRadius,
-                    style = Stroke(width = inactiveStroke)
+                    brush = Brush.radialGradient(
+                        colors = listOf(
+                            accent.copy(alpha = 0.22f),
+                            accent.copy(alpha = 0.06f),
+                            Color.Transparent
+                        ),
+                        center = center,
+                        radius = size.minDimension * 0.5f
+                    ),
+                    radius = size.minDimension * 0.5f,
+                    center = center
                 )
 
-                val maxAngle = 360f * sweepAnim.value
-                var startFromTop = 0f
-                genres.forEachIndexed { idx, genre ->
+                // 2. Outer calibration bezel + 36 micro-ticks + glowing selection dot
+                drawCircle(
+                    color = Color.White.copy(alpha = 0.08f),
+                    radius = bezelRadius,
+                    center = center,
+                    style = Stroke(width = 0.8.dp.toPx())
+                )
+                val tickStartR = bezelRadius + 1.5.dp.toPx()
+                for (i in 0 until 36) {
+                    val isCardinal = i % 9 == 0
+                    val tickLen = if (isCardinal) 5.5.dp.toPx() else 3.dp.toPx()
+                    val rad = (i * 10.0 - 90.0) * (PI / 180.0)
+                    val cosA = cos(rad).toFloat()
+                    val sinA = sin(rad).toFloat()
+                    drawLine(
+                        color = Color.White.copy(alpha = if (isCardinal) 0.28f else 0.11f),
+                        start = Offset(cx + cosA * tickStartR, cy + sinA * tickStartR),
+                        end = Offset(cx + cosA * (tickStartR + tickLen), cy + sinA * (tickStartR + tickLen)),
+                        strokeWidth = if (isCardinal) 1.2.dp.toPx() else 0.8.dp.toPx(),
+                        cap = StrokeCap.Round
+                    )
+                }
+
+                val dotAlpha = ((sweepProgress - 0.5f) * 2f).coerceIn(0f, 1f)
+                if (dotAlpha > 0.01f) {
+                    val indRad = indicatorAngle * (PI / 180.0)
+                    val dotCenter = Offset(
+                        cx + cos(indRad).toFloat() * bezelRadius,
+                        cy + sin(indRad).toFloat() * bezelRadius
+                    )
+                    drawCircle(
+                        color = accent.copy(alpha = 0.34f * dotAlpha),
+                        radius = 7.dp.toPx(),
+                        center = dotCenter
+                    )
+                    drawCircle(
+                        color = accent.copy(alpha = dotAlpha),
+                        radius = 3.2.dp.toPx(),
+                        center = dotCenter
+                    )
+                    drawCircle(
+                        color = Color.White.copy(alpha = dotAlpha),
+                        radius = 1.2.dp.toPx(),
+                        center = dotCenter
+                    )
+                }
+
+                // 3. Recessed channel groove + bevel hairlines
+                drawCircle(
+                    color = Color(0xFF05060A),
+                    radius = baseRingRadius,
+                    center = center,
+                    style = Stroke(width = inactiveStroke + 3.dp.toPx())
+                )
+                drawCircle(
+                    color = Color.White.copy(alpha = 0.06f),
+                    radius = baseRingRadius + (inactiveStroke + 3.dp.toPx()) * 0.5f,
+                    center = center,
+                    style = Stroke(width = 0.7.dp.toPx())
+                )
+                drawCircle(
+                    color = Color.White.copy(alpha = 0.06f),
+                    radius = baseRingRadius - (inactiveStroke + 3.dp.toPx()) * 0.5f,
+                    center = center,
+                    style = Stroke(width = 0.7.dp.toPx())
+                )
+
+                val maxAngle = 360f * sweepProgress
+                val activeTopLeft = Offset(cx - activeRadius, cy - activeRadius)
+                val activeArcSize = Size(activeRadius * 2f, activeRadius * 2f)
+                val baseTopLeft = Offset(cx - baseRingRadius, cy - baseRingRadius)
+                val baseArcSize = Size(baseRingRadius * 2f, baseRingRadius * 2f)
+
+                var activeStartDeg = 0f
+                var activeVisibleSweep = 0f
+                var accStart = 0f
+                val sliceBounds = ArrayList<Pair<Float, Float>>(genres.size)
+                genres.indices.forEach { idx ->
                     val fullSweep = sweeps[idx]
-                    val visibleSweep = (maxAngle - startFromTop).coerceIn(0f, fullSweep)
-                    if (visibleSweep > 0.2f) {
-                        val isActive = idx == safeIdx
-                        val sliceColor = Color(genre.colorHex)
-                        val insetGap = gapDeg * 0.5f
-                        val drawStart = -90f + startFromTop + insetGap
-                        val drawSweep = (visibleSweep - gapDeg).coerceAtLeast(0.6f)
-                        if (isActive) {
-                            drawArc(
-                                color = sliceColor.copy(alpha = 0.28f),
-                                startAngle = drawStart,
-                                sweepAngle = drawSweep,
-                                useCenter = false,
-                                topLeft = topLeft,
-                                size = arcSize,
-                                style = Stroke(width = activeStroke + 9.dp.toPx(), cap = StrokeCap.Butt)
-                            )
-                        }
+                    val visibleSweep = (maxAngle - accStart).coerceIn(0f, fullSweep)
+                    sliceBounds.add(accStart to visibleSweep)
+                    if (idx == safeIdx) {
+                        activeStartDeg = accStart
+                        activeVisibleSweep = visibleSweep
+                    }
+                    accStart += fullSweep
+                }
+
+                // 4. Active slice soft multi-layer glow (drawn BEFORE slices)
+                if (activeVisibleSweep > 0.2f) {
+                    val activeColor = Color(genres[safeIdx].colorHex)
+                    val glowStart = -90f + activeStartDeg
+                    listOf(
+                        (activeStroke + 15.dp.toPx()) to 0.07f,
+                        (activeStroke + 8.dp.toPx()) to 0.15f,
+                        (activeStroke + 3.dp.toPx()) to 0.24f
+                    ).forEach { (strokeW, alpha) ->
                         drawArc(
-                            color = if (isActive) sliceColor else sliceColor.copy(alpha = 0.80f),
-                            startAngle = drawStart,
-                            sweepAngle = drawSweep,
+                            color = activeColor.copy(alpha = alpha),
+                            startAngle = glowStart,
+                            sweepAngle = activeVisibleSweep,
                             useCenter = false,
-                            topLeft = topLeft,
-                            size = arcSize,
-                            style = Stroke(
-                                width = if (isActive) activeStroke else inactiveStroke,
-                                cap = StrokeCap.Butt
-                            )
+                            topLeft = activeTopLeft,
+                            size = activeArcSize,
+                            style = Stroke(width = strokeW, cap = StrokeCap.Butt)
                         )
                     }
-                    startFromTop += fullSweep
+                }
+
+                // 5. Inactive slices with outer glass rim and inner shadow rim
+                val inactiveOuterRimR = baseRingRadius + inactiveStroke * 0.5f - 1.dp.toPx()
+                val inactiveInnerRimR = baseRingRadius - inactiveStroke * 0.5f + 1.2.dp.toPx()
+                val inactiveOuterTL = Offset(cx - inactiveOuterRimR, cy - inactiveOuterRimR)
+                val inactiveOuterSize = Size(inactiveOuterRimR * 2f, inactiveOuterRimR * 2f)
+                val inactiveInnerTL = Offset(cx - inactiveInnerRimR, cy - inactiveInnerRimR)
+                val inactiveInnerSize = Size(inactiveInnerRimR * 2f, inactiveInnerRimR * 2f)
+
+                genres.forEachIndexed { idx, genre ->
+                    if (idx == safeIdx) return@forEachIndexed
+                    val (startFromTop, visibleSweep) = sliceBounds[idx]
+                    if (visibleSweep <= 0.2f) return@forEachIndexed
+                    val sliceColor = Color(genre.colorHex)
+                    val drawStart = -90f + startFromTop
+                    drawArc(
+                        color = sliceColor.copy(alpha = 0.74f),
+                        startAngle = drawStart,
+                        sweepAngle = visibleSweep,
+                        useCenter = false,
+                        topLeft = baseTopLeft,
+                        size = baseArcSize,
+                        style = Stroke(width = inactiveStroke, cap = StrokeCap.Butt)
+                    )
+                    drawArc(
+                        color = Color.White.copy(alpha = 0.18f),
+                        startAngle = drawStart,
+                        sweepAngle = visibleSweep,
+                        useCenter = false,
+                        topLeft = inactiveOuterTL,
+                        size = inactiveOuterSize,
+                        style = Stroke(width = 1.6.dp.toPx(), cap = StrokeCap.Butt)
+                    )
+                    drawArc(
+                        color = Color.Black.copy(alpha = 0.34f),
+                        startAngle = drawStart,
+                        sweepAngle = visibleSweep,
+                        useCenter = false,
+                        topLeft = inactiveInnerTL,
+                        size = inactiveInnerSize,
+                        style = Stroke(width = 2.4.dp.toPx(), cap = StrokeCap.Butt)
+                    )
+                }
+
+                // 6. Active slice on top with bright specular rim and inner depth shadow
+                if (activeVisibleSweep > 0.2f) {
+                    val activeColor = Color(genres[safeIdx].colorHex)
+                    val drawStart = -90f + activeStartDeg
+                    val activeOuterRimR = activeRadius + activeStroke * 0.5f - 1.2.dp.toPx()
+                    val activeInnerRimR = activeRadius - activeStroke * 0.5f + 1.4.dp.toPx()
+                    drawArc(
+                        color = activeColor,
+                        startAngle = drawStart,
+                        sweepAngle = activeVisibleSweep,
+                        useCenter = false,
+                        topLeft = activeTopLeft,
+                        size = activeArcSize,
+                        style = Stroke(width = activeStroke, cap = StrokeCap.Butt)
+                    )
+                    drawArc(
+                        color = Color.White.copy(alpha = 0.45f),
+                        startAngle = drawStart,
+                        sweepAngle = activeVisibleSweep,
+                        useCenter = false,
+                        topLeft = Offset(cx - activeOuterRimR, cy - activeOuterRimR),
+                        size = Size(activeOuterRimR * 2f, activeOuterRimR * 2f),
+                        style = Stroke(width = 2.2.dp.toPx(), cap = StrokeCap.Butt)
+                    )
+                    drawArc(
+                        color = Color.Black.copy(alpha = 0.36f),
+                        startAngle = drawStart,
+                        sweepAngle = activeVisibleSweep,
+                        useCenter = false,
+                        topLeft = Offset(cx - activeInnerRimR, cy - activeInnerRimR),
+                        size = Size(activeInnerRimR * 2f, activeInnerRimR * 2f),
+                        style = Stroke(width = 2.8.dp.toPx(), cap = StrokeCap.Butt)
+                    )
+                }
+
+                // 7. Razor-sharp parallel radial separator cuts
+                if (genres.size > 1) {
+                    val cutInnerR = baseRingRadius - inactiveStroke * 0.5f - 2.dp.toPx()
+                    val cutOuterR = activeRadius + activeStroke * 0.5f + 2.dp.toPx()
+                    var boundaryDeg = 0f
+                    for (i in genres.indices) {
+                        if (boundaryDeg <= maxAngle + 0.5f) {
+                            val rad = (boundaryDeg - 90f) * (PI / 180.0)
+                            val cosA = cos(rad).toFloat()
+                            val sinA = sin(rad).toFloat()
+                            drawLine(
+                                color = Color(0xFF0A0B10),
+                                start = Offset(cx + cosA * cutInnerR, cy + sinA * cutInnerR),
+                                end = Offset(cx + cosA * cutOuterR, cy + sinA * cutOuterR),
+                                strokeWidth = 3.dp.toPx()
+                            )
+                        }
+                        boundaryDeg += sweeps[i]
+                    }
                 }
             }
 
-            Column(
+            // Center studio hub medallion
+            Box(
                 modifier = Modifier
-                    .size(116.dp)
+                    .size(130.dp)
                     .clip(CircleShape)
-                    .clickable { onOpenGenre(selectedGenre.genre) }
-                    .padding(horizontal = 8.dp, vertical = 6.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center
+                    .background(
+                        Brush.verticalGradient(
+                            colors = listOf(Color(0xFF151822), Color(0xFF0B0C12))
+                        )
+                    )
+                    .drawBehind {
+                        val r = size.minDimension * 0.5f
+                        val c = Offset(size.width * 0.5f, size.height * 0.5f)
+                        listOf(0.84f, 0.72f, 0.60f).forEach { factor ->
+                            drawCircle(
+                                color = Color.White.copy(alpha = 0.035f),
+                                radius = r * factor,
+                                center = c,
+                                style = Stroke(width = 0.7.dp.toPx())
+                            )
+                        }
+                        val specR = r - 1.5.dp.toPx()
+                        drawArc(
+                            color = Color.White.copy(alpha = 0.14f),
+                            startAngle = -150f,
+                            sweepAngle = 120f,
+                            useCenter = false,
+                            topLeft = Offset(c.x - specR, c.y - specR),
+                            size = Size(specR * 2f, specR * 2f),
+                            style = Stroke(width = 1.2.dp.toPx(), cap = StrokeCap.Round)
+                        )
+                    }
+                    .border(1.dp, animatedAccent.copy(alpha = 0.40f), CircleShape)
+                    .clickable { onOpenGenre(selectedGenre.genre) },
+                contentAlignment = Alignment.Center
             ) {
-                Text(
-                    text = "${selectedGenre.sharePercent}%",
-                    color = selectedColor,
-                    fontSize = 24.sp,
-                    fontWeight = FontWeight.Black,
-                    style = LocalTextStyle.current.copy(fontFeatureSettings = "tnum"),
-                    maxLines = 1
-                )
-                Text(
-                    text = selectedGenre.genre,
-                    color = Color.White,
-                    fontSize = 11.5.sp,
-                    fontWeight = FontWeight.Bold,
-                    textAlign = TextAlign.Center,
-                    maxLines = 2,
-                    lineHeight = 13.5.sp,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Spacer(modifier = Modifier.height(2.dp))
-                Text(
-                    text = "${selectedGenre.listenedMinutes} мин",
-                    color = YandexColors.TextMuted,
-                    fontSize = 10.5.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    style = LocalTextStyle.current.copy(fontFeatureSettings = "tnum"),
-                    maxLines = 1
-                )
+                AnimatedContent(
+                    targetState = selectedGenre,
+                    transitionSpec = { fadeIn(tween(180)) togetherWith fadeOut(tween(120)) },
+                    contentAlignment = Alignment.Center,
+                    label = "donut_hub_content"
+                ) { genre ->
+                    val genreColor = Color(genre.colorHex)
+                    Column(
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center
+                    ) {
+                        Text(
+                            text = buildAnnotatedString {
+                                withStyle(
+                                    SpanStyle(
+                                        color = Color.White,
+                                        fontSize = 29.sp,
+                                        fontWeight = FontWeight.Black
+                                    )
+                                ) {
+                                    append(genre.sharePercent.toString())
+                                }
+                                withStyle(
+                                    SpanStyle(
+                                        color = genreColor,
+                                        fontSize = 16.sp,
+                                        fontWeight = FontWeight.ExtraBold
+                                    )
+                                ) {
+                                    append("%")
+                                }
+                            },
+                            style = LocalTextStyle.current.copy(fontFeatureSettings = "tnum"),
+                            maxLines = 1
+                        )
+                        Text(
+                            text = genre.genre,
+                            color = genreColor,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Bold,
+                            textAlign = TextAlign.Center,
+                            maxLines = 2,
+                            lineHeight = 14.sp,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        Spacer(modifier = Modifier.height(2.dp))
+                        Text(
+                            text = "${genre.listenedMinutes} мин ›",
+                            color = YandexColors.TextMuted,
+                            fontSize = 10.5.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            style = LocalTextStyle.current.copy(fontFeatureSettings = "tnum"),
+                            maxLines = 1
+                        )
+                    }
+                }
             }
         }
     }
