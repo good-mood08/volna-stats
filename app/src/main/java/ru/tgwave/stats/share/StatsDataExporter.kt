@@ -181,7 +181,8 @@ object StatsDataExporter {
                     "youtube music" in srcName || "yt music" in srcName -> "com.google.android.apps.youtube.music"
                     "youtube" in srcName -> "com.google.android.youtube"
                     "spotify" in srcName -> "com.spotify.music"
-                    else -> "org.telegram.messenger"
+                    "telegram" in srcName || "телеграм" in srcName -> "org.telegram.messenger"
+                    else -> ""
                 }
             }
             result.add(

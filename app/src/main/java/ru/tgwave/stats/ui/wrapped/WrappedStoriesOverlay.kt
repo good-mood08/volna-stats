@@ -343,7 +343,7 @@ private fun WrappedFluidBackground(
         1 -> "#1"
         2 -> "ХИТ"
         3 -> "ЧАРТ"
-        4 -> "ДНК"
+        4 -> "ЦВЕТ"
         5 -> "FM"
         6 -> "РИТМ"
         7 -> "РЕКОРД"
@@ -2212,7 +2212,7 @@ private fun SlideMusicPersona(report: PeriodReport) {
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = "VIP BACKSTAGE",
+                            text = "ПРОФИЛЬ",
                             color = accent,
                             fontSize = 10.sp,
                             fontWeight = FontWeight.Black,

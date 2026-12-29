@@ -1164,7 +1164,7 @@ object StatsCalculator {
                 title = "На старте волны",
                 subtitle = "Ждём первые треки",
                 description = "Включи пару песен в выбранном плеере — мы сразу соберём профиль твоих вкусов.",
-                badgeTag = "LIVE",
+                badgeTag = "ЭФИР",
                 accentHex = 0xFFFFCC00L
             )
         }
@@ -1178,42 +1178,42 @@ object StatsCalculator {
                 title = "Ночной странник",
                 subtitle = "Главный саундтрек — после заката",
                 description = "Треть твоей музыки звучит глубокой ночью. Твой главный жанр сейчас — $topGenre.",
-                badgeTag = "NIGHT WAVE",
+                badgeTag = "НОЧНАЯ ВОЛНА",
                 accentHex = 0xFF7B61FFL
             )
             maxTrackRepeatsInDay >= 5 -> MusicPersona(
                 title = "Мастер репита",
                 subtitle = "Если трек зацепил — до дыр",
                 description = "Ты способен поставить одну песню на повтор $maxTrackRepeatsInDay раз за день и не устать.",
-                badgeTag = "ON REPEAT",
+                badgeTag = "НА РЕПИТЕ",
                 accentHex = 0xFFFF3355L
             )
             topArtistShare >= 28 && uniqueArtists >= 3 -> MusicPersona(
                 title = "Преданный фанат",
                 subtitle = "Есть явный фаворит в плейлисте",
                 description = "Лидер твоего топа забирает $topArtistShare% времени звучания. Верность — твоё кредо.",
-                badgeTag = "TOP FAN",
+                badgeTag = "ТОП-ФАН",
                 accentHex = 0xFFFFCC00L
             )
             morningRatio >= 35.0 -> MusicPersona(
                 title = "Утренний заряд",
                 subtitle = "Задаёшь ритм с самого утра",
                 description = "Утренние часы — пик твоей музыкальной волны. Кофе, дорога и $topGenre.",
-                badgeTag = "MORNING VIBE",
+                badgeTag = "УТРЕННИЙ РИТМ",
                 accentHex = 0xFF2ED573L
             )
             uniqueArtists >= (totalPlays * 0.65).roundToInt() && uniqueArtists >= 8 -> MusicPersona(
                 title = "Музыкальный исследователь",
                 subtitle = "Всегда в поиске нового звука",
-                description = "Ты редко застреваешь на одном артисте и постоянно открываешь свежие каналы и треки.",
-                badgeTag = "EXPLORER",
+                description = "Ты редко застреваешь на одном артисте и постоянно открываешь свежие имена и треки.",
+                badgeTag = "ИССЛЕДОВАТЕЛЬ",
                 accentHex = 0xFF00D2FFL
             )
             else -> MusicPersona(
                 title = "На своей волне",
                 subtitle = "Идеальный баланс жанров и настроения",
                 description = "Твоя волна уверенно держит курс через $topGenre и любимые треки.",
-                badgeTag = "MY WAVE",
+                badgeTag = "СВОЯ ВОЛНА",
                 accentHex = 0xFFFFCC00L
             )
         }

@@ -368,7 +368,7 @@ class AiTrackResolver(context: Context) {
             conn.doOutput = true
             conn.setRequestProperty("Content-Type", "application/json; charset=UTF-8")
             conn.setRequestProperty("Authorization", "Bearer ${cfg.apiKey.trim()}")
-            conn.setRequestProperty("User-Agent", "TGWaveStats/1.1.2")
+            conn.setRequestProperty("User-Agent", "VolnaStats/2.3")
             conn.outputStream.use { out ->
                 out.write(bodyJson.toString().toByteArray(Charsets.UTF_8))
             }

@@ -1610,7 +1610,7 @@ class MetadataEnricher(
     private fun fetchJson(
         urlString: String,
         timeoutMs: Int = 5000,
-        userAgent: String = "TGWaveStats/1.1"
+        userAgent: String = "VolnaStats/2.3"
     ): JSONObject? {
         val conn = (URL(urlString).openConnection() as? HttpURLConnection) ?: return null
         return try {

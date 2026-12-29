@@ -594,7 +594,7 @@ object ReportImageExporter {
         val dnaCard = RectF(pad, 1412f, width - pad, 1630f)
         canvas.drawRoundRect(dnaCard, 32f, 32f, cardPaint)
         canvas.drawRoundRect(dnaCard, 32f, 32f, cardStroke)
-        canvas.drawText("ЖАНРОВАЯ ДНК", pad + 32f, 1464f, sectionLabelPaint)
+        canvas.drawText("БАЛАНС ЖАНРОВ", pad + 32f, 1464f, sectionLabelPaint)
 
         val genres = report.genreStats.take(5)
         if (genres.isNotEmpty()) {

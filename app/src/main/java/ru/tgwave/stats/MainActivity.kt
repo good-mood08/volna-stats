@@ -233,6 +233,10 @@ class MainActivity : ComponentActivity() {
                     }
                 }
                 var isHomeHeroVisible by remember { mutableStateOf(true) }
+                var lastDayExplorer by remember { mutableStateOf(state.dayExplorer) }
+                if (state.dayExplorer != null) {
+                    lastDayExplorer = state.dayExplorer
+                }
                 var lastLyricsUi by remember { mutableStateOf(state.lyricsUi) }
                 if (state.lyricsUi.visible) {
                     lastLyricsUi = state.lyricsUi
@@ -518,23 +522,29 @@ class MainActivity : ComponentActivity() {
                         }
                     }
 
-                    state.dayExplorer?.let { explorer ->
-                        DayHistoryExplorerOverlay(
-                            explorer = explorer,
-                            onSelectMode = viewModel::setDayExplorerMode,
-                            onSelectDate = viewModel::selectExplorerDate,
-                            onSelectWeekday = viewModel::openWeekdayEvents,
-                            onOpenToday = viewModel::openTodayEvents,
-                            onOpenTrack = { artist, title ->
-                                viewModel.closeDateEvents()
-                                viewModel.openTrack(artist, title)
-                            },
-                            onLaunchTrack = { artist, title, pkg ->
-                                viewModel.launchTrack(this@MainActivity, artist, title, pkg, null)
-                            },
-                            onDeleteEvent = viewModel::deleteEvent,
-                            onDismiss = viewModel::closeDateEvents
-                        )
+                    AnimatedVisibility(
+                        visible = state.dayExplorer != null,
+                        enter = slideInVertically(tween(240)) { it / 5 } + fadeIn(tween(200)),
+                        exit = slideOutVertically(tween(200)) { it / 5 } + fadeOut(tween(170))
+                    ) {
+                        lastDayExplorer?.let { explorer ->
+                            DayHistoryExplorerOverlay(
+                                explorer = explorer,
+                                onSelectMode = viewModel::setDayExplorerMode,
+                                onSelectDate = viewModel::selectExplorerDate,
+                                onSelectWeekday = viewModel::openWeekdayEvents,
+                                onOpenToday = viewModel::openTodayEvents,
+                                onOpenTrack = { artist, title ->
+                                    viewModel.closeDateEvents()
+                                    viewModel.openTrack(artist, title)
+                                },
+                                onLaunchTrack = { artist, title, pkg ->
+                                    viewModel.launchTrack(this@MainActivity, artist, title, pkg, null)
+                                },
+                                onDeleteEvent = viewModel::deleteEvent,
+                                onDismiss = viewModel::closeDateEvents
+                            )
+                        }
                     }
 
                     AnimatedVisibility(
@@ -835,7 +845,7 @@ private fun DayHistoryExplorerOverlay(
     onDismiss: () -> Unit
 ) {
     val today = remember { LocalDate.now() }
-    val ruLocale = remember { Locale("ru") }
+    val ruLocale = remember { Locale.forLanguageTag("ru") }
     val weekdayShort = remember { listOf("Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс") }
     val weekdayFull = remember { listOf("Понедельник", "Вторник", "Среда", "Четверг", "Пятница", "Суббота", "Воскресенье") }
     val weekdayPlural = remember { listOf("понедельники", "вторники", "среды", "четверги", "пятницы", "субботы", "воскресенья") }

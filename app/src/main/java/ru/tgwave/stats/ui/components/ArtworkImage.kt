@@ -300,7 +300,7 @@ internal suspend fun loadImageBitmap(source: String, cacheDir: File): ImageBitma
             try {
                 conn.connectTimeout = 6000
                 conn.readTimeout = 6000
-                conn.setRequestProperty("User-Agent", "TGWaveStats/1.1")
+                conn.setRequestProperty("User-Agent", "VolnaStats/2.3")
                 if (conn.responseCode !in 200..299) return@withContext null
                 val bytes = conn.inputStream.use { it.readBytes() }
                 if (bytes.size <= 256) return@withContext null

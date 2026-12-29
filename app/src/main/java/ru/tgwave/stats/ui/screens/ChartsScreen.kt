@@ -25,6 +25,8 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
@@ -46,7 +48,10 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -122,6 +127,12 @@ fun ChartsScreen(
     var yearsAscending by remember { mutableStateOf(false) }
     val today = remember { LocalDate.now() }
     val report = state.report
+    val focusManager = LocalFocusManager.current
+    val keyboardController = LocalSoftwareKeyboardController.current
+    val dismissKeyboard = {
+        keyboardController?.hide()
+        focusManager.clearFocus()
+    }
 
     val maxTrackMinutes = remember(report.topTracks) {
         (report.topTracks.maxOfOrNull { it.listenedMinutes } ?: 1).coerceAtLeast(1)
@@ -227,10 +238,33 @@ fun ChartsScreen(
                     style = MaterialTheme.typography.displaySmall,
                     color = YandexColors.TextPrimary
                 )
-                CompactPeriodHeaderPill(
-                    label = report.periodLabel,
-                    onClick = { showMonthPicker = true }
-                )
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    state.selectedSourceFilter?.let { activeSource ->
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(50))
+                                .background(YandexColors.YellowSoft)
+                                .border(0.7.dp, YandexColors.Yellow.copy(alpha = 0.45f), RoundedCornerShape(50))
+                                .clickable { onSelectSourceFilter(null) }
+                                .padding(horizontal = 9.dp, vertical = 6.dp)
+                        ) {
+                            Text(
+                                text = "${activeSource.shortLabel} ×",
+                                color = YandexColors.Yellow,
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Bold,
+                                maxLines = 1
+                            )
+                        }
+                    }
+                    CompactPeriodHeaderPill(
+                        label = report.periodLabel,
+                        onClick = { showMonthPicker = true }
+                    )
+                }
             }
         }
 
@@ -261,6 +295,8 @@ fun ChartsScreen(
                     }
                 },
                 singleLine = true,
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                keyboardActions = KeyboardActions(onSearch = { dismissKeyboard() }),
                 shape = RoundedCornerShape(16.dp),
                 colors = OutlinedTextFieldDefaults.colors(
                     focusedTextColor = YandexColors.TextPrimary,
@@ -331,7 +367,10 @@ fun ChartsScreen(
                                 Row(
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .clickable { onOpenDate(date.toString()) }
+                                        .clickable {
+                                            dismissKeyboard()
+                                            onOpenDate(date.toString())
+                                        }
                                         .padding(horizontal = 14.dp, vertical = 12.dp),
                                     horizontalArrangement = Arrangement.SpaceBetween,
                                     verticalAlignment = Alignment.CenterVertically
@@ -384,7 +423,10 @@ fun ChartsScreen(
                                     rank = idx + 1,
                                     artist = artist,
                                     relativeRatio = artist.listenedMinutes.toFloat() / maxArtistMinutes.toFloat(),
-                                    onClick = { onOpenArtist(artist.artistName) }
+                                    onClick = {
+                                        dismissKeyboard()
+                                        onOpenArtist(artist.artistName)
+                                    }
                                 )
                                 if (idx < searchArtists.lastIndex) {
                                     HorizontalDivider(
@@ -419,8 +461,14 @@ fun ChartsScreen(
                                     rank = idx + 1,
                                     track = track,
                                     relativeRatio = track.listenedMinutes.toFloat() / maxTrackMinutes.toFloat(),
-                                    onClick = { onOpenTrack(track.artistName, track.title) },
-                                    onLaunch = { onLaunchTrack(track.artistName, track.title, track.primarySourcePackage) }
+                                    onClick = {
+                                        dismissKeyboard()
+                                        onOpenTrack(track.artistName, track.title)
+                                    },
+                                    onLaunch = {
+                                        dismissKeyboard()
+                                        onLaunchTrack(track.artistName, track.title, track.primarySourcePackage)
+                                    }
                                 )
                                 if (idx < searchTracks.lastIndex) {
                                     HorizontalDivider(
@@ -454,7 +502,10 @@ fun ChartsScreen(
                                 Row(
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .clickable { onOpenGenre(genre.genre) }
+                                        .clickable {
+                                            dismissKeyboard()
+                                            onOpenGenre(genre.genre)
+                                        }
                                         .padding(horizontal = 14.dp, vertical = 12.dp),
                                     horizontalArrangement = Arrangement.SpaceBetween,
                                     verticalAlignment = Alignment.CenterVertically

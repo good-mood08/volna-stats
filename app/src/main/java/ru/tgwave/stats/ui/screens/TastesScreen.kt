@@ -1,12 +1,10 @@
 package ru.tgwave.stats.ui.screens
 
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateIntAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -17,7 +15,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -41,8 +38,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -55,12 +50,10 @@ import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.res.painterResource
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -68,7 +61,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
-import ru.tgwave.stats.R
 import ru.tgwave.stats.domain.GenreStat
 import ru.tgwave.stats.domain.MediaSourceGroup
 import ru.tgwave.stats.domain.PeriodFilter
@@ -123,10 +115,33 @@ fun TastesScreen(
                     style = MaterialTheme.typography.displaySmall,
                     color = YandexColors.TextPrimary
                 )
-                CompactPeriodHeaderPill(
-                    label = report.periodLabel,
-                    onClick = { showMonthPicker = true }
-                )
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    state.selectedSourceFilter?.let { activeSource ->
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(50))
+                                .background(YandexColors.YellowSoft)
+                                .border(0.7.dp, YandexColors.Yellow.copy(alpha = 0.45f), RoundedCornerShape(50))
+                                .clickable { onSelectSourceFilter(null) }
+                                .padding(horizontal = 9.dp, vertical = 6.dp)
+                        ) {
+                            Text(
+                                text = "${activeSource.shortLabel} ×",
+                                color = YandexColors.Yellow,
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Bold,
+                                maxLines = 1
+                            )
+                        }
+                    }
+                    CompactPeriodHeaderPill(
+                        label = report.periodLabel,
+                        onClick = { showMonthPicker = true }
+                    )
+                }
             }
         }
 
@@ -227,130 +242,6 @@ fun TastesScreen(
             },
             onDismiss = { showMonthPicker = false }
         )
-    }
-}
-
-@Composable
-private fun PersonaShowcaseCard(
-    report: PeriodReport,
-    onOpenWrapped: () -> Unit
-) {
-    val persona = report.persona
-    val accent = Color(persona.accentHex)
-    val mosaicCovers = remember(report.topTracks, report.topArtists) {
-        (report.topTracks.mapNotNull { it.coverUrl } + report.topArtists.mapNotNull { it.imageUrl })
-            .filter { it.startsWith("http", ignoreCase = true) }
-            .distinct()
-            .take(6)
-    }
-
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(22.dp))
-            .background(YandexColors.Surface)
-            .clickable(enabled = report.totalPlays > 0, onClick = onOpenWrapped)
-    ) {
-        if (mosaicCovers.size >= 3) {
-            val row1 = (0..2).map { mosaicCovers[it % mosaicCovers.size] }
-            val row2 = (3..5).map { mosaicCovers[it % mosaicCovers.size] }
-            Column(
-                modifier = Modifier
-                    .matchParentSize()
-                    .blur(18.dp)
-                    .alpha(0.55f)
-            ) {
-                Row(modifier = Modifier.weight(1f).fillMaxWidth()) {
-                    row1.forEach { url ->
-                        ArtworkImage(
-                            imageUrl = url,
-                            fallbackTitle = persona.title,
-                            cornerRadius = 0.dp,
-                            modifier = Modifier.weight(1f).fillMaxHeight()
-                        )
-                    }
-                }
-                Row(modifier = Modifier.weight(1f).fillMaxWidth()) {
-                    row2.forEach { url ->
-                        ArtworkImage(
-                            imageUrl = url,
-                            fallbackTitle = persona.title,
-                            cornerRadius = 0.dp,
-                            modifier = Modifier.weight(1f).fillMaxHeight()
-                        )
-                    }
-                }
-            }
-        } else {
-            Image(
-                painter = painterResource(id = R.drawable.art_vibe_card),
-                contentDescription = null,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier
-                    .matchParentSize()
-                    .alpha(0.38f)
-            )
-        }
-
-        Box(
-            modifier = Modifier
-                .matchParentSize()
-                .background(
-                    Brush.verticalGradient(
-                        listOf(Color(0x880A0A0C), Color(0xEB0A0A0C))
-                    )
-                )
-        )
-
-        Column(
-            modifier = Modifier.padding(18.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Box(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(50))
-                        .background(accent)
-                        .padding(horizontal = 10.dp, vertical = 4.dp)
-                ) {
-                    Text(
-                        text = persona.badgeTag,
-                        color = YandexColors.OnYellow,
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.ExtraBold
-                    )
-                }
-                if (report.totalPlays > 0) {
-                    Text(
-                        text = "Сторис-итоги ›",
-                        color = accent,
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.Bold
-                    )
-                }
-            }
-
-            Text(
-                text = persona.title,
-                style = MaterialTheme.typography.headlineMedium,
-                color = YandexColors.TextPrimary
-            )
-            Text(
-                text = persona.subtitle,
-                color = accent,
-                fontWeight = FontWeight.Bold,
-                fontSize = 14.sp
-            )
-            Text(
-                text = persona.description,
-                style = MaterialTheme.typography.bodyMedium,
-                color = YandexColors.TextSecondary
-            )
-        }
     }
 }
 
@@ -563,79 +454,7 @@ private fun GenreDnaCard(
             }
         }
 
-        // High-contrast Active Channel Readout Strip
-        val selectedGenre = mixerGenres[safeIdx]
-        val selColor = Color(selectedGenre.colorHex)
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(14.dp))
-                .background(selColor.copy(alpha = 0.16f))
-                .border(1.dp, selColor.copy(alpha = 0.52f), RoundedCornerShape(14.dp))
-                .clickable { onOpenGenre(selectedGenre.genre) }
-                .padding(horizontal = 14.dp, vertical = 11.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            Box(
-                modifier = Modifier
-                    .width(4.dp)
-                    .height(30.dp)
-                    .clip(RoundedCornerShape(50))
-                    .background(selColor)
-            )
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = selectedGenre.genre,
-                    color = Color.White,
-                    fontSize = 15.sp,
-                    fontWeight = FontWeight.ExtraBold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Text(
-                    text = "${selectedGenre.listenedMinutes} мин · ${selectedGenre.sharePercent}%",
-                    color = Color.White.copy(alpha = 0.78f),
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    style = LocalTextStyle.current.copy(fontFeatureSettings = "tnum")
-                )
-            }
-            if (selectedGenre.topArtistAvatars.isNotEmpty()) {
-                Box(
-                    modifier = Modifier
-                        .width((20 + (selectedGenre.topArtistAvatars.size - 1) * 10).dp)
-                        .height(20.dp)
-                ) {
-                    selectedGenre.topArtistAvatars.forEachIndexed { aIdx, url ->
-                        ArtworkImage(
-                            imageUrl = url,
-                            fallbackTitle = selectedGenre.genre,
-                            isCircle = true,
-                            modifier = Modifier
-                                .offset(x = (aIdx * 10).dp)
-                                .size(20.dp)
-                                .border(1.dp, Color(0xFF13141B), CircleShape)
-                        )
-                    }
-                }
-            }
-            Box(
-                modifier = Modifier
-                    .clip(RoundedCornerShape(50))
-                    .background(selColor.copy(alpha = 0.24f))
-                    .padding(horizontal = 10.dp, vertical = 5.dp)
-            ) {
-                Text(
-                    text = "Открыть ›",
-                    color = Color.White,
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.ExtraBold
-                )
-            }
-        }
-
-        // Compact Channel List (up to 6 genres, crisp 4dp left LED strip)
+        // Compact Channel List (up to 6 genres, crisp 4dp left LED strip — selected row highlighted)
         Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
             topGenres.forEachIndexed { idx, genre ->
                 val color = Color(genre.colorHex)
@@ -644,10 +463,10 @@ private fun GenreDnaCard(
                     modifier = Modifier
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(12.dp))
-                        .background(if (isSelected) Color(0xFF1E202C) else Color(0xFF171821))
+                        .background(if (isSelected) color.copy(alpha = 0.14f) else Color(0xFF171821))
                         .border(
-                            width = 0.7.dp,
-                            color = if (isSelected) color.copy(alpha = 0.45f) else Color.White.copy(alpha = 0.06f),
+                            width = if (isSelected) 1.dp else 0.7.dp,
+                            color = if (isSelected) color.copy(alpha = 0.55f) else Color.White.copy(alpha = 0.06f),
                             shape = RoundedCornerShape(12.dp)
                         )
                         .clickable {
@@ -705,112 +524,6 @@ private fun GenreDnaCard(
                             style = LocalTextStyle.current.copy(fontFeatureSettings = "tnum")
                         )
                     }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun WeekdayDistributionCard(weekdayMinutes: List<Int>) {
-    val labels = listOf("Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс")
-    val fullLabels = listOf(
-        "Понедельник", "Вторник", "Среда", "Четверг", "Пятница", "Суббота", "Воскресенье"
-    )
-    val totalMins = weekdayMinutes.sum().coerceAtLeast(1)
-    val maxVal = (weekdayMinutes.maxOrNull() ?: 1).coerceAtLeast(1)
-    val peakIdx = remember(weekdayMinutes) {
-        weekdayMinutes.indices.maxByOrNull { weekdayMinutes[it] } ?: 0
-    }
-    var selectedIdx by remember(weekdayMinutes) { mutableIntStateOf(peakIdx) }
-
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(22.dp))
-            .background(YandexColors.Surface)
-            .padding(18.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(
-                text = "Дни недели",
-                style = MaterialTheme.typography.titleLarge,
-                color = YandexColors.TextPrimary
-            )
-            val selMins = weekdayMinutes.getOrElse(selectedIdx) { 0 }
-            val selPct = ((selMins * 100.0) / totalMins).roundToInt()
-            if (weekdayMinutes.sum() > 0) {
-                Box(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(50))
-                        .background(YandexColors.YellowSoft)
-                        .padding(horizontal = 10.dp, vertical = 4.dp)
-                ) {
-                    Text(
-                        text = "${fullLabels.getOrElse(selectedIdx) { "" }} · $selMins мин ($selPct%)",
-                        color = YandexColors.Yellow,
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Bold
-                    )
-                }
-            }
-        }
-
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(98.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.Bottom
-        ) {
-            weekdayMinutes.forEachIndexed { idx, mins ->
-                val isSelected = selectedIdx == idx
-                val ratio = (mins.toFloat() / maxVal.toFloat()).coerceIn(0.08f, 1f)
-                Column(
-                    modifier = Modifier
-                        .weight(1f)
-                        .clip(RoundedCornerShape(10.dp))
-                        .clickable { selectedIdx = idx }
-                        .padding(vertical = 2.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Bottom
-                ) {
-                    if (mins > 0) {
-                        Text(
-                            text = "$mins",
-                            color = if (isSelected) YandexColors.Yellow else YandexColors.TextMuted,
-                            fontSize = 9.sp,
-                            fontWeight = FontWeight.Bold
-                        )
-                    } else {
-                        Spacer(modifier = Modifier.height(12.dp))
-                    }
-                    Spacer(modifier = Modifier.height(2.dp))
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height((58f * ratio).dp)
-                            .clip(RoundedCornerShape(8.dp))
-                            .background(
-                                when {
-                                    isSelected -> YandexColors.Yellow
-                                    mins > 0 -> YandexColors.WavePink.copy(alpha = 0.78f)
-                                    else -> Color.White.copy(alpha = 0.08f)
-                                }
-                            )
-                    )
-                    Spacer(modifier = Modifier.height(5.dp))
-                    Text(
-                        text = labels.getOrElse(idx) { "" },
-                        color = if (isSelected) Color.White else YandexColors.TextSecondary,
-                        fontSize = 11.sp,
-                        fontWeight = if (isSelected) FontWeight.ExtraBold else FontWeight.SemiBold
-                    )
                 }
             }
         }
