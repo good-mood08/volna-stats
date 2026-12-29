@@ -1,6 +1,9 @@
 package ru.tgwave.stats.ui.screens
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.animateIntAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -48,6 +51,10 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -347,9 +354,10 @@ private fun GenreDnaCard(
     onOpenGenre: (String) -> Unit
 ) {
     val topGenres = remember(genres) { genres.take(6) }
-    val maxMins = remember(topGenres) { (topGenres.maxOfOrNull { it.listenedMinutes } ?: 1).coerceAtLeast(1) }
-    var selectedIdx by remember(topGenres) { mutableIntStateOf(0) }
-    val safeIdx = if (topGenres.isEmpty()) 0 else selectedIdx.coerceIn(0, topGenres.lastIndex)
+    val mixerGenres = remember(topGenres) { topGenres.take(5) }
+    val maxMins = remember(mixerGenres) { (mixerGenres.maxOfOrNull { it.listenedMinutes } ?: 1).coerceAtLeast(1) }
+    var selectedIdx by remember(mixerGenres) { mutableIntStateOf(0) }
+    val safeIdx = if (mixerGenres.isEmpty()) 0 else selectedIdx.coerceIn(0, mixerGenres.lastIndex)
 
     Column(
         modifier = Modifier
@@ -370,7 +378,7 @@ private fun GenreDnaCard(
                 style = MaterialTheme.typography.titleLarge,
                 color = YandexColors.TextPrimary
             )
-            if (topGenres.isNotEmpty()) {
+            if (mixerGenres.isNotEmpty()) {
                 Text(
                     text = "Нажми на канал ›",
                     color = YandexColors.TextMuted,
@@ -379,7 +387,7 @@ private fun GenreDnaCard(
             }
         }
 
-        if (topGenres.isEmpty()) {
+        if (mixerGenres.isEmpty()) {
             Text(
                 text = "Когда появятся треки, здесь соберётся микшер твоих жанров.",
                 color = YandexColors.TextSecondary,
@@ -388,239 +396,201 @@ private fun GenreDnaCard(
             return@Column
         }
 
-        // Recessed Studio 6-Channel Mixing Console Fader Deck
-        Column(
+        // Recessed Studio 5-Channel Mixing Console Fader Deck (spacious & readable)
+        Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(18.dp))
                 .background(Color(0xFF0A0B10))
                 .border(0.8.dp, Color.White.copy(alpha = 0.08f), RoundedCornerShape(18.dp))
                 .padding(horizontal = 10.dp, vertical = 14.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp)
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(4.dp)
-            ) {
-                topGenres.forEachIndexed { idx, genre ->
-                    val color = Color(genre.colorHex)
-                    val isSelected = idx == safeIdx
-                    val levelFrac = (0.14f + 0.78f * (genre.listenedMinutes.toFloat() / maxMins.toFloat()))
-                        .coerceIn(0.14f, 0.92f)
+            mixerGenres.forEachIndexed { idx, genre ->
+                val color = Color(genre.colorHex)
+                val isSelected = idx == safeIdx
+                val levelFrac = (0.14f + 0.78f * (genre.listenedMinutes.toFloat() / maxMins.toFloat()))
+                    .coerceIn(0.14f, 0.92f)
 
-                    Column(
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(if (isSelected) color.copy(alpha = 0.10f) else Color.Transparent)
+                        .clickable {
+                            if (isSelected) onOpenGenre(genre.genre)
+                            else selectedIdx = idx
+                        }
+                        .padding(vertical = 6.dp, horizontal = 3.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    // High-contrast percentage readout
+                    Text(
+                        text = "${genre.sharePercent}%",
+                        color = if (isSelected) Color.White else color,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Black,
+                        style = LocalTextStyle.current.copy(fontFeatureSettings = "tnum"),
+                        maxLines = 1
+                    )
+
+                    // Clean vertical fader track + 5 restrained ticks + 3D machined fader cap
+                    Canvas(
                         modifier = Modifier
-                            .weight(1f)
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(if (isSelected) color.copy(alpha = 0.08f) else Color.Transparent)
-                            .clickable {
-                                if (isSelected) onOpenGenre(genre.genre)
-                                else selectedIdx = idx
-                            }
-                            .padding(vertical = 6.dp, horizontal = 2.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                            .fillMaxWidth()
+                            .height(102.dp)
                     ) {
-                        // Top LED dot + percentage
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(3.dp)
-                        ) {
-                            Box(
-                                modifier = Modifier
-                                    .size(6.dp)
-                                    .clip(CircleShape)
-                                    .background(if (isSelected) color else color.copy(alpha = 0.45f))
+                        val cx = size.width * 0.5f
+                        val topPad = 9.dp.toPx()
+                        val botPad = 9.dp.toPx()
+                        val travelH = (size.height - topPad - botPad).coerceAtLeast(1f)
+
+                        // 5 subtle calibration marks
+                        for (t in 0..4) {
+                            val ty = topPad + travelH * (t / 4f)
+                            val isMajor = t == 0 || t == 2 || t == 4
+                            val tickLen = if (isMajor) 7.dp.toPx() else 4.dp.toPx()
+                            val tickCol = Color.White.copy(alpha = if (isMajor) 0.24f else 0.10f)
+                            drawLine(
+                                color = tickCol,
+                                start = Offset(cx - 12.dp.toPx() - tickLen, ty),
+                                end = Offset(cx - 12.dp.toPx(), ty),
+                                strokeWidth = 1.dp.toPx()
                             )
-                            Text(
-                                text = "${genre.sharePercent}%",
-                                color = if (isSelected) Color.White else YandexColors.TextSecondary,
-                                fontSize = 10.sp,
-                                fontWeight = FontWeight.ExtraBold,
-                                style = LocalTextStyle.current.copy(fontFeatureSettings = "tnum"),
-                                maxLines = 1
+                            drawLine(
+                                color = tickCol,
+                                start = Offset(cx + 12.dp.toPx(), ty),
+                                end = Offset(cx + 12.dp.toPx() + tickLen, ty),
+                                strokeWidth = 1.dp.toPx()
                             )
                         }
 
-                        // Vertical fader track + dB calibration ticks + 3D machined fader cap
-                        Canvas(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(114.dp)
-                        ) {
-                            val cx = size.width * 0.5f
-                            val topPad = 10.dp.toPx()
-                            val botPad = 10.dp.toPx()
-                            val travelH = (size.height - topPad - botPad).coerceAtLeast(1f)
-
-                            // 7 flanking horizontal dB calibration ticks
-                            for (t in 0..6) {
-                                val ty = topPad + travelH * (t / 6f)
-                                val isMajor = t == 0 || t == 3 || t == 6
-                                val tickLen = if (isMajor) 8.dp.toPx() else 5.dp.toPx()
-                                val tickCol = Color.White.copy(alpha = if (isMajor) 0.30f else 0.13f)
-                                drawLine(
-                                    color = tickCol,
-                                    start = Offset(cx - 10.dp.toPx() - tickLen, ty),
-                                    end = Offset(cx - 10.dp.toPx(), ty),
-                                    strokeWidth = if (isMajor) 1.2.dp.toPx() else 0.8.dp.toPx()
-                                )
-                                drawLine(
-                                    color = tickCol,
-                                    start = Offset(cx + 10.dp.toPx(), ty),
-                                    end = Offset(cx + 10.dp.toPx() + tickLen, ty),
-                                    strokeWidth = if (isMajor) 1.2.dp.toPx() else 0.8.dp.toPx()
-                                )
-                            }
-
-                            // Deep recessed vertical metal slot
-                            val slotW = 4.5.dp.toPx()
-                            drawRoundRect(
-                                color = Color(0xFF050507),
-                                topLeft = Offset(cx - slotW * 0.5f, topPad),
-                                size = Size(slotW, travelH),
-                                cornerRadius = CornerRadius(slotW * 0.5f, slotW * 0.5f)
-                            )
-                            drawRoundRect(
-                                color = Color.White.copy(alpha = 0.08f),
-                                topLeft = Offset(cx - slotW * 0.5f, topPad),
-                                size = Size(slotW, travelH),
-                                cornerRadius = CornerRadius(slotW * 0.5f, slotW * 0.5f),
-                                style = Stroke(width = 0.6.dp.toPx())
-                            )
-
-                            val knobY = topPad + travelH * (1f - levelFrac)
-
-                            // Illuminated level fill inside slot rising from bottom to fader cap
-                            val fillH = (topPad + travelH - knobY).coerceAtLeast(2f)
-                            drawRoundRect(
-                                brush = Brush.verticalGradient(
-                                    colors = listOf(color, color.copy(alpha = 0.45f)),
-                                    startY = knobY,
-                                    endY = topPad + travelH
-                                ),
-                                topLeft = Offset(cx - slotW * 0.5f, knobY),
-                                size = Size(slotW, fillH),
-                                cornerRadius = CornerRadius(slotW * 0.5f, slotW * 0.5f)
-                            )
-
-                            // Soft colored outer glow on selected fader
-                            val capW = 26.dp.toPx()
-                            val capH = 15.dp.toPx()
-                            if (isSelected) {
-                                drawRoundRect(
-                                    color = color.copy(alpha = 0.30f),
-                                    topLeft = Offset(cx - capW * 0.5f - 3.dp.toPx(), knobY - capH * 0.5f - 3.dp.toPx()),
-                                    size = Size(capW + 6.dp.toPx(), capH + 6.dp.toPx()),
-                                    cornerRadius = CornerRadius(6.dp.toPx(), 6.dp.toPx())
-                                )
-                            }
-
-                            // Drop shadow under machined cap
-                            drawRoundRect(
-                                color = Color.Black.copy(alpha = 0.58f),
-                                topLeft = Offset(cx - capW * 0.5f, knobY - capH * 0.5f + 2.dp.toPx()),
-                                size = Size(capW, capH),
-                                cornerRadius = CornerRadius(4.dp.toPx(), 4.dp.toPx())
-                            )
-
-                            // 3D brushed metallic fader knob
-                            drawRoundRect(
-                                brush = Brush.verticalGradient(
-                                    colors = listOf(Color(0xFF424656), Color(0xFF21232D), Color(0xFF313442)),
-                                    startY = knobY - capH * 0.5f,
-                                    endY = knobY + capH * 0.5f
-                                ),
-                                topLeft = Offset(cx - capW * 0.5f, knobY - capH * 0.5f),
-                                size = Size(capW, capH),
-                                cornerRadius = CornerRadius(4.dp.toPx(), 4.dp.toPx())
-                            )
-                            drawRoundRect(
-                                color = if (isSelected) color.copy(alpha = 0.85f) else Color.White.copy(alpha = 0.22f),
-                                topLeft = Offset(cx - capW * 0.5f, knobY - capH * 0.5f),
-                                size = Size(capW, capH),
-                                cornerRadius = CornerRadius(4.dp.toPx(), 4.dp.toPx()),
-                                style = Stroke(width = 0.8.dp.toPx())
-                            )
-                            // Crisp top highlight
-                            drawLine(
-                                color = Color.White.copy(alpha = 0.24f),
-                                start = Offset(cx - capW * 0.36f, knobY - capH * 0.5f + 1.5.dp.toPx()),
-                                end = Offset(cx + capW * 0.36f, knobY - capH * 0.5f + 1.5.dp.toPx()),
-                                strokeWidth = 1.dp.toPx(),
-                                cap = StrokeCap.Round
-                            )
-                            // Center colored/white grip indicator line across cap
-                            drawLine(
-                                color = if (isSelected) color else Color.White.copy(alpha = 0.90f),
-                                start = Offset(cx - capW * 0.38f, knobY),
-                                end = Offset(cx + capW * 0.38f, knobY),
-                                strokeWidth = 2.dp.toPx(),
-                                cap = StrokeCap.Round
-                            )
-                        }
-
-                        // Channel index
-                        Text(
-                            text = "0${idx + 1}",
-                            color = if (isSelected) color else YandexColors.TextMuted,
-                            fontSize = 10.sp,
-                            fontWeight = FontWeight.Black,
-                            style = LocalTextStyle.current.copy(fontFeatureSettings = "tnum")
+                        // Deep recessed vertical slot
+                        val slotW = 5.dp.toPx()
+                        drawRoundRect(
+                            color = Color(0xFF050507),
+                            topLeft = Offset(cx - slotW * 0.5f, topPad),
+                            size = Size(slotW, travelH),
+                            cornerRadius = CornerRadius(slotW * 0.5f, slotW * 0.5f)
                         )
-                        Box(
-                            modifier = Modifier
-                                .width(18.dp)
-                                .height(2.5.dp)
-                                .clip(RoundedCornerShape(50))
-                                .background(if (isSelected) color else Color.Transparent)
+
+                        val knobY = topPad + travelH * (1f - levelFrac)
+
+                        // Illuminated level fill inside slot
+                        val fillH = (topPad + travelH - knobY).coerceAtLeast(2f)
+                        drawRoundRect(
+                            brush = Brush.verticalGradient(
+                                colors = listOf(color, color.copy(alpha = 0.45f)),
+                                startY = knobY,
+                                endY = topPad + travelH
+                            ),
+                            topLeft = Offset(cx - slotW * 0.5f, knobY),
+                            size = Size(slotW, fillH),
+                            cornerRadius = CornerRadius(slotW * 0.5f, slotW * 0.5f)
+                        )
+
+                        val capW = 28.dp.toPx()
+                        val capH = 16.dp.toPx()
+                        if (isSelected) {
+                            drawRoundRect(
+                                color = color.copy(alpha = 0.34f),
+                                topLeft = Offset(cx - capW * 0.5f - 3.dp.toPx(), knobY - capH * 0.5f - 3.dp.toPx()),
+                                size = Size(capW + 6.dp.toPx(), capH + 6.dp.toPx()),
+                                cornerRadius = CornerRadius(6.dp.toPx(), 6.dp.toPx())
+                            )
+                        }
+
+                        // Drop shadow under cap
+                        drawRoundRect(
+                            color = Color.Black.copy(alpha = 0.62f),
+                            topLeft = Offset(cx - capW * 0.5f, knobY - capH * 0.5f + 2.dp.toPx()),
+                            size = Size(capW, capH),
+                            cornerRadius = CornerRadius(4.dp.toPx(), 4.dp.toPx())
+                        )
+
+                        // 3D brushed metallic fader cap
+                        drawRoundRect(
+                            brush = Brush.verticalGradient(
+                                colors = listOf(Color(0xFF474C5D), Color(0xFF22242F), Color(0xFF333746)),
+                                startY = knobY - capH * 0.5f,
+                                endY = knobY + capH * 0.5f
+                            ),
+                            topLeft = Offset(cx - capW * 0.5f, knobY - capH * 0.5f),
+                            size = Size(capW, capH),
+                            cornerRadius = CornerRadius(4.dp.toPx(), 4.dp.toPx())
+                        )
+                        drawRoundRect(
+                            color = if (isSelected) color else Color.White.copy(alpha = 0.24f),
+                            topLeft = Offset(cx - capW * 0.5f, knobY - capH * 0.5f),
+                            size = Size(capW, capH),
+                            cornerRadius = CornerRadius(4.dp.toPx(), 4.dp.toPx()),
+                            style = Stroke(width = 0.9.dp.toPx())
+                        )
+                        // Center grip line
+                        drawLine(
+                            color = if (isSelected) color else Color.White.copy(alpha = 0.92f),
+                            start = Offset(cx - capW * 0.36f, knobY),
+                            end = Offset(cx + capW * 0.36f, knobY),
+                            strokeWidth = 2.dp.toPx(),
+                            cap = StrokeCap.Round
                         )
                     }
+
+                    // Readable actual genre name under each fader
+                    Text(
+                        text = genre.genre,
+                        color = if (isSelected) Color.White else Color.White.copy(alpha = 0.78f),
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Box(
+                        modifier = Modifier
+                            .width(22.dp)
+                            .height(2.5.dp)
+                            .clip(RoundedCornerShape(50))
+                            .background(if (isSelected) color else Color.Transparent)
+                    )
                 }
             }
         }
 
-        // Active Channel Readout Strip
-        val selectedGenre = topGenres[safeIdx]
+        // High-contrast Active Channel Readout Strip
+        val selectedGenre = mixerGenres[safeIdx]
         val selColor = Color(selectedGenre.colorHex)
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(14.dp))
-                .background(selColor.copy(alpha = 0.14f))
-                .border(0.9.dp, selColor.copy(alpha = 0.45f), RoundedCornerShape(14.dp))
+                .background(selColor.copy(alpha = 0.16f))
+                .border(1.dp, selColor.copy(alpha = 0.52f), RoundedCornerShape(14.dp))
                 .clickable { onOpenGenre(selectedGenre.genre) }
-                .padding(horizontal = 12.dp, vertical = 10.dp),
+                .padding(horizontal = 14.dp, vertical = 11.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             Box(
                 modifier = Modifier
-                    .clip(RoundedCornerShape(6.dp))
-                    .background(selColor.copy(alpha = 0.25f))
-                    .padding(horizontal = 6.dp, vertical = 3.dp)
-            ) {
-                Text(
-                    text = "CH 0${safeIdx + 1}",
-                    color = selColor,
-                    fontSize = 10.sp,
-                    fontWeight = FontWeight.Black,
-                    style = LocalTextStyle.current.copy(fontFeatureSettings = "tnum")
-                )
-            }
+                    .width(4.dp)
+                    .height(30.dp)
+                    .clip(RoundedCornerShape(50))
+                    .background(selColor)
+            )
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = selectedGenre.genre,
                     color = Color.White,
-                    fontSize = 14.sp,
+                    fontSize = 15.sp,
                     fontWeight = FontWeight.ExtraBold,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
                 Text(
                     text = "${selectedGenre.listenedMinutes} мин · ${selectedGenre.sharePercent}%",
-                    color = YandexColors.TextSecondary,
-                    fontSize = 11.sp,
+                    color = Color.White.copy(alpha = 0.78f),
+                    fontSize = 12.sp,
                     fontWeight = FontWeight.SemiBold,
                     style = LocalTextStyle.current.copy(fontFeatureSettings = "tnum")
                 )
@@ -644,15 +614,22 @@ private fun GenreDnaCard(
                     }
                 }
             }
-            Text(
-                text = "Открыть ›",
-                color = selColor,
-                fontSize = 11.sp,
-                fontWeight = FontWeight.ExtraBold
-            )
+            Box(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(50))
+                    .background(selColor.copy(alpha = 0.24f))
+                    .padding(horizontal = 10.dp, vertical = 5.dp)
+            ) {
+                Text(
+                    text = "Открыть ›",
+                    color = Color.White,
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.ExtraBold
+                )
+            }
         }
 
-        // Compact Channel Legend List (1-tap jump to any genre)
+        // Compact Channel List (up to 6 genres, crisp 4dp left LED strip)
         Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
             topGenres.forEachIndexed { idx, genre ->
                 val color = Color(genre.colorHex)
@@ -661,61 +638,67 @@ private fun GenreDnaCard(
                     modifier = Modifier
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(12.dp))
-                        .background(if (isSelected) Color(0xFF1D1F2A) else Color(0xFF171820))
+                        .background(if (isSelected) Color(0xFF1E202C) else Color(0xFF171821))
                         .border(
                             width = 0.7.dp,
-                            color = if (isSelected) color.copy(alpha = 0.42f) else Color.White.copy(alpha = 0.05f),
+                            color = if (isSelected) color.copy(alpha = 0.45f) else Color.White.copy(alpha = 0.06f),
                             shape = RoundedCornerShape(12.dp)
                         )
                         .clickable {
-                            selectedIdx = idx
+                            if (idx < mixerGenres.size) selectedIdx = idx
                             onOpenGenre(genre.genre)
-                        }
-                        .padding(horizontal = 12.dp, vertical = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        },
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
                     Box(
                         modifier = Modifier
-                            .size(8.dp)
-                            .clip(CircleShape)
+                            .width(4.dp)
+                            .height(40.dp)
                             .background(color)
                     )
-                    Text(
-                        text = genre.genre,
-                        color = YandexColors.TextPrimary,
-                        fontSize = 13.sp,
-                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.SemiBold,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f)
-                    )
-                    if (genre.topArtistAvatars.isNotEmpty()) {
-                        Box(
-                            modifier = Modifier
-                                .width((18 + (genre.topArtistAvatars.size - 1) * 9).dp)
-                                .height(18.dp)
-                        ) {
-                            genre.topArtistAvatars.forEachIndexed { aIdx, url ->
-                                ArtworkImage(
-                                    imageUrl = url,
-                                    fallbackTitle = genre.genre,
-                                    isCircle = true,
-                                    modifier = Modifier
-                                        .offset(x = (aIdx * 9).dp)
-                                        .size(18.dp)
-                                        .border(1.dp, Color(0xFF171820), CircleShape)
-                                )
+                    Row(
+                        modifier = Modifier
+                            .weight(1f)
+                            .padding(horizontal = 12.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Text(
+                            text = genre.genre,
+                            color = Color.White,
+                            fontSize = 13.5.sp,
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f)
+                        )
+                        if (genre.topArtistAvatars.isNotEmpty()) {
+                            Box(
+                                modifier = Modifier
+                                    .width((18 + (genre.topArtistAvatars.size - 1) * 9).dp)
+                                    .height(18.dp)
+                            ) {
+                                genre.topArtistAvatars.forEachIndexed { aIdx, url ->
+                                    ArtworkImage(
+                                        imageUrl = url,
+                                        fallbackTitle = genre.genre,
+                                        isCircle = true,
+                                        modifier = Modifier
+                                            .offset(x = (aIdx * 9).dp)
+                                            .size(18.dp)
+                                            .border(1.dp, Color(0xFF171821), CircleShape)
+                                    )
+                                }
                             }
                         }
+                        Text(
+                            text = "${genre.listenedMinutes} мин · ${genre.sharePercent}% ›",
+                            color = if (isSelected) color else Color.White.copy(alpha = 0.72f),
+                            fontSize = 11.5.sp,
+                            fontWeight = FontWeight.Bold,
+                            style = LocalTextStyle.current.copy(fontFeatureSettings = "tnum")
+                        )
                     }
-                    Text(
-                        text = "${genre.listenedMinutes} мин · ${genre.sharePercent}% ›",
-                        color = if (isSelected) color else YandexColors.TextSecondary,
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Bold,
-                        style = LocalTextStyle.current.copy(fontFeatureSettings = "tnum")
-                    )
                 }
             }
         }
@@ -1058,12 +1041,39 @@ private fun PersonalRecordsCard(
 ) {
     val records = report.personalRecords
     val canOpenPeakDay = !records.peakDayDateIso.isNullOrBlank()
+    val canOpenDiverseDay = !records.mostDiverseDayDateIso.isNullOrBlank()
     val repeatCover = remember(records.bestSingleDayTrackTitle, report.topTracks) {
         val title = records.bestSingleDayTrackTitle ?: return@remember null
         report.topTracks.firstOrNull { it.title.equals(title, ignoreCase = true) }
             ?.let { it.coverUrl ?: it.artistImageUrl }
     }
-    val peakDigits = records.peakDayMinutes.coerceAtLeast(0).toString().padStart(3, '0')
+
+    var counterTriggered by remember(
+        records.peakDayMinutes,
+        records.longestSessionMinutes,
+        records.mostDiverseDayArtists
+    ) { mutableStateOf(false) }
+
+    val screenHeightPx = with(LocalDensity.current) {
+        LocalConfiguration.current.screenHeightDp.dp.toPx()
+    }
+    val animatedPeakMinutes by animateIntAsState(
+        targetValue = if (counterTriggered) records.peakDayMinutes.coerceAtLeast(0) else 0,
+        animationSpec = tween(durationMillis = 1150, easing = FastOutSlowInEasing),
+        label = "peakCounter"
+    )
+    val animatedSessionMinutes by animateIntAsState(
+        targetValue = if (counterTriggered) records.longestSessionMinutes.coerceAtLeast(0) else 0,
+        animationSpec = tween(durationMillis = 950, easing = FastOutSlowInEasing),
+        label = "sessionCounter"
+    )
+    val animatedDiverseArtists by animateIntAsState(
+        targetValue = if (counterTriggered) records.mostDiverseDayArtists.coerceAtLeast(0) else 0,
+        animationSpec = tween(durationMillis = 950, easing = FastOutSlowInEasing),
+        label = "diverseCounter"
+    )
+    val digitCount = maxOf(3, records.peakDayMinutes.coerceAtLeast(0).toString().length)
+    val peakDigits = animatedPeakMinutes.toString().padStart(digitCount, '0')
 
     Box(
         modifier = Modifier
@@ -1113,7 +1123,7 @@ private fun PersonalRecordsCard(
                         .padding(horizontal = 10.dp, vertical = 4.dp)
                 ) {
                     Text(
-                        text = if (records.activeSourcesCount > 1) "${records.activeSourcesCount} пл." else report.periodLabel,
+                        text = report.periodLabel,
                         color = YandexColors.TextSecondary,
                         fontSize = 11.sp,
                         fontWeight = FontWeight.SemiBold,
@@ -1122,10 +1132,18 @@ private fun PersonalRecordsCard(
                 }
             }
 
-            // Recessed Mechanical Split-Flap Counter Window — Пиковый день
+            // Recessed Mechanical Split-Flap Counter Window — rolls up when scrolled into view
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .onGloballyPositioned { coords ->
+                        if (!counterTriggered) {
+                            val b = coords.boundsInWindow()
+                            if (b.top < screenHeightPx * 0.88f && b.bottom > 0f) {
+                                counterTriggered = true
+                            }
+                        }
+                    }
                     .clip(RoundedCornerShape(16.dp))
                     .background(Color(0xFF08090D))
                     .border(0.9.dp, YandexColors.Yellow.copy(alpha = 0.28f), RoundedCornerShape(16.dp))
@@ -1204,7 +1222,6 @@ private fun PersonalRecordsCard(
                                     fontWeight = FontWeight.Black,
                                     style = LocalTextStyle.current.copy(fontFeatureSettings = "tnum")
                                 )
-                                // Split-flap horizontal seam line
                                 Box(
                                     modifier = Modifier
                                         .fillMaxWidth()
@@ -1234,81 +1251,31 @@ private fun PersonalRecordsCard(
                 }
             }
 
-            // Twin Recessed Telemetry LED Modules
+            // Twin Unique Personal Record Modules: Марафон без пауз | Самый разный день
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                // Left module — СЕРИЯ
+                // Left module — МАРАФОН БЕЗ ПАУЗ
                 Column(
                     modifier = Modifier
                         .weight(1f)
                         .clip(RoundedCornerShape(14.dp))
                         .background(Color(0xFF0B0C11))
-                        .border(0.8.dp, Color(0xFF2ED573).copy(alpha = 0.28f), RoundedCornerShape(14.dp))
+                        .border(0.8.dp, Color(0xFFFF8C2A).copy(alpha = 0.34f), RoundedCornerShape(14.dp))
                         .padding(horizontal = 12.dp, vertical = 11.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                    verticalArrangement = Arrangement.spacedBy(5.dp)
                 ) {
                     Text(
-                        text = "СЕРИЯ",
-                        color = Color(0xFF2ED573),
+                        text = "МАРАФОН БЕЗ ПАУЗ",
+                        color = Color(0xFFFF8C2A),
                         fontSize = 9.sp,
                         fontWeight = FontWeight.ExtraBold,
-                        letterSpacing = 1.sp
-                    )
-                    Text(
-                        text = "${records.longestStreakDays} ДН.",
-                        color = Color.White,
-                        fontSize = 20.sp,
-                        fontWeight = FontWeight.Black,
-                        style = LocalTextStyle.current.copy(fontFeatureSettings = "tnum"),
+                        letterSpacing = 0.8.sp,
                         maxLines = 1
                     )
-                    val litLeds = minOf(7, records.longestStreakDays.coerceAtLeast(0))
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(3.dp)
-                    ) {
-                        for (i in 0 until 7) {
-                            Box(
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .height(4.dp)
-                                    .clip(RoundedCornerShape(2.dp))
-                                    .background(
-                                        if (i < litLeds) Color(0xFF2ED573)
-                                        else Color.White.copy(alpha = 0.10f)
-                                    )
-                            )
-                        }
-                    }
                     Text(
-                        text = "макс. подряд",
-                        color = YandexColors.TextMuted,
-                        fontSize = 10.sp,
-                        maxLines = 1
-                    )
-                }
-
-                // Right module — ЭФИР
-                Column(
-                    modifier = Modifier
-                        .weight(1f)
-                        .clip(RoundedCornerShape(14.dp))
-                        .background(Color(0xFF0B0C11))
-                        .border(0.8.dp, YandexColors.WaveCyan.copy(alpha = 0.26f), RoundedCornerShape(14.dp))
-                        .padding(horizontal = 12.dp, vertical = 11.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    Text(
-                        text = "ЭФИР",
-                        color = YandexColors.WaveCyan,
-                        fontSize = 9.sp,
-                        fontWeight = FontWeight.ExtraBold,
-                        letterSpacing = 1.sp
-                    )
-                    Text(
-                        text = if (records.totalHours > 0) "${records.totalHours} Ч" else "${report.totalMinutes} М",
+                        text = "$animatedSessionMinutes мин",
                         color = Color.White,
                         fontSize = 20.sp,
                         fontWeight = FontWeight.Black,
@@ -1316,21 +1283,63 @@ private fun PersonalRecordsCard(
                         maxLines = 1
                     )
                     Text(
-                        text = if (records.eraSpanYears >= 5) {
-                            "размах ${records.eraSpanYears} лет"
-                        } else {
-                            "${report.totalPlays} включений"
-                        },
-                        color = YandexColors.TextSecondary,
+                        text = "${records.longestSessionTracks} треков подряд",
+                        color = Color.White.copy(alpha = 0.80f),
                         fontSize = 11.sp,
                         fontWeight = FontWeight.SemiBold,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
                     Text(
-                        text = "за период",
+                        text = "самая долгая сессия",
                         color = YandexColors.TextMuted,
                         fontSize = 10.sp,
+                        maxLines = 1
+                    )
+                }
+
+                // Right module — САМЫЙ РАЗНЫЙ ДЕНЬ
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(Color(0xFF0B0C11))
+                        .border(0.8.dp, YandexColors.WaveCyan.copy(alpha = 0.32f), RoundedCornerShape(14.dp))
+                        .clickable(enabled = canOpenDiverseDay) {
+                            records.mostDiverseDayDateIso?.let(onOpenDate)
+                        }
+                        .padding(horizontal = 12.dp, vertical = 11.dp),
+                    verticalArrangement = Arrangement.spacedBy(5.dp)
+                ) {
+                    Text(
+                        text = "САМЫЙ РАЗНЫЙ ДЕНЬ",
+                        color = YandexColors.WaveCyan,
+                        fontSize = 9.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        letterSpacing = 0.7.sp,
+                        maxLines = 1
+                    )
+                    Text(
+                        text = "$animatedDiverseArtists арт.",
+                        color = Color.White,
+                        fontSize = 20.sp,
+                        fontWeight = FontWeight.Black,
+                        style = LocalTextStyle.current.copy(fontFeatureSettings = "tnum"),
+                        maxLines = 1
+                    )
+                    Text(
+                        text = records.mostDiverseDayLabel,
+                        color = Color.White.copy(alpha = 0.80f),
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Text(
+                        text = if (canOpenDiverseDay) "Открыть день ›" else "за период",
+                        color = if (canOpenDiverseDay) YandexColors.WaveCyan else YandexColors.TextMuted,
+                        fontSize = 10.sp,
+                        fontWeight = if (canOpenDiverseDay) FontWeight.Bold else FontWeight.Normal,
                         maxLines = 1
                     )
                 }

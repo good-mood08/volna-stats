@@ -457,6 +457,14 @@ object StatsCalculator {
         } else {
             0
         }
+        val (longestSessionMinutes, longestSessionTracks) = computeLongestSession(filtered)
+        val mostDiverseDayEntry = filtered
+            .groupBy { Instant.ofEpochMilli(it.playedAtEpochMs).atZone(zoneId).toLocalDate() }
+            .mapValues { (_, dayEvents) -> dayEvents.map { canonicalArtistKey(it.primaryArtist) }.toSet().size }
+            .maxByOrNull { it.value }
+        val mostDiverseDayLabel = mostDiverseDayEntry?.key?.let { d ->
+            "${d.dayOfMonth} ${russianMonthsGenitiveShort.getOrElse(d.monthValue - 1) { "" }}"
+        } ?: "—"
         val personalRecords = PersonalRecords(
             peakDayDateIso = peakEntry?.key?.toString(),
             peakDayLabel = peakDateLabel,
@@ -467,7 +475,12 @@ object StatsCalculator {
             bestSingleDayTrackPlays = bestSingleDayTrack?.maxPlaysInSingleDay ?: 0,
             totalHours = totalMinutes / 60,
             activeSourcesCount = sourceStats.size,
-            eraSpanYears = eraSpanYears
+            eraSpanYears = eraSpanYears,
+            longestSessionMinutes = longestSessionMinutes,
+            longestSessionTracks = longestSessionTracks,
+            mostDiverseDayArtists = mostDiverseDayEntry?.value ?: 0,
+            mostDiverseDayDateIso = mostDiverseDayEntry?.key?.toString(),
+            mostDiverseDayLabel = mostDiverseDayLabel
         )
 
         return PeriodReport(
@@ -930,6 +943,38 @@ object StatsCalculator {
         val totalMinutes = (sorted.sumOf { max(it.listenedMs, 0L) } / 60_000.0)
         val avgMinutes = (totalMinutes / sessions).roundToInt().coerceAtLeast(1)
         return sessions to avgMinutes
+    }
+
+    private fun computeLongestSession(filtered: List<ListeningEvent>): Pair<Int, Int> {
+        if (filtered.isEmpty()) return 0 to 0
+        val sorted = filtered.sortedBy { it.playedAtEpochMs }
+        var maxMs = max(sorted.first().listenedMs, 0L)
+        var maxTracks = 1
+        var curMs = maxMs
+        var curTracks = 1
+        var prevEnd = sorted.first().playedAtEpochMs + maxMs
+        for (i in 1 until sorted.size) {
+            val ev = sorted[i]
+            val dur = max(ev.listenedMs, 0L)
+            if (ev.playedAtEpochMs - prevEnd > 30L * 60_000L) {
+                if (curMs > maxMs || (curMs == maxMs && curTracks > maxTracks)) {
+                    maxMs = curMs
+                    maxTracks = curTracks
+                }
+                curMs = dur
+                curTracks = 1
+            } else {
+                curMs += dur
+                curTracks++
+            }
+            val end = ev.playedAtEpochMs + dur
+            if (end > prevEnd) prevEnd = end
+        }
+        if (curMs > maxMs || (curMs == maxMs && curTracks > maxTracks)) {
+            maxMs = curMs
+            maxTracks = curTracks
+        }
+        return (maxMs / 60_000.0).roundToInt().coerceAtLeast(1) to maxTracks
     }
 
     private fun computeAvgCompletionPercent(filtered: List<ListeningEvent>): Int {

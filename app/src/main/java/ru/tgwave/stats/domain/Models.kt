@@ -215,7 +215,12 @@ data class PersonalRecords(
     val bestSingleDayTrackPlays: Int = 0,
     val totalHours: Int = 0,
     val activeSourcesCount: Int = 0,
-    val eraSpanYears: Int = 0
+    val eraSpanYears: Int = 0,
+    val longestSessionMinutes: Int = 0,
+    val longestSessionTracks: Int = 0,
+    val mostDiverseDayArtists: Int = 0,
+    val mostDiverseDayDateIso: String? = null,
+    val mostDiverseDayLabel: String = "—"
 )
 
 data class PeriodReport(
