@@ -1085,36 +1085,15 @@ private fun PersonalRecordsCard(
         }
     }
 
-    Box(
+    Column(
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(22.dp))
             .background(Color(0xFF13141B))
             .border(0.8.dp, Color.White.copy(alpha = 0.09f), RoundedCornerShape(22.dp))
+            .padding(horizontal = 18.dp, vertical = 18.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        // Subtle rack-mount corner screw dots
-        Canvas(modifier = Modifier.matchParentSize()) {
-            val sr = 2.6.dp.toPx()
-            val inset = 10.dp.toPx()
-            val positions = listOf(
-                Offset(inset, inset),
-                Offset(size.width - inset, inset),
-                Offset(inset, size.height - inset),
-                Offset(size.width - inset, size.height - inset)
-            )
-            positions.forEach { pos ->
-                drawCircle(color = Color(0xFF07070A), radius = sr * 1.25f, center = pos)
-                drawCircle(color = Color(0xFF3E4250), radius = sr, center = pos)
-                drawCircle(color = Color.White.copy(alpha = 0.20f), radius = sr * 0.4f, center = Offset(pos.x - 0.6f, pos.y - 0.6f))
-            }
-        }
-
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 18.dp, vertical = 18.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
             // Header row
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -1406,8 +1385,7 @@ private fun PersonalRecordsCard(
                             style = LocalTextStyle.current.copy(fontFeatureSettings = "tnum")
                         )
                     }
-                    Text("›", color = YandexColors.Yellow, fontSize = 18.sp, fontWeight = FontWeight.Bold)
-                }
+                Text("›", color = YandexColors.Yellow, fontSize = 18.sp, fontWeight = FontWeight.Bold)
             }
         }
     }
