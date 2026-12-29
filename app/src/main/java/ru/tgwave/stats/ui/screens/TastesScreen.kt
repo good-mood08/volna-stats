@@ -135,11 +135,10 @@ fun TastesScreen(
             )
         }
 
-        // Personal records (replaces duplicated Home leaders/repeat cards)
+        // Personal records (bento editorial board)
         item {
             PersonalRecordsCard(
-                records = report.personalRecords,
-                totalMinutes = report.totalMinutes,
+                report = report,
                 onOpenDate = onOpenDate,
                 onOpenTrack = onOpenTrack
             )
@@ -825,11 +824,18 @@ private fun YearlyWaveCard(
 
 @Composable
 private fun PersonalRecordsCard(
-    records: PersonalRecords,
-    totalMinutes: Int,
+    report: PeriodReport,
     onOpenDate: (String) -> Unit,
     onOpenTrack: (String, String) -> Unit
 ) {
+    val records = report.personalRecords
+    val canOpenPeakDay = !records.peakDayDateIso.isNullOrBlank()
+    val repeatCover = remember(records.bestSingleDayTrackTitle, report.topTracks) {
+        val title = records.bestSingleDayTrackTitle ?: return@remember null
+        report.topTracks.firstOrNull { it.title.equals(title, ignoreCase = true) }
+            ?.let { it.coverUrl ?: it.artistImageUrl }
+    }
+
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -837,155 +843,296 @@ private fun PersonalRecordsCard(
             .background(YandexColors.Surface)
             .border(0.7.dp, Color.White.copy(alpha = 0.07f), RoundedCornerShape(22.dp))
             .padding(18.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
+        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Text(
-            text = "Личные рекорды",
-            style = MaterialTheme.typography.titleLarge,
-            color = YandexColors.TextPrimary
-        )
-
-        // 3-column Personal Records strip
+        // Header row
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(16.dp))
-                .background(YandexColors.SurfaceElevated)
-                .padding(vertical = 12.dp, horizontal = 8.dp),
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Column(
-                modifier = Modifier
-                    .weight(1f)
-                    .clip(RoundedCornerShape(10.dp))
-                    .clickable(enabled = !records.peakDayDateIso.isNullOrBlank()) {
-                        records.peakDayDateIso?.let(onOpenDate)
-                    }
-                    .padding(horizontal = 4.dp, vertical = 2.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(2.dp)
-            ) {
-                Text(
-                    text = "${records.peakDayMinutes} м",
-                    color = YandexColors.Yellow,
-                    fontSize = 18.sp,
-                    fontWeight = FontWeight.ExtraBold,
-                    style = LocalTextStyle.current.copy(fontFeatureSettings = "tnum"),
-                    maxLines = 1
-                )
-                Text(
-                    text = "Пиковый день",
-                    color = YandexColors.TextSecondary,
-                    fontSize = 10.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    maxLines = 1
-                )
-                Text(
-                    text = records.peakDayLabel,
-                    color = YandexColors.TextMuted,
-                    fontSize = 10.sp,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
+            Text(
+                text = "Личные рекорды",
+                style = MaterialTheme.typography.titleLarge,
+                color = YandexColors.TextPrimary
+            )
             Box(
                 modifier = Modifier
-                    .width(0.5.dp)
-                    .height(38.dp)
-                    .background(YandexColors.Divider)
-            )
-            Column(
-                modifier = Modifier
-                    .weight(1f)
-                    .padding(horizontal = 4.dp, vertical = 2.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(2.dp)
+                    .clip(RoundedCornerShape(50))
+                    .background(Color.White.copy(alpha = 0.07f))
+                    .padding(horizontal = 10.dp, vertical = 4.dp)
             ) {
                 Text(
-                    text = "${records.longestStreakDays} дн.",
-                    color = YandexColors.TextPrimary,
-                    fontSize = 18.sp,
-                    fontWeight = FontWeight.ExtraBold,
-                    style = LocalTextStyle.current.copy(fontFeatureSettings = "tnum"),
-                    maxLines = 1
-                )
-                Text(
-                    text = "Макс. серия",
+                    text = if (records.activeSourcesCount > 1) "${records.activeSourcesCount} пл." else report.periodLabel,
                     color = YandexColors.TextSecondary,
-                    fontSize = 10.sp,
+                    fontSize = 11.sp,
                     fontWeight = FontWeight.SemiBold,
-                    maxLines = 1
-                )
-                Text(
-                    text = "подряд",
-                    color = YandexColors.TextMuted,
-                    fontSize = 10.sp,
-                    maxLines = 1
-                )
-            }
-            Box(
-                modifier = Modifier
-                    .width(0.5.dp)
-                    .height(38.dp)
-                    .background(YandexColors.Divider)
-            )
-            Column(
-                modifier = Modifier
-                    .weight(1f)
-                    .padding(horizontal = 4.dp, vertical = 2.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(2.dp)
-            ) {
-                Text(
-                    text = if (records.totalHours > 0) "${records.totalHours} ч" else "$totalMinutes м",
-                    color = YandexColors.TextPrimary,
-                    fontSize = 18.sp,
-                    fontWeight = FontWeight.ExtraBold,
-                    style = LocalTextStyle.current.copy(fontFeatureSettings = "tnum"),
-                    maxLines = 1
-                )
-                Text(
-                    text = "В эфире",
-                    color = YandexColors.TextSecondary,
-                    fontSize = 10.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    maxLines = 1
-                )
-                Text(
-                    text = if (records.bestSingleDayTrackPlays >= 3) "до ${records.bestSingleDayTrackPlays}×/день" else "за период",
-                    color = YandexColors.TextMuted,
-                    fontSize = 10.sp,
                     maxLines = 1
                 )
             }
         }
 
+        // Featured Hero Tile — Самый музыкальный день
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(18.dp))
+                .background(
+                    Brush.horizontalGradient(
+                        listOf(Color(0xFF282012), Color(0xFF1A1610), Color(0xFF16151C))
+                    )
+                )
+                .border(0.9.dp, YandexColors.Yellow.copy(alpha = 0.34f), RoundedCornerShape(18.dp))
+                .clickable(enabled = canOpenPeakDay) {
+                    records.peakDayDateIso?.let(onOpenDate)
+                }
+                .padding(horizontal = 16.dp, vertical = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(3.dp)
+            ) {
+                Text(
+                    text = "САМЫЙ МУЗЫКАЛЬНЫЙ ДЕНЬ",
+                    color = YandexColors.Yellow,
+                    fontSize = 10.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    letterSpacing = 0.9.sp,
+                    maxLines = 1
+                )
+                Text(
+                    text = if (records.peakDayMinutes >= 120) {
+                        "${records.peakDayMinutes / 60} ч ${records.peakDayMinutes % 60} м"
+                    } else {
+                        "${records.peakDayMinutes} мин"
+                    },
+                    color = Color.White,
+                    fontSize = 26.sp,
+                    fontWeight = FontWeight.Black,
+                    letterSpacing = (-0.6).sp,
+                    style = LocalTextStyle.current.copy(fontFeatureSettings = "tnum"),
+                    maxLines = 1
+                )
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Text(
+                        text = records.peakDayLabel,
+                        color = YandexColors.TextSecondary,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    if (canOpenPeakDay) {
+                        Text(
+                            text = "Открыть день ›",
+                            color = YandexColors.Yellow.copy(alpha = 0.92f),
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 1
+                        )
+                    }
+                }
+            }
+
+            // 7-bar studio audio peak wave
+            Canvas(modifier = Modifier.size(width = 58.dp, height = 44.dp)) {
+                val heights = floatArrayOf(0.30f, 0.52f, 0.78f, 1.0f, 0.74f, 0.48f, 0.28f)
+                val barGap = 4.dp.toPx()
+                val barW = ((size.width - barGap * (heights.size - 1)) / heights.size).coerceAtLeast(3f)
+                val cy = size.height * 0.5f
+                heights.forEachIndexed { idx, frac ->
+                    val bh = (size.height * frac).coerceAtLeast(6f)
+                    val x = idx * (barW + barGap)
+                    val alpha = if (idx == 3) 1f else if (idx == 2 || idx == 4) 0.78f else 0.46f
+                    drawRoundRect(
+                        brush = Brush.verticalGradient(
+                            colors = listOf(
+                                YandexColors.Yellow.copy(alpha = alpha),
+                                Color(0xFFFF8C2A).copy(alpha = alpha * 0.78f)
+                            ),
+                            startY = cy - bh * 0.5f,
+                            endY = cy + bh * 0.5f
+                        ),
+                        topLeft = Offset(x, cy - bh * 0.5f),
+                        size = Size(barW, bh),
+                        cornerRadius = CornerRadius(barW * 0.5f, barW * 0.5f)
+                    )
+                }
+            }
+        }
+
+        // 2-Column Bento Row
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            // Left tile — Серия без пауз
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .clip(RoundedCornerShape(16.dp))
+                    .background(Color(0xFF131D1A))
+                    .border(0.8.dp, Color(0xFF2ED573).copy(alpha = 0.28f), RoundedCornerShape(16.dp))
+                    .padding(horizontal = 14.dp, vertical = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                Text(
+                    text = "СЕРИЯ БЕЗ ПАУЗ",
+                    color = Color(0xFF2ED573),
+                    fontSize = 9.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    letterSpacing = 0.8.sp,
+                    maxLines = 1
+                )
+                Text(
+                    text = "${records.longestStreakDays} дн.",
+                    color = YandexColors.TextPrimary,
+                    fontSize = 22.sp,
+                    fontWeight = FontWeight.Black,
+                    style = LocalTextStyle.current.copy(fontFeatureSettings = "tnum"),
+                    maxLines = 1
+                )
+                val litDots = minOf(7, records.longestStreakDays.coerceAtLeast(0))
+                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    for (i in 0 until 7) {
+                        Box(
+                            modifier = Modifier
+                                .size(6.dp)
+                                .clip(CircleShape)
+                                .background(
+                                    if (i < litDots) Color(0xFF2ED573)
+                                    else Color.White.copy(alpha = 0.14f)
+                                )
+                        )
+                    }
+                }
+                Text(
+                    text = "макс. подряд",
+                    color = YandexColors.TextMuted,
+                    fontSize = 11.sp,
+                    maxLines = 1
+                )
+            }
+
+            // Right tile — В эфире
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .clip(RoundedCornerShape(16.dp))
+                    .background(Color(0xFF151824))
+                    .border(0.8.dp, YandexColors.WaveCyan.copy(alpha = 0.26f), RoundedCornerShape(16.dp))
+                    .padding(horizontal = 14.dp, vertical = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                Text(
+                    text = "В ЭФИРЕ",
+                    color = YandexColors.WaveCyan,
+                    fontSize = 9.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    letterSpacing = 0.8.sp,
+                    maxLines = 1
+                )
+                Text(
+                    text = if (records.totalHours > 0) "${records.totalHours} ч" else "${report.totalMinutes} м",
+                    color = YandexColors.TextPrimary,
+                    fontSize = 22.sp,
+                    fontWeight = FontWeight.Black,
+                    style = LocalTextStyle.current.copy(fontFeatureSettings = "tnum"),
+                    maxLines = 1
+                )
+                Text(
+                    text = if (records.eraSpanYears >= 5) {
+                        "размах ${records.eraSpanYears} лет"
+                    } else {
+                        "${report.totalPlays} включений"
+                    },
+                    color = YandexColors.TextSecondary,
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.Medium,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    text = if (records.eraSpanYears >= 5) "${report.totalPlays} треков" else "за период",
+                    color = YandexColors.TextMuted,
+                    fontSize = 11.sp,
+                    maxLines = 1
+                )
+            }
+        }
+
+        // Featured Track-of-the-Day Repeat Tile
         if (!records.bestSingleDayTrackTitle.isNullOrBlank() &&
             !records.bestSingleDayTrackArtist.isNullOrBlank() &&
-            records.bestSingleDayTrackPlays >= 3
+            records.bestSingleDayTrackPlays >= 2
         ) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(12.dp))
+                    .clip(RoundedCornerShape(16.dp))
                     .background(Color.White.copy(alpha = 0.045f))
+                    .border(0.7.dp, Color.White.copy(alpha = 0.09f), RoundedCornerShape(16.dp))
                     .clickable {
                         onOpenTrack(records.bestSingleDayTrackArtist, records.bestSingleDayTrackTitle)
                     }
-                    .padding(horizontal = 12.dp, vertical = 9.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
+                    .padding(horizontal = 12.dp, vertical = 10.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(
-                    text = "Рекорд дня: ${records.bestSingleDayTrackTitle} (${records.bestSingleDayTrackPlays}×)",
-                    color = YandexColors.TextPrimary,
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f)
+                ArtworkImage(
+                    imageUrl = repeatCover,
+                    fallbackTitle = records.bestSingleDayTrackArtist,
+                    cornerRadius = 10.dp,
+                    modifier = Modifier.size(44.dp)
                 )
-                Text("›", color = YandexColors.Yellow, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(2.dp)
+                ) {
+                    Text(
+                        text = "НА РЕПИТЕ ЗА ОДИН ДЕНЬ",
+                        color = YandexColors.TextMuted,
+                        fontSize = 9.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        letterSpacing = 0.7.sp,
+                        maxLines = 1
+                    )
+                    Text(
+                        text = records.bestSingleDayTrackTitle,
+                        color = YandexColors.TextPrimary,
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Text(
+                        text = records.bestSingleDayTrackArtist,
+                        color = YandexColors.TextSecondary,
+                        fontSize = 11.sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(50))
+                        .background(YandexColors.Yellow)
+                        .padding(horizontal = 10.dp, vertical = 5.dp)
+                ) {
+                    Text(
+                        text = "${records.bestSingleDayTrackPlays}×",
+                        color = YandexColors.OnYellow,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Black,
+                        style = LocalTextStyle.current.copy(fontFeatureSettings = "tnum")
+                    )
+                }
+                Text("›", color = YandexColors.Yellow, fontSize = 18.sp, fontWeight = FontWeight.Bold)
             }
         }
     }

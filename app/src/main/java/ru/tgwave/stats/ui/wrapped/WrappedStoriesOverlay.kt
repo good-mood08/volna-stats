@@ -1,24 +1,31 @@
 package ru.tgwave.stats.ui.wrapped
 
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.animateIntAsState
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -56,6 +63,7 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -71,6 +79,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.graphicsLayer
 import kotlin.math.abs
 import kotlin.math.roundToInt
@@ -80,6 +89,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
@@ -114,15 +124,25 @@ fun WrappedStoriesOverlay(
     var currentSlide by remember { mutableIntStateOf(0) }
     var progress by remember { mutableFloatStateOf(0f) }
     var isPaused by remember { mutableStateOf(false) }
+    var fmYearFound by remember { mutableStateOf(false) }
+    var fmIsDragging by remember { mutableStateOf(false) }
     val effectivePaused = isPaused || externalPaused
+    val holdTimerForFm = currentSlide == 5 && (!fmYearFound || fmIsDragging)
+    val timerPaused = effectivePaused || holdTimerForFm
 
-    LaunchedEffect(currentSlide, effectivePaused) {
-        if (effectivePaused) return@LaunchedEffect
+    LaunchedEffect(currentSlide) {
+        if (currentSlide != 5) {
+            fmIsDragging = false
+        }
+    }
+
+    LaunchedEffect(currentSlide, timerPaused) {
+        if (timerPaused) return@LaunchedEffect
         val stepMs = 40L
         val step = stepMs.toFloat() / SLIDE_DURATION_MS.toFloat()
         while (progress < 1f) {
             delay(stepMs)
-            if (!effectivePaused) {
+            if (!timerPaused) {
                 progress = (progress + step).coerceAtMost(1f)
             }
         }
@@ -278,7 +298,17 @@ fun WrappedStoriesOverlay(
                                     2 -> SlideOnRepeatTrack(report)
                                     3 -> SlideTopFiveInteractive(report)
                                     4 -> SlideMusicColorDna(report)
-                                    5 -> SlideFmFrequencyEra(report)
+                                    5 -> SlideFmFrequencyEra(
+                                        report = report,
+                                        yearAlreadyFound = fmYearFound,
+                                        onYearFound = {
+                                            if (!fmYearFound) {
+                                                fmYearFound = true
+                                                progress = 0f
+                                            }
+                                        },
+                                        onDraggingChanged = { dragging -> fmIsDragging = dragging }
+                                    )
                                     6 -> SlideBiorhythmFacts(report)
                                     7 -> SlideBroadcastRecords(report)
                                     8 -> SlideFavoritePlayer(report)
@@ -286,7 +316,16 @@ fun WrappedStoriesOverlay(
                                 }
                             }
                         } else {
-                            SlideCollectiblePoster(report, onShareReport)
+                            SlideCollectiblePoster(
+                                report = report,
+                                onShareReport = onShareReport,
+                                onReplay = {
+                                    currentSlide = 0
+                                    progress = 0f
+                                    fmYearFound = false
+                                    fmIsDragging = false
+                                }
+                            )
                         }
                     }
                 }
@@ -294,9 +333,14 @@ fun WrappedStoriesOverlay(
 
             if (currentSlide < TOTAL_SLIDES - 1) {
                 Text(
-                    text = "Нажми справа — дальше • Удерживай — пауза",
+                    text = when {
+                        currentSlide == 5 && !fmYearFound -> "Крути ручку тюнера, чтобы найти свой год • Тап справа — дальше"
+                        currentSlide == 5 -> "Год пойман! Поищи секретную волну или тапни справа"
+                        else -> "Нажми справа — дальше • Удерживай — пауза"
+                    },
                     color = YandexColors.TextMuted,
                     fontSize = 11.sp,
+                    textAlign = TextAlign.Center,
                     modifier = Modifier.align(Alignment.CenterHorizontally)
                 )
             }
@@ -1487,29 +1531,92 @@ private fun SlideBiorhythmFacts(report: PeriodReport) {
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun SlideFmFrequencyEra(report: PeriodReport) {
+private fun SlideFmFrequencyEra(
+    report: PeriodReport,
+    yearAlreadyFound: Boolean = false,
+    onYearFound: () -> Unit = {},
+    onDraggingChanged: (Boolean) -> Unit = {}
+) {
+    val haptic = LocalHapticFeedback.current
     val avgYear = report.averageReleaseYear
-    val targetFreq = if (avgYear != null) {
-        88.5f + ((avgYear - 1975).coerceIn(0, 51) / 51f) * (107.9f - 88.5f)
-    } else {
-        101.4f
+    val targetFreq = remember(avgYear) {
+        if (avgYear != null) {
+            ((88.5f + ((avgYear - 1975).coerceIn(0, 51) / 51f) * 19.0f) * 10f).roundToInt() / 10f
+        } else {
+            101.4f
+        }
     }
-    val targetFrac = ((targetFreq - 88f) / 20f).coerceIn(0.03f, 0.97f)
-    var tuneStarted by remember { mutableStateOf(false) }
-    LaunchedEffect(Unit) { tuneStarted = true }
-    val needleFrac by animateFloatAsState(
-        targetValue = if (tuneStarted) targetFrac else 0.08f,
-        animationSpec = tween(durationMillis = 900, easing = FastOutSlowInEasing),
-        label = "fmNeedle"
-    )
+    val easterFreq = remember(targetFreq) {
+        if (abs(targetFreq - 88.8f) > 2.2f) 88.8f else 107.7f
+    }
+
+    var currentFreq by remember(targetFreq) {
+        mutableFloatStateOf(
+            if (yearAlreadyFound) targetFreq
+            else if (targetFreq > 98f) 90.2f else 105.6f
+        )
+    }
+    var yearUnlocked by remember { mutableStateOf(yearAlreadyFound) }
+    var lastDetentBucket by remember { mutableIntStateOf((currentFreq * 2.5f).roundToInt()) }
+    var wasOnEasterEgg by remember { mutableStateOf(false) }
+
+    val isOnTarget = abs(currentFreq - targetFreq) <= 0.35f
+    val isOnEasterEgg = abs(currentFreq - easterFreq) <= 0.25f
+    val signalStrength = (1f - (abs(currentFreq - targetFreq) / 6.5f)).coerceIn(0f, 1f)
+
+    val latestFreq by rememberUpdatedState(currentFreq)
+    val latestOnYearFound by rememberUpdatedState(onYearFound)
+    val latestOnDraggingChanged by rememberUpdatedState(onDraggingChanged)
+
+    fun applyFrequency(nextRaw: Float) {
+        val clamped = (((nextRaw.coerceIn(88.0f, 108.0f)) * 10f).roundToInt()) / 10f
+        currentFreq = clamped
+        val bucket = (clamped * 2.5f).roundToInt()
+        if (bucket != lastDetentBucket) {
+            lastDetentBucket = bucket
+            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+        }
+    }
+
+    fun snapFrequency() {
+        val cur = latestFreq
+        when {
+            abs(cur - targetFreq) <= 0.45f -> currentFreq = targetFreq
+            abs(cur - easterFreq) <= 0.35f -> currentFreq = easterFreq
+        }
+    }
+
+    LaunchedEffect(isOnTarget) {
+        if (isOnTarget && !yearUnlocked) {
+            yearUnlocked = true
+            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+            latestOnYearFound()
+        }
+    }
+
+    LaunchedEffect(isOnEasterEgg) {
+        if (isOnEasterEgg && !wasOnEasterEgg) {
+            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+        }
+        wasOnEasterEgg = isOnEasterEgg
+    }
+
     val dominantDecade = report.decadeStats.firstOrNull()
     val pulseTime = rememberContinuousTimeSec(active = !LocalStoryPaused.current, targetFps = 15)
+    val activeAccent = when {
+        isOnEasterEgg -> Color(0xFF00E5FF)
+        isOnTarget -> Color(0xFF2ED573)
+        else -> Color(0xFFFF8C2A)
+    }
+    val needleFrac = ((currentFreq - 88f) / 20f).coerceIn(0.02f, 0.98f)
+    val easterFrac = ((easterFreq - 88f) / 20f).coerceIn(0.02f, 0.98f)
+    val knobAngleDeg = (currentFreq - 88f) * 32f
 
     Column(
         modifier = Modifier
             .fillMaxWidth()
             .padding(vertical = 8.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
+        verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         Text(
             text = "Твоя частота FM",
@@ -1519,16 +1626,18 @@ private fun SlideFmFrequencyEra(report: PeriodReport) {
             letterSpacing = (-0.6).sp
         )
 
-        // Analog Illuminated FM Tuner Panel
+        // Interactive Analog Illuminated FM Tuner Panel (consumes taps so tuning never skips slide)
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(24.dp))
-                .background(Color(0xE0121116))
-                .border(1.dp, Color(0xFFFF8C2A).copy(alpha = 0.42f), RoundedCornerShape(24.dp))
-                .padding(18.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
+                .background(Color(0xE8121117))
+                .border(1.1.dp, activeAccent.copy(alpha = 0.48f), RoundedCornerShape(24.dp))
+                .pointerInput(Unit) { detectTapGestures { /* keep user on tuner */ } }
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
+            // Top status bar: LED state + 5-bar signal strength + STEREO + subtle easter hint
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -1538,72 +1647,141 @@ private fun SlideFmFrequencyEra(report: PeriodReport) {
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    val blink = (0.45f + 0.55f * sin(pulseTime.value * 4.2f)).coerceIn(0.35f, 1f)
+                    val blink = (0.45f + 0.55f * sin(pulseTime.value * (if (isOnEasterEgg) 8.5f else 4.2f))).coerceIn(0.35f, 1f)
                     Box(
                         modifier = Modifier
                             .size(8.dp)
                             .clip(CircleShape)
-                            .background(Color(0xFFFF5A36).copy(alpha = blink))
+                            .background(
+                                when {
+                                    isOnEasterEgg -> Color(0xFF00E5FF).copy(alpha = blink)
+                                    isOnTarget -> Color(0xFF2ED573)
+                                    else -> Color(0xFFFF5A36).copy(alpha = blink)
+                                }
+                            )
                     )
                     Text(
-                        text = "ON AIR",
-                        color = Color(0xFFFF8C2A),
+                        text = when {
+                            isOnEasterEgg -> "PIRATE FM"
+                            isOnTarget -> "LOCKED"
+                            else -> "ON AIR"
+                        },
+                        color = activeAccent,
                         fontSize = 11.sp,
                         fontWeight = FontWeight.ExtraBold,
-                        letterSpacing = 1.sp
+                        letterSpacing = 0.9.sp
                     )
+                    // 5-bar live signal strength meter
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(2.dp),
+                        verticalAlignment = Alignment.Bottom,
+                        modifier = Modifier.padding(start = 4.dp)
+                    ) {
+                        val activeBars = when {
+                            isOnEasterEgg -> 5
+                            isOnTarget -> 5
+                            else -> (signalStrength * 5f).roundToInt().coerceIn(1, 4)
+                        }
+                        for (b in 1..5) {
+                            Box(
+                                modifier = Modifier
+                                    .width(3.dp)
+                                    .height((4 + b * 2).dp)
+                                    .clip(RoundedCornerShape(1.dp))
+                                    .background(
+                                        if (b <= activeBars) activeAccent
+                                        else Color.White.copy(alpha = 0.16f)
+                                    )
+                            )
+                        }
+                    }
                 }
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "⚡ ${"%.1f".format(easterFreq)}",
+                        color = Color(0xFF00E5FF).copy(alpha = if (isOnEasterEgg) 0.92f else 0.26f),
+                        fontSize = 9.sp,
+                        fontWeight = FontWeight.Bold,
+                        style = LocalTextStyle.current.copy(fontFeatureSettings = "tnum")
+                    )
                     Box(
                         modifier = Modifier
                             .clip(RoundedCornerShape(6.dp))
-                            .background(YandexColors.Yellow.copy(alpha = 0.16f))
+                            .background(
+                                if (isOnTarget || isOnEasterEgg) activeAccent.copy(alpha = 0.22f)
+                                else Color.White.copy(alpha = 0.08f)
+                            )
                             .padding(horizontal = 7.dp, vertical = 2.dp)
                     ) {
                         Text(
                             text = "STEREO",
-                            color = YandexColors.Yellow,
+                            color = if (isOnTarget || isOnEasterEgg) activeAccent else Color.White.copy(alpha = 0.42f),
                             fontSize = 9.sp,
                             fontWeight = FontWeight.Black,
                             letterSpacing = 0.8.sp
                         )
                     }
-                    Text(
-                        text = "88–108 MHz",
-                        color = Color.White.copy(alpha = 0.50f),
-                        fontSize = 10.sp,
-                        fontWeight = FontWeight.Bold
-                    )
                 }
             }
 
-            // Custom Analog Scale & Sweeping Glowing Needle
+            // Scrubbable Analog FM Scale (88–108 MHz)
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(84.dp)
+                    .height(82.dp)
                     .clip(RoundedCornerShape(14.dp))
                     .background(Color(0xFF0B0A0E))
-                    .border(0.7.dp, Color.White.copy(alpha = 0.08f), RoundedCornerShape(14.dp))
+                    .border(0.8.dp, Color.White.copy(alpha = 0.10f), RoundedCornerShape(14.dp))
+                    .pointerInput(targetFreq, easterFreq) {
+                        detectHorizontalDragGestures(
+                            onDragStart = { latestOnDraggingChanged(true) },
+                            onDragEnd = {
+                                snapFrequency()
+                                latestOnDraggingChanged(false)
+                            },
+                            onDragCancel = { latestOnDraggingChanged(false) },
+                            onHorizontalDrag = { change, dragAmount ->
+                                change.consume()
+                                val usableW = (size.width - 28.dp.toPx()).coerceAtLeast(1f)
+                                val df = (dragAmount / usableW) * 20f
+                                applyFrequency(latestFreq + df)
+                            }
+                        )
+                    }
             ) {
                 Canvas(modifier = Modifier.fillMaxSize().padding(horizontal = 14.dp, vertical = 10.dp)) {
                     val w = size.width
                     val h = size.height
-                    // Phosphor center glow behind needle
                     val needleX = w * needleFrac
+                    val glowCol = when {
+                        isOnEasterEgg -> Color(0xFF00E5FF)
+                        isOnTarget -> Color(0xFF2ED573)
+                        else -> Color(0xFFFF8C2A)
+                    }
+                    // Phosphor center glow behind needle
                     drawRect(
                         brush = Brush.radialGradient(
-                            colors = listOf(Color(0xFFFF8C2A).copy(alpha = 0.24f), Color.Transparent),
+                            colors = listOf(glowCol.copy(alpha = if (isOnTarget || isOnEasterEgg) 0.34f else 0.22f), Color.Transparent),
                             center = Offset(needleX, h * 0.5f),
                             radius = w * 0.24f
                         )
                     )
-                    // Horizontal tuning rails
+                    // Horizontal tuning rail
                     drawLine(
                         color = Color.White.copy(alpha = 0.14f),
-                        start = Offset(0f, h * 0.55f),
-                        end = Offset(w, h * 0.55f),
+                        start = Offset(0f, h * 0.52f),
+                        end = Offset(w, h * 0.52f),
                         strokeWidth = 1.dp.toPx()
+                    )
+                    // Subtle faint secret spark dot at easterFreq
+                    val ex = w * easterFrac
+                    drawCircle(
+                        color = Color(0xFF00E5FF).copy(alpha = if (isOnEasterEgg) 0.95f else 0.34f),
+                        radius = if (isOnEasterEgg) 4.dp.toPx() else 2.2.dp.toPx(),
+                        center = Offset(ex, h * 0.12f)
                     )
                     // Tick marks 88..108
                     val totalTicks = 40
@@ -1612,7 +1790,7 @@ private fun SlideFmFrequencyEra(report: PeriodReport) {
                         val isMajor = i % 4 == 0
                         val tickH = if (isMajor) 20.dp.toPx() else 10.dp.toPx()
                         val tickColor = if (abs(x - needleX) < w * 0.08f) {
-                            YandexColors.Yellow.copy(alpha = 0.90f)
+                            (if (isOnEasterEgg) Color(0xFF00E5FF) else YandexColors.Yellow).copy(alpha = 0.92f)
                         } else if (isMajor) {
                             Color.White.copy(alpha = 0.52f)
                         } else {
@@ -1620,22 +1798,32 @@ private fun SlideFmFrequencyEra(report: PeriodReport) {
                         }
                         drawLine(
                             color = tickColor,
-                            start = Offset(x, h * 0.55f - tickH * 0.5f),
-                            end = Offset(x, h * 0.55f + tickH * 0.5f),
+                            start = Offset(x, h * 0.52f - tickH * 0.5f),
+                            end = Offset(x, h * 0.52f + tickH * 0.5f),
                             strokeWidth = if (isMajor) 1.6.dp.toPx() else 1.dp.toPx(),
                             cap = StrokeCap.Round
                         )
                     }
-                    // Glowing orange-red tuning needle
+                    // Glowing tuning needle
+                    val needleOuter = when {
+                        isOnEasterEgg -> Color(0xFFFF2E93).copy(alpha = 0.55f)
+                        isOnTarget -> Color(0xFF2ED573).copy(alpha = 0.55f)
+                        else -> Color(0xFFFF4D2E).copy(alpha = 0.45f)
+                    }
+                    val needleCore = when {
+                        isOnEasterEgg -> Color(0xFF00E5FF)
+                        isOnTarget -> YandexColors.Yellow
+                        else -> Color(0xFFFFCC00)
+                    }
                     drawLine(
-                        color = Color(0xFFFF4D2E).copy(alpha = 0.45f),
+                        color = needleOuter,
                         start = Offset(needleX, 0f),
                         end = Offset(needleX, h),
                         strokeWidth = 6.dp.toPx(),
                         cap = StrokeCap.Round
                     )
                     drawLine(
-                        color = Color(0xFFFFCC00),
+                        color = needleCore,
                         start = Offset(needleX, 0f),
                         end = Offset(needleX, h),
                         strokeWidth = 2.dp.toPx(),
@@ -1661,67 +1849,274 @@ private fun SlideFmFrequencyEra(report: PeriodReport) {
                 }
             }
 
+            // Frequency & Year Readout Row
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.Bottom
+                verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "%.1f FM".format(targetFreq),
-                    color = YandexColors.Yellow,
-                    fontSize = 42.sp,
+                    text = "%.1f FM".format(currentFreq),
+                    color = if (isOnEasterEgg) Color(0xFF00E5FF) else YandexColors.Yellow,
+                    fontSize = 36.sp,
                     fontWeight = FontWeight.Black,
-                    letterSpacing = (-1.2).sp,
+                    letterSpacing = (-1.1).sp,
                     style = LocalTextStyle.current.copy(fontFeatureSettings = "tnum")
                 )
-                if (avgYear != null) {
-                    Text(
-                        text = "$avgYear г.",
-                        color = Color.White.copy(alpha = 0.85f),
-                        fontSize = 20.sp,
-                        fontWeight = FontWeight.ExtraBold
-                    )
+                when {
+                    isOnEasterEgg -> {
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(50))
+                                .background(Color(0xFF00E5FF).copy(alpha = 0.18f))
+                                .border(0.8.dp, Color(0xFF00E5FF).copy(alpha = 0.65f), RoundedCornerShape(50))
+                                .padding(horizontal = 12.dp, vertical = 5.dp)
+                        ) {
+                            Text(
+                                text = "PIRATE 🏴‍☠️",
+                                color = Color(0xFF00E5FF),
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.ExtraBold
+                            )
+                        }
+                    }
+                    yearUnlocked && isOnTarget -> {
+                        Text(
+                            text = "${avgYear ?: "Твоя"} г.",
+                            color = Color.White,
+                            fontSize = 22.sp,
+                            fontWeight = FontWeight.Black,
+                            style = LocalTextStyle.current.copy(fontFeatureSettings = "tnum")
+                        )
+                    }
+                    else -> {
+                        Column(horizontalAlignment = Alignment.End) {
+                            Text(
+                                text = "???? г.",
+                                color = Color.White.copy(alpha = 0.56f),
+                                fontSize = 18.sp,
+                                fontWeight = FontWeight.ExtraBold,
+                                style = LocalTextStyle.current.copy(fontFeatureSettings = "tnum")
+                            )
+                            Text(
+                                text = when {
+                                    signalStrength > 0.78f -> "рядом!"
+                                    currentFreq < targetFreq -> "выше ▶"
+                                    else -> "◀ ниже"
+                                },
+                                color = if (signalStrength > 0.78f) YandexColors.Yellow else Color.White.copy(alpha = 0.45f),
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+                    }
+                }
+            }
+
+            // Tactile Analog Rotary Knob flanked by − / + fine-tune buttons
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceEvenly,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(44.dp)
+                        .clip(CircleShape)
+                        .background(Color.White.copy(alpha = 0.08f))
+                        .border(0.8.dp, Color.White.copy(alpha = 0.14f), CircleShape)
+                        .clickable {
+                            applyFrequency(latestFreq - 0.2f)
+                            snapFrequency()
+                        },
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text("−", color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+                }
+
+                Box(
+                    modifier = Modifier
+                        .size(96.dp)
+                        .pointerInput(targetFreq, easterFreq) {
+                            val center = Offset(size.width / 2f, size.height / 2f)
+                            detectDragGestures(
+                                onDragStart = { latestOnDraggingChanged(true) },
+                                onDragEnd = {
+                                    snapFrequency()
+                                    latestOnDraggingChanged(false)
+                                },
+                                onDragCancel = { latestOnDraggingChanged(false) },
+                                onDrag = { change, dragAmount ->
+                                    change.consume()
+                                    val rx = change.position.x - center.x
+                                    val ry = change.position.y - center.y
+                                    val r2 = rx * rx + ry * ry
+                                    val deltaFreq = if (r2 > 180f) {
+                                        val dRad = (rx * dragAmount.y - ry * dragAmount.x) / r2
+                                        (dRad * 1.9f)
+                                    } else {
+                                        dragAmount.x * 0.045f
+                                    }
+                                    applyFrequency(latestFreq + deltaFreq)
+                                }
+                            )
+                        },
+                    contentAlignment = Alignment.Center
+                ) {
+                    Canvas(modifier = Modifier.fillMaxSize()) {
+                        val c = Offset(size.width / 2f, size.height / 2f)
+                        val outerR = size.minDimension / 2f
+                        // Outer recessed glow ring
+                        drawCircle(
+                            color = activeAccent.copy(alpha = if (isOnTarget || isOnEasterEgg) 0.48f else 0.22f),
+                            radius = outerR - 1.dp.toPx(),
+                            center = c,
+                            style = Stroke(width = 2.dp.toPx())
+                        )
+                        // Machined aluminum rotary body
+                        rotate(degrees = knobAngleDeg, pivot = c) {
+                            drawCircle(
+                                brush = Brush.radialGradient(
+                                    colors = listOf(Color(0xFF393C49), Color(0xFF1E2028), Color(0xFF101117)),
+                                    center = Offset(c.x - outerR * 0.22f, c.y - outerR * 0.22f),
+                                    radius = outerR * 1.15f
+                                ),
+                                radius = outerR - 5.dp.toPx(),
+                                center = c
+                            )
+                            // 36 knurled rim ridges
+                            val ridgeOuter = outerR - 5.dp.toPx()
+                            val ridgeInner = outerR - 9.dp.toPx()
+                            for (i in 0 until 36) {
+                                val a = (i * 10f) * (PI / 180.0)
+                                val dx = cos(a).toFloat()
+                                val dy = sin(a).toFloat()
+                                drawLine(
+                                    color = if (i % 3 == 0) Color.White.copy(alpha = 0.22f) else Color.Black.copy(alpha = 0.45f),
+                                    start = Offset(c.x + dx * ridgeInner, c.y + dy * ridgeInner),
+                                    end = Offset(c.x + dx * ridgeOuter, c.y + dy * ridgeOuter),
+                                    strokeWidth = 1.2.dp.toPx()
+                                )
+                            }
+                            // Rotating glow position dot
+                            drawCircle(
+                                color = activeAccent,
+                                radius = 4.2.dp.toPx(),
+                                center = Offset(c.x, c.y - outerR * 0.58f)
+                            )
+                            drawCircle(
+                                color = Color.White,
+                                radius = 1.8.dp.toPx(),
+                                center = Offset(c.x, c.y - outerR * 0.58f)
+                            )
+                        }
+                        // Inner brushed cap ring
+                        drawCircle(
+                            color = activeAccent.copy(alpha = 0.26f),
+                            radius = outerR * 0.36f,
+                            center = c,
+                            style = Stroke(width = 1.dp.toPx())
+                        )
+                    }
+                }
+
+                Box(
+                    modifier = Modifier
+                        .size(44.dp)
+                        .clip(CircleShape)
+                        .background(Color.White.copy(alpha = 0.08f))
+                        .border(0.8.dp, Color.White.copy(alpha = 0.14f), CircleShape)
+                        .clickable {
+                            applyFrequency(latestFreq + 0.2f)
+                            snapFrequency()
+                        },
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text("+", color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold)
                 }
             }
         }
 
-        if (dominantDecade != null) {
-            Box(
-                modifier = Modifier
-                    .clip(RoundedCornerShape(50))
-                    .background(YandexColors.YellowSoft)
-                    .border(0.8.dp, YandexColors.Yellow.copy(alpha = 0.45f), RoundedCornerShape(50))
-                    .padding(horizontal = 14.dp, vertical = 7.dp)
-            ) {
-                Text(
-                    text = "Эпоха-пик: ${dominantDecade.label} · ${dominantDecade.sharePercent}%",
-                    color = YandexColors.Yellow,
-                    fontSize = 13.sp,
-                    fontWeight = FontWeight.Bold
-                )
+        // Dynamic Reveal Area below Tuner
+        AnimatedVisibility(
+            visible = isOnEasterEgg || yearUnlocked,
+            enter = expandVertically() + fadeIn(),
+            exit = shrinkVertically() + fadeOut()
+        ) {
+            if (isOnEasterEgg) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(20.dp))
+                        .background(
+                            Brush.linearGradient(
+                                listOf(Color(0xE80A2330), Color(0xE81C1132))
+                            )
+                        )
+                        .border(1.dp, Color(0xFF00E5FF).copy(alpha = 0.65f), RoundedCornerShape(20.dp))
+                        .padding(14.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Text(
+                        text = "СЕКРЕТНАЯ ЧАСТОТА • %.1f FM".format(easterFreq),
+                        color = Color(0xFF00E5FF),
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Black,
+                        letterSpacing = 0.8.sp
+                    )
+                    Text(
+                        text = "Ночной пиратский эфир «Волны» — ты нашёл пасхалку! За этот период твоя музыка звучала ${report.totalMinutes} мин. Передаём привет в эфир 📻",
+                        color = Color.White.copy(alpha = 0.90f),
+                        fontSize = 13.sp,
+                        lineHeight = 18.sp
+                    )
+                }
+            } else {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (dominantDecade != null) {
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(50))
+                                .background(YandexColors.YellowSoft)
+                                .border(0.8.dp, YandexColors.Yellow.copy(alpha = 0.45f), RoundedCornerShape(50))
+                                .padding(horizontal = 14.dp, vertical = 7.dp)
+                        ) {
+                            Text(
+                                text = "Эпоха-пик: ${dominantDecade.label} · ${dominantDecade.sharePercent}%",
+                                color = YandexColors.Yellow,
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+                    }
+                    report.oldestTrackLabel?.let { oldLbl ->
+                        Text(
+                            text = "Самый ранний: $oldLbl",
+                            color = Color.White.copy(alpha = 0.72f),
+                            fontSize = 13.sp,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                    report.newestTrackLabel?.let { newLbl ->
+                        Text(
+                            text = "Самый свежий: $newLbl",
+                            color = Color.White.copy(alpha = 0.72f),
+                            fontSize = 13.sp,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
             }
         }
-        if (report.oldestTrackLabel != null || report.newestTrackLabel != null) {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                report.oldestTrackLabel?.let { oldLbl ->
-                    Text(
-                        text = "Самый ранний: $oldLbl",
-                        color = Color.White.copy(alpha = 0.72f),
-                        fontSize = 13.sp,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-                report.newestTrackLabel?.let { newLbl ->
-                    Text(
-                        text = "Самый свежий: $newLbl",
-                        color = Color.White.copy(alpha = 0.72f),
-                        fontSize = 13.sp,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-            }
+        if (!isOnEasterEgg && !yearUnlocked) {
+            Text(
+                text = "Поймай чистый стерео-сигнал, чтобы открыть год твоей музыки",
+                color = Color.White.copy(alpha = 0.62f),
+                fontSize = 13.sp,
+                lineHeight = 18.sp
+            )
         }
     }
 }
@@ -2274,43 +2669,81 @@ private fun SlideFavoritePlayer(report: PeriodReport) {
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun SlideCollectiblePoster(
     report: PeriodReport,
-    onShareReport: (WrappedPosterStyle) -> Unit
+    onShareReport: (WrappedPosterStyle) -> Unit,
+    onReplay: () -> Unit = {}
 ) {
+    val haptic = LocalHapticFeedback.current
     var style by remember { mutableStateOf(WrappedPosterStyle.DARK) }
+    var shimmerPulse by remember { mutableIntStateOf(0) }
+    val pulseScale by animateFloatAsState(
+        targetValue = if (shimmerPulse % 2 == 1) 1.015f else 1f,
+        animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
+        label = "posterPulse"
+    )
+    LaunchedEffect(shimmerPulse) {
+        if (shimmerPulse > 0) {
+            delay(180L)
+            if (shimmerPulse % 2 == 1) shimmerPulse++
+        }
+    }
+
+    val foilTime = rememberContinuousTimeSec(
+        active = !LocalStoryPaused.current,
+        seedFromWallClock = true,
+        targetFps = 20
+    )
 
     val cardBg = when (style) {
-        WrappedPosterStyle.DARK -> Brush.verticalGradient(listOf(Color(0xE8161522), Color(0xE80D0D12)))
-        WrappedPosterStyle.YELLOW -> Brush.verticalGradient(listOf(Color(0xFFFFE536), Color(0xFFFFB800)))
-        WrappedPosterStyle.NEON -> Brush.verticalGradient(listOf(Color(0xEB1A0A32), Color(0xEB090A18)))
+        WrappedPosterStyle.DARK -> Brush.verticalGradient(listOf(Color(0xF0171624), Color(0xF00C0C12)))
+        WrappedPosterStyle.YELLOW -> Brush.verticalGradient(listOf(Color(0xFFFFE63B), Color(0xFFFFB800)))
+        WrappedPosterStyle.NEON -> Brush.verticalGradient(listOf(Color(0xF01B0A35), Color(0xF0080B1A)))
     }
-    val cardBorder = when (style) {
-        WrappedPosterStyle.DARK -> Color.White.copy(alpha = 0.16f)
-        WrappedPosterStyle.YELLOW -> Color(0xFF0C0C10).copy(alpha = 0.25f)
-        WrappedPosterStyle.NEON -> YandexColors.WaveCyan.copy(alpha = 0.50f)
+    val cardBorder by animateColorAsState(
+        targetValue = when (style) {
+            WrappedPosterStyle.DARK -> Color.White.copy(alpha = 0.20f)
+            WrappedPosterStyle.YELLOW -> Color(0xFF0C0C10).copy(alpha = 0.30f)
+            WrappedPosterStyle.NEON -> YandexColors.WaveCyan.copy(alpha = 0.60f)
+        },
+        animationSpec = tween(260),
+        label = "posterBorder"
+    )
+    val primaryText by animateColorAsState(
+        targetValue = if (style == WrappedPosterStyle.YELLOW) Color(0xFF0C0C10) else Color.White,
+        animationSpec = tween(240),
+        label = "posterPrimary"
+    )
+    val secondaryText by animateColorAsState(
+        targetValue = if (style == WrappedPosterStyle.YELLOW) Color(0xFF342902) else YandexColors.TextSecondary,
+        animationSpec = tween(240),
+        label = "posterSecondary"
+    )
+    val accentText by animateColorAsState(
+        targetValue = when (style) {
+            WrappedPosterStyle.DARK -> YandexColors.Yellow
+            WrappedPosterStyle.YELLOW -> Color(0xFF0C0C10)
+            WrappedPosterStyle.NEON -> Color(0xFFB8FF3C)
+        },
+        animationSpec = tween(240),
+        label = "posterAccent"
+    )
+    val pillBg = if (style == WrappedPosterStyle.YELLOW) Color(0x200C0C10) else Color.White.copy(alpha = 0.08f)
+    val serial = remember(report.totalPlays, report.uniqueTracks) {
+        "#${(report.totalPlays * 7 + report.uniqueTracks).toString().padStart(4, '0')}"
     }
-    val primaryText = if (style == WrappedPosterStyle.YELLOW) Color(0xFF0C0C10) else Color.White
-    val secondaryText = if (style == WrappedPosterStyle.YELLOW) Color(0xFF342902) else YandexColors.TextSecondary
-    val accentText = when (style) {
-        WrappedPosterStyle.DARK -> YandexColors.Yellow
-        WrappedPosterStyle.YELLOW -> Color(0xFF0C0C10)
-        WrappedPosterStyle.NEON -> Color(0xFFB8FF3C)
-    }
-    val innerBlockBg = if (style == WrappedPosterStyle.YELLOW) Color(0xEC101016) else Color.White.copy(alpha = 0.06f)
+    val topArt = report.topArtists.firstOrNull()
+    val heroBackdropUrl = topArt?.imageUrl ?: report.topTracks.firstOrNull()?.coverUrl
+    val showcaseCovers = remember(report.topTracks) { report.topTracks.take(4) }
 
     Column(
-        modifier = Modifier.fillMaxSize(),
+        modifier = Modifier
+            .fillMaxSize()
+            .pointerInput(Unit) { detectTapGestures { /* keep finale open until × or replay */ } },
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        YandexStickerBadge(
-            text = "ОТКРЫТКА • ${report.periodLabel.uppercase()}",
-            bgColor = YandexColors.Yellow,
-            textColor = YandexColors.OnYellow,
-            rotationDeg = -2.0f
-        )
-
         Column(
             modifier = Modifier
                 .weight(1f)
@@ -2318,209 +2751,322 @@ private fun SlideCollectiblePoster(
                 .verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.Center
         ) {
-            // Collectible Story Poster Preview
-            Column(
+            // Collectible Backstage / Vinyl Edition Card
+            Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(24.dp))
+                    .graphicsLayer {
+                        scaleX = pulseScale
+                        scaleY = pulseScale
+                    }
+                    .clip(RoundedCornerShape(26.dp))
                     .background(cardBg)
-                    .border(1.dp, cardBorder, RoundedCornerShape(24.dp))
-                    .padding(14.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
+                    .border(1.2.dp, cardBorder, RoundedCornerShape(26.dp))
+                    .clickable {
+                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        shimmerPulse++
+                    }
             ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = "${report.totalMinutes} мин",
-                            color = accentText,
-                            fontSize = 24.sp,
-                            fontWeight = FontWeight.Black,
-                            maxLines = 1
-                        )
-                        Text(
-                            text = report.persona.title,
-                            color = primaryText,
-                            fontSize = 14.sp,
-                            fontWeight = FontWeight.ExtraBold,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                        Text(
-                            text = report.periodLabel,
-                            color = secondaryText,
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
-
-                    val topArt = report.topArtists.firstOrNull()
-                    if (topArt != null) {
-                        Spacer(modifier = Modifier.width(10.dp))
-                        ArtworkImage(
-                            imageUrl = topArt.imageUrl,
-                            fallbackTitle = topArt.artistName,
-                            isCircle = true,
-                            expandable = true,
-                            expandTitle = topArt.artistName,
-                            expandSubtitle = "Исполнитель #1",
-                            modifier = Modifier
-                                .size(52.dp)
-                                .border(2.dp, accentText, CircleShape)
-                        )
-                    }
+                // Ambient blurred cover backdrop
+                if (!heroBackdropUrl.isNullOrBlank() && style != WrappedPosterStyle.YELLOW) {
+                    ArtworkImage(
+                        imageUrl = heroBackdropUrl,
+                        fallbackTitle = report.persona.title,
+                        cornerRadius = 0.dp,
+                        modifier = Modifier
+                            .matchParentSize()
+                            .blur(26.dp)
+                            .alpha(0.24f)
+                    )
                 }
 
-                // Proportional Genre DNA bar
-                val genres = report.genreStats.take(5)
-                if (genres.isNotEmpty()) {
+                // Animated diagonal holographic foil shimmer
+                Canvas(modifier = Modifier.matchParentSize()) {
+                    val w = size.width
+                    val h = size.height
+                    val sweep = (foilTime.value * 0.22f) % 1.8f - 0.4f
+                    val sx = w * sweep
+                    val foilColor = when (style) {
+                        WrappedPosterStyle.NEON -> Color(0xFF00E5FF).copy(alpha = 0.14f)
+                        WrappedPosterStyle.YELLOW -> Color.White.copy(alpha = 0.22f)
+                        WrappedPosterStyle.DARK -> Color.White.copy(alpha = 0.08f)
+                    }
+                    drawRect(
+                        brush = Brush.linearGradient(
+                            colors = listOf(Color.Transparent, foilColor, Color.Transparent),
+                            start = Offset(sx - w * 0.25f, 0f),
+                            end = Offset(sx + w * 0.25f, h)
+                        )
+                    )
+                }
+
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    // Edition Top Strip
                     Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(7.dp)
-                            .clip(RoundedCornerShape(50))
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        genres.forEach { g ->
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            val livePulse = (0.45f + 0.55f * sin(foilTime.value * 3.8f)).coerceIn(0.35f, 1f)
                             Box(
                                 modifier = Modifier
-                                    .weight(g.listenedMinutes.coerceAtLeast(1).toFloat())
-                                    .fillMaxHeight()
-                                    .background(Color(g.colorHex))
+                                    .size(7.dp)
+                                    .clip(CircleShape)
+                                    .background(accentText.copy(alpha = livePulse))
+                            )
+                            Text(
+                                text = "VOLNA EDITION · ${report.periodLabel.uppercase()}",
+                                color = secondaryText,
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.ExtraBold,
+                                letterSpacing = 0.8.sp,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                        Text(
+                            text = serial,
+                            color = accentText,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Black,
+                            style = LocalTextStyle.current.copy(fontFeatureSettings = "tnum")
+                        )
+                    }
+
+                    // Hero Centerpiece: Artist photo + peeking mini rotating vinyl + persona & minutes
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(14.dp)
+                    ) {
+                        Box(modifier = Modifier.size(width = 96.dp, height = 74.dp)) {
+                            // Peeking rotating mini vinyl disc behind artist photo
+                            Canvas(
+                                modifier = Modifier
+                                    .size(64.dp)
+                                    .align(Alignment.CenterEnd)
+                                    .graphicsLayer { rotationZ = (foilTime.value * 42f) % 360f }
+                            ) {
+                                val r = size.minDimension / 2f
+                                drawCircle(color = Color(0xFF0E0E14), radius = r)
+                                drawCircle(color = Color.White.copy(alpha = 0.14f), radius = r * 0.80f, style = Stroke(1.dp.toPx()))
+                                drawCircle(color = Color.White.copy(alpha = 0.10f), radius = r * 0.62f, style = Stroke(1.dp.toPx()))
+                                drawCircle(color = accentText, radius = r * 0.28f)
+                                drawCircle(color = Color(0xFF0E0E14), radius = r * 0.08f)
+                            }
+                            ArtworkImage(
+                                imageUrl = topArt?.imageUrl,
+                                fallbackTitle = topArt?.artistName ?: report.persona.title,
+                                isCircle = true,
+                                expandable = true,
+                                expandTitle = topArt?.artistName ?: report.persona.title,
+                                expandSubtitle = "Исполнитель #1",
+                                modifier = Modifier
+                                    .size(72.dp)
+                                    .align(Alignment.CenterStart)
+                                    .border(2.dp, accentText, CircleShape)
+                            )
+                        }
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(2.dp)
+                        ) {
+                            Text(
+                                text = report.persona.title,
+                                color = primaryText,
+                                fontSize = 18.sp,
+                                lineHeight = 20.sp,
+                                fontWeight = FontWeight.Black,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            Text(
+                                text = "${report.totalMinutes} мин",
+                                color = accentText,
+                                fontSize = 26.sp,
+                                fontWeight = FontWeight.Black,
+                                letterSpacing = (-0.8).sp,
+                                style = LocalTextStyle.current.copy(fontFeatureSettings = "tnum"),
+                                maxLines = 1
+                            )
+                            Text(
+                                text = "${report.totalPlays} включений · ${report.uniqueArtists} артистов",
+                                color = secondaryText,
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
                             )
                         }
                     }
-                }
 
-                // Side-by-side Top Artists & Top Tracks inside dark glass card
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(16.dp))
-                        .background(innerBlockBg)
-                        .padding(10.dp),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    Column(
-                        modifier = Modifier.weight(1f),
-                        verticalArrangement = Arrangement.spacedBy(5.dp)
-                    ) {
-                        Text(
-                            text = "ТОП АРТИСТОВ",
-                            color = YandexColors.Yellow,
-                            fontSize = 10.sp,
-                            fontWeight = FontWeight.ExtraBold,
-                            maxLines = 1
-                        )
-                        report.topArtists.take(3).forEachIndexed { idx, a ->
+                    // Visual Top-4 Covers Showcase
+                    if (showcaseCovers.isNotEmpty()) {
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
-                                ArtworkImage(
-                                    imageUrl = a.imageUrl,
-                                    fallbackTitle = a.artistName,
-                                    isCircle = true,
-                                    modifier = Modifier.size(20.dp)
+                                showcaseCovers.forEachIndexed { idx, track ->
+                                    Box(
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .height(58.dp)
+                                            .clip(RoundedCornerShape(10.dp))
+                                            .border(
+                                                width = if (idx == 0) 1.4.dp else 0.7.dp,
+                                                color = if (idx == 0) accentText else Color.White.copy(alpha = 0.16f),
+                                                shape = RoundedCornerShape(10.dp)
+                                            )
+                                    ) {
+                                        ArtworkImage(
+                                            imageUrl = track.coverUrl ?: track.artistImageUrl,
+                                            fallbackTitle = track.artistName,
+                                            cornerRadius = 0.dp,
+                                            modifier = Modifier.fillMaxSize()
+                                        )
+                                        Box(
+                                            modifier = Modifier
+                                                .align(Alignment.TopStart)
+                                                .padding(4.dp)
+                                                .clip(RoundedCornerShape(4.dp))
+                                                .background(Color(0xD80A0A0F))
+                                                .padding(horizontal = 4.dp, vertical = 1.dp)
+                                        ) {
+                                            Text(
+                                                text = "#${idx + 1}",
+                                                color = if (idx == 0) YandexColors.Yellow else Color.White,
+                                                fontSize = 9.sp,
+                                                fontWeight = FontWeight.Black,
+                                                style = LocalTextStyle.current.copy(fontFeatureSettings = "tnum")
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                            val leadTrack = showcaseCovers.first()
+                            Text(
+                                text = "Хит периода: ${leadTrack.title} — ${leadTrack.artistName}",
+                                color = primaryText.copy(alpha = 0.90f),
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                    }
+
+                    // Highlights Pill Strip
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        report.genreStats.firstOrNull()?.let { g ->
+                            Row(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(50))
+                                    .background(pillBg)
+                                    .padding(horizontal = 9.dp, vertical = 4.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(5.dp)
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(6.dp)
+                                        .clip(CircleShape)
+                                        .background(Color(g.colorHex))
                                 )
+                                Text(g.genre, color = primaryText, fontSize = 10.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                            }
+                        }
+                        report.averageReleaseYear?.let { yr ->
+                            Box(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(50))
+                                    .background(pillBg)
+                                    .padding(horizontal = 9.dp, vertical = 4.dp)
+                            ) {
+                                Text("$yr г.", color = primaryText, fontSize = 10.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                            }
+                        }
+                        report.sourceStats.firstOrNull()?.let { src ->
+                            Box(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(50))
+                                    .background(pillBg)
+                                    .padding(horizontal = 9.dp, vertical = 4.dp)
+                            ) {
+                                Text(src.appName, color = primaryText, fontSize = 10.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                            }
+                        }
+                        if (report.personalRecords.peakDayMinutes > 0) {
+                            Box(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(50))
+                                    .background(pillBg)
+                                    .padding(horizontal = 9.dp, vertical = 4.dp)
+                            ) {
                                 Text(
-                                    text = "${idx + 1}. ${a.artistName}",
-                                    color = Color.White,
-                                    fontSize = 11.sp,
-                                    fontWeight = FontWeight.SemiBold,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
+                                    "пик ${report.personalRecords.peakDayMinutes} мин",
+                                    color = primaryText,
+                                    fontSize = 10.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    maxLines = 1
                                 )
                             }
                         }
                     }
 
-                    Column(
-                        modifier = Modifier.weight(1f),
-                        verticalArrangement = Arrangement.spacedBy(5.dp)
-                    ) {
-                        Text(
-                            text = "ТОП ТРЕКОВ",
-                            color = YandexColors.Yellow,
-                            fontSize = 10.sp,
-                            fontWeight = FontWeight.ExtraBold,
-                            maxLines = 1
-                        )
-                        report.topTracks.take(3).forEachIndexed { idx, t ->
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(6.dp)
-                            ) {
-                                ArtworkImage(
-                                    imageUrl = t.coverUrl ?: t.artistImageUrl,
-                                    fallbackTitle = t.artistName,
-                                    cornerRadius = 4.dp,
-                                    modifier = Modifier.size(20.dp)
-                                )
-                                Text(
-                                    text = "${idx + 1}. ${t.title}",
-                                    color = Color.White,
-                                    fontSize = 11.sp,
-                                    fontWeight = FontWeight.SemiBold,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                            }
+                    // Perforated ticket stub divider
+                    Box(modifier = Modifier.fillMaxWidth().height(14.dp), contentAlignment = Alignment.Center) {
+                        Canvas(modifier = Modifier.fillMaxSize()) {
+                            val cy = size.height / 2f
+                            drawLine(
+                                color = secondaryText.copy(alpha = 0.35f),
+                                start = Offset(4.dp.toPx(), cy),
+                                end = Offset(size.width - 4.dp.toPx(), cy),
+                                strokeWidth = 1.dp.toPx(),
+                                pathEffect = PathEffect.dashPathEffect(floatArrayOf(7f, 6f), 0f)
+                            )
+                            drawCircle(color = Color(0xFF0A0A10), radius = 7.dp.toPx(), center = Offset(-12.dp.toPx(), cy))
+                            drawCircle(color = Color(0xFF0A0A10), radius = 7.dp.toPx(), center = Offset(size.width + 12.dp.toPx(), cy))
                         }
                     }
-                }
 
-                // Perforated souvenir concert ticket tear line with side punch cutouts
-                Box(modifier = Modifier.fillMaxWidth().height(16.dp), contentAlignment = Alignment.Center) {
-                    Canvas(modifier = Modifier.fillMaxSize()) {
-                        val cy = size.height / 2f
-                        drawLine(
-                            color = secondaryText.copy(alpha = 0.35f),
-                            start = Offset(6.dp.toPx(), cy),
-                            end = Offset(size.width - 6.dp.toPx(), cy),
-                            strokeWidth = 1.dp.toPx(),
-                            pathEffect = PathEffect.dashPathEffect(floatArrayOf(7f, 6f), 0f)
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        StoryWaveformBarcode(
+                            seed = report.totalPlays * 13 + report.totalMinutes,
+                            color = primaryText.copy(alpha = 0.72f),
+                            modifier = Modifier.width(72.dp).height(16.dp)
                         )
-                        drawCircle(color = Color(0xFF0A0A10), radius = 7.dp.toPx(), center = Offset(-10.dp.toPx(), cy))
-                        drawCircle(color = Color(0xFF0A0A10), radius = 7.dp.toPx(), center = Offset(size.width + 10.dp.toPx(), cy))
+                        Spacer(modifier = Modifier.weight(1f))
+                        Text(
+                            text = "ВОЛНА • ИТОГИ",
+                            color = secondaryText,
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            letterSpacing = 1.sp,
+                            maxLines = 1
+                        )
                     }
-                }
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    StoryWaveformBarcode(
-                        seed = report.totalPlays * 13 + report.totalMinutes,
-                        color = primaryText.copy(alpha = 0.65f),
-                        modifier = Modifier.width(68.dp).height(16.dp)
-                    )
-                    Text(
-                        text = "Волна",
-                        color = secondaryText,
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Bold,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f)
-                    )
-                    Text(
-                        text = "${report.totalPlays}× • ${report.uniqueArtists} арт.",
-                        color = secondaryText,
-                        fontSize = 11.sp,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
                 }
             }
         }
 
-        // Pinned theme switcher + Share button always visible above navigation bar
+        // Pinned theme switcher
         Box(
             modifier = Modifier.fillMaxWidth(),
             contentAlignment = Alignment.Center
@@ -2536,36 +3082,64 @@ private fun SlideCollectiblePoster(
                     StoryToggleChip(
                         label = option.label,
                         selected = style == option,
-                        onClick = { style = option }
+                        onClick = {
+                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            style = option
+                        }
                     )
                 }
             }
         }
 
-        Button(
-            onClick = { onShareReport(style) },
-            colors = ButtonDefaults.buttonColors(
-                containerColor = YandexColors.Yellow,
-                contentColor = YandexColors.OnYellow
-            ),
-            shape = RoundedCornerShape(16.dp),
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(50.dp)
+        // Share + Replay row
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            Icon(
-                imageVector = AppIcons.Share,
-                contentDescription = null,
-                tint = YandexColors.OnYellow,
-                modifier = Modifier.size(18.dp)
-            )
-            Spacer(modifier = Modifier.width(8.dp))
-            Text(
-                text = "Поделиться открыткой",
-                fontWeight = FontWeight.ExtraBold,
-                fontSize = 15.sp,
-                maxLines = 1
-            )
+            Button(
+                onClick = {
+                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    onShareReport(style)
+                },
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = YandexColors.Yellow,
+                    contentColor = YandexColors.OnYellow
+                ),
+                shape = RoundedCornerShape(16.dp),
+                modifier = Modifier
+                    .weight(1f)
+                    .height(50.dp)
+            ) {
+                Icon(
+                    imageVector = AppIcons.Share,
+                    contentDescription = null,
+                    tint = YandexColors.OnYellow,
+                    modifier = Modifier.size(18.dp)
+                )
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(
+                    text = "Поделиться открыткой",
+                    fontWeight = FontWeight.ExtraBold,
+                    fontSize = 15.sp,
+                    maxLines = 1
+                )
+            }
+
+            Box(
+                modifier = Modifier
+                    .size(50.dp)
+                    .clip(RoundedCornerShape(16.dp))
+                    .background(Color.White.copy(alpha = 0.12f))
+                    .border(0.8.dp, Color.White.copy(alpha = 0.18f), RoundedCornerShape(16.dp))
+                    .clickable {
+                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        onReplay()
+                    },
+                contentAlignment = Alignment.Center
+            ) {
+                Text("↻", color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+            }
         }
     }
 }
