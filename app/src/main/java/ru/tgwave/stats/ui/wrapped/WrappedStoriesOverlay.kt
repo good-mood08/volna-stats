@@ -1,7 +1,6 @@
 package ru.tgwave.stats.ui.wrapped
 
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
@@ -14,18 +13,14 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectDragGestures
-import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -63,7 +58,6 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -79,7 +73,6 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.graphicsLayer
 import kotlin.math.abs
 import kotlin.math.roundToInt
@@ -89,7 +82,6 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
@@ -124,25 +116,15 @@ fun WrappedStoriesOverlay(
     var currentSlide by remember { mutableIntStateOf(0) }
     var progress by remember { mutableFloatStateOf(0f) }
     var isPaused by remember { mutableStateOf(false) }
-    var fmYearFound by remember { mutableStateOf(false) }
-    var fmIsDragging by remember { mutableStateOf(false) }
     val effectivePaused = isPaused || externalPaused
-    val holdTimerForFm = currentSlide == 5 && (!fmYearFound || fmIsDragging)
-    val timerPaused = effectivePaused || holdTimerForFm
 
-    LaunchedEffect(currentSlide) {
-        if (currentSlide != 5) {
-            fmIsDragging = false
-        }
-    }
-
-    LaunchedEffect(currentSlide, timerPaused) {
-        if (timerPaused) return@LaunchedEffect
+    LaunchedEffect(currentSlide, effectivePaused) {
+        if (effectivePaused) return@LaunchedEffect
         val stepMs = 40L
         val step = stepMs.toFloat() / SLIDE_DURATION_MS.toFloat()
         while (progress < 1f) {
             delay(stepMs)
-            if (!timerPaused) {
+            if (!effectivePaused) {
                 progress = (progress + step).coerceAtMost(1f)
             }
         }
@@ -298,17 +280,7 @@ fun WrappedStoriesOverlay(
                                     2 -> SlideOnRepeatTrack(report)
                                     3 -> SlideTopFiveInteractive(report)
                                     4 -> SlideMusicColorDna(report)
-                                    5 -> SlideFmFrequencyEra(
-                                        report = report,
-                                        yearAlreadyFound = fmYearFound,
-                                        onYearFound = {
-                                            if (!fmYearFound) {
-                                                fmYearFound = true
-                                                progress = 0f
-                                            }
-                                        },
-                                        onDraggingChanged = { dragging -> fmIsDragging = dragging }
-                                    )
+                                    5 -> SlideFmFrequencyEra(report)
                                     6 -> SlideBiorhythmFacts(report)
                                     7 -> SlideBroadcastRecords(report)
                                     8 -> SlideFavoritePlayer(report)
@@ -322,8 +294,6 @@ fun WrappedStoriesOverlay(
                                 onReplay = {
                                     currentSlide = 0
                                     progress = 0f
-                                    fmYearFound = false
-                                    fmIsDragging = false
                                 }
                             )
                         }
@@ -333,14 +303,9 @@ fun WrappedStoriesOverlay(
 
             if (currentSlide < TOTAL_SLIDES - 1) {
                 Text(
-                    text = when {
-                        currentSlide == 5 && !fmYearFound -> "Крути ручку тюнера, чтобы найти свой год • Тап справа — дальше"
-                        currentSlide == 5 -> "Год пойман! Поищи секретную волну или тапни справа"
-                        else -> "Нажми справа — дальше • Удерживай — пауза"
-                    },
+                    text = "Нажми справа — дальше • Удерживай — пауза",
                     color = YandexColors.TextMuted,
                     fontSize = 11.sp,
-                    textAlign = TextAlign.Center,
                     modifier = Modifier.align(Alignment.CenterHorizontally)
                 )
             }
@@ -1531,92 +1496,29 @@ private fun SlideBiorhythmFacts(report: PeriodReport) {
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun SlideFmFrequencyEra(
-    report: PeriodReport,
-    yearAlreadyFound: Boolean = false,
-    onYearFound: () -> Unit = {},
-    onDraggingChanged: (Boolean) -> Unit = {}
-) {
-    val haptic = LocalHapticFeedback.current
+private fun SlideFmFrequencyEra(report: PeriodReport) {
     val avgYear = report.averageReleaseYear
-    val targetFreq = remember(avgYear) {
-        if (avgYear != null) {
-            ((88.5f + ((avgYear - 1975).coerceIn(0, 51) / 51f) * 19.0f) * 10f).roundToInt() / 10f
-        } else {
-            101.4f
-        }
+    val targetFreq = if (avgYear != null) {
+        88.5f + ((avgYear - 1975).coerceIn(0, 51) / 51f) * (107.9f - 88.5f)
+    } else {
+        101.4f
     }
-    val easterFreq = remember(targetFreq) {
-        if (abs(targetFreq - 88.8f) > 2.2f) 88.8f else 107.7f
-    }
-
-    var currentFreq by remember(targetFreq) {
-        mutableFloatStateOf(
-            if (yearAlreadyFound) targetFreq
-            else if (targetFreq > 98f) 90.2f else 105.6f
-        )
-    }
-    var yearUnlocked by remember { mutableStateOf(yearAlreadyFound) }
-    var lastDetentBucket by remember { mutableIntStateOf((currentFreq * 2.5f).roundToInt()) }
-    var wasOnEasterEgg by remember { mutableStateOf(false) }
-
-    val isOnTarget = abs(currentFreq - targetFreq) <= 0.35f
-    val isOnEasterEgg = abs(currentFreq - easterFreq) <= 0.25f
-    val signalStrength = (1f - (abs(currentFreq - targetFreq) / 6.5f)).coerceIn(0f, 1f)
-
-    val latestFreq by rememberUpdatedState(currentFreq)
-    val latestOnYearFound by rememberUpdatedState(onYearFound)
-    val latestOnDraggingChanged by rememberUpdatedState(onDraggingChanged)
-
-    fun applyFrequency(nextRaw: Float) {
-        val clamped = (((nextRaw.coerceIn(88.0f, 108.0f)) * 10f).roundToInt()) / 10f
-        currentFreq = clamped
-        val bucket = (clamped * 2.5f).roundToInt()
-        if (bucket != lastDetentBucket) {
-            lastDetentBucket = bucket
-            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-        }
-    }
-
-    fun snapFrequency() {
-        val cur = latestFreq
-        when {
-            abs(cur - targetFreq) <= 0.45f -> currentFreq = targetFreq
-            abs(cur - easterFreq) <= 0.35f -> currentFreq = easterFreq
-        }
-    }
-
-    LaunchedEffect(isOnTarget) {
-        if (isOnTarget && !yearUnlocked) {
-            yearUnlocked = true
-            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-            latestOnYearFound()
-        }
-    }
-
-    LaunchedEffect(isOnEasterEgg) {
-        if (isOnEasterEgg && !wasOnEasterEgg) {
-            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-        }
-        wasOnEasterEgg = isOnEasterEgg
-    }
-
+    val targetFrac = ((targetFreq - 88f) / 20f).coerceIn(0.03f, 0.97f)
+    var tuneStarted by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) { tuneStarted = true }
+    val needleFrac by animateFloatAsState(
+        targetValue = if (tuneStarted) targetFrac else 0.08f,
+        animationSpec = tween(durationMillis = 900, easing = FastOutSlowInEasing),
+        label = "fmNeedle"
+    )
     val dominantDecade = report.decadeStats.firstOrNull()
     val pulseTime = rememberContinuousTimeSec(active = !LocalStoryPaused.current, targetFps = 15)
-    val activeAccent = when {
-        isOnEasterEgg -> Color(0xFF00E5FF)
-        isOnTarget -> Color(0xFF2ED573)
-        else -> Color(0xFFFF8C2A)
-    }
-    val needleFrac = ((currentFreq - 88f) / 20f).coerceIn(0.02f, 0.98f)
-    val easterFrac = ((easterFreq - 88f) / 20f).coerceIn(0.02f, 0.98f)
-    val knobAngleDeg = (currentFreq - 88f) * 32f
 
     Column(
         modifier = Modifier
             .fillMaxWidth()
             .padding(vertical = 8.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
+        verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         Text(
             text = "Твоя частота FM",
@@ -1626,18 +1528,16 @@ private fun SlideFmFrequencyEra(
             letterSpacing = (-0.6).sp
         )
 
-        // Interactive Analog Illuminated FM Tuner Panel (consumes taps so tuning never skips slide)
+        // Analog Illuminated FM Tuner Panel
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(24.dp))
-                .background(Color(0xE8121117))
-                .border(1.1.dp, activeAccent.copy(alpha = 0.48f), RoundedCornerShape(24.dp))
-                .pointerInput(Unit) { detectTapGestures { /* keep user on tuner */ } }
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+                .background(Color(0xE0121116))
+                .border(1.dp, Color(0xFFFF8C2A).copy(alpha = 0.42f), RoundedCornerShape(24.dp))
+                .padding(18.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            // Top status bar: LED state + 5-bar signal strength + STEREO + subtle easter hint
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -1647,141 +1547,72 @@ private fun SlideFmFrequencyEra(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    val blink = (0.45f + 0.55f * sin(pulseTime.value * (if (isOnEasterEgg) 8.5f else 4.2f))).coerceIn(0.35f, 1f)
+                    val blink = (0.45f + 0.55f * sin(pulseTime.value * 4.2f)).coerceIn(0.35f, 1f)
                     Box(
                         modifier = Modifier
                             .size(8.dp)
                             .clip(CircleShape)
-                            .background(
-                                when {
-                                    isOnEasterEgg -> Color(0xFF00E5FF).copy(alpha = blink)
-                                    isOnTarget -> Color(0xFF2ED573)
-                                    else -> Color(0xFFFF5A36).copy(alpha = blink)
-                                }
-                            )
+                            .background(Color(0xFFFF5A36).copy(alpha = blink))
                     )
                     Text(
-                        text = when {
-                            isOnEasterEgg -> "PIRATE FM"
-                            isOnTarget -> "LOCKED"
-                            else -> "ON AIR"
-                        },
-                        color = activeAccent,
+                        text = "ON AIR",
+                        color = Color(0xFFFF8C2A),
                         fontSize = 11.sp,
                         fontWeight = FontWeight.ExtraBold,
-                        letterSpacing = 0.9.sp
+                        letterSpacing = 1.sp
                     )
-                    // 5-bar live signal strength meter
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(2.dp),
-                        verticalAlignment = Alignment.Bottom,
-                        modifier = Modifier.padding(start = 4.dp)
-                    ) {
-                        val activeBars = when {
-                            isOnEasterEgg -> 5
-                            isOnTarget -> 5
-                            else -> (signalStrength * 5f).roundToInt().coerceIn(1, 4)
-                        }
-                        for (b in 1..5) {
-                            Box(
-                                modifier = Modifier
-                                    .width(3.dp)
-                                    .height((4 + b * 2).dp)
-                                    .clip(RoundedCornerShape(1.dp))
-                                    .background(
-                                        if (b <= activeBars) activeAccent
-                                        else Color.White.copy(alpha = 0.16f)
-                                    )
-                            )
-                        }
-                    }
                 }
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = "⚡ ${"%.1f".format(easterFreq)}",
-                        color = Color(0xFF00E5FF).copy(alpha = if (isOnEasterEgg) 0.92f else 0.26f),
-                        fontSize = 9.sp,
-                        fontWeight = FontWeight.Bold,
-                        style = LocalTextStyle.current.copy(fontFeatureSettings = "tnum")
-                    )
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     Box(
                         modifier = Modifier
                             .clip(RoundedCornerShape(6.dp))
-                            .background(
-                                if (isOnTarget || isOnEasterEgg) activeAccent.copy(alpha = 0.22f)
-                                else Color.White.copy(alpha = 0.08f)
-                            )
+                            .background(YandexColors.Yellow.copy(alpha = 0.16f))
                             .padding(horizontal = 7.dp, vertical = 2.dp)
                     ) {
                         Text(
                             text = "STEREO",
-                            color = if (isOnTarget || isOnEasterEgg) activeAccent else Color.White.copy(alpha = 0.42f),
+                            color = YandexColors.Yellow,
                             fontSize = 9.sp,
                             fontWeight = FontWeight.Black,
                             letterSpacing = 0.8.sp
                         )
                     }
+                    Text(
+                        text = "88–108 MHz",
+                        color = Color.White.copy(alpha = 0.50f),
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.Bold
+                    )
                 }
             }
 
-            // Scrubbable Analog FM Scale (88–108 MHz)
+            // Custom Analog Scale & Sweeping Glowing Needle
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(82.dp)
+                    .height(84.dp)
                     .clip(RoundedCornerShape(14.dp))
                     .background(Color(0xFF0B0A0E))
-                    .border(0.8.dp, Color.White.copy(alpha = 0.10f), RoundedCornerShape(14.dp))
-                    .pointerInput(targetFreq, easterFreq) {
-                        detectHorizontalDragGestures(
-                            onDragStart = { latestOnDraggingChanged(true) },
-                            onDragEnd = {
-                                snapFrequency()
-                                latestOnDraggingChanged(false)
-                            },
-                            onDragCancel = { latestOnDraggingChanged(false) },
-                            onHorizontalDrag = { change, dragAmount ->
-                                change.consume()
-                                val usableW = (size.width - 28.dp.toPx()).coerceAtLeast(1f)
-                                val df = (dragAmount / usableW) * 20f
-                                applyFrequency(latestFreq + df)
-                            }
-                        )
-                    }
+                    .border(0.7.dp, Color.White.copy(alpha = 0.08f), RoundedCornerShape(14.dp))
             ) {
                 Canvas(modifier = Modifier.fillMaxSize().padding(horizontal = 14.dp, vertical = 10.dp)) {
                     val w = size.width
                     val h = size.height
                     val needleX = w * needleFrac
-                    val glowCol = when {
-                        isOnEasterEgg -> Color(0xFF00E5FF)
-                        isOnTarget -> Color(0xFF2ED573)
-                        else -> Color(0xFFFF8C2A)
-                    }
                     // Phosphor center glow behind needle
                     drawRect(
                         brush = Brush.radialGradient(
-                            colors = listOf(glowCol.copy(alpha = if (isOnTarget || isOnEasterEgg) 0.34f else 0.22f), Color.Transparent),
+                            colors = listOf(Color(0xFFFF8C2A).copy(alpha = 0.24f), Color.Transparent),
                             center = Offset(needleX, h * 0.5f),
                             radius = w * 0.24f
                         )
                     )
-                    // Horizontal tuning rail
+                    // Horizontal tuning rails
                     drawLine(
                         color = Color.White.copy(alpha = 0.14f),
-                        start = Offset(0f, h * 0.52f),
-                        end = Offset(w, h * 0.52f),
+                        start = Offset(0f, h * 0.55f),
+                        end = Offset(w, h * 0.55f),
                         strokeWidth = 1.dp.toPx()
-                    )
-                    // Subtle faint secret spark dot at easterFreq
-                    val ex = w * easterFrac
-                    drawCircle(
-                        color = Color(0xFF00E5FF).copy(alpha = if (isOnEasterEgg) 0.95f else 0.34f),
-                        radius = if (isOnEasterEgg) 4.dp.toPx() else 2.2.dp.toPx(),
-                        center = Offset(ex, h * 0.12f)
                     )
                     // Tick marks 88..108
                     val totalTicks = 40
@@ -1790,7 +1621,7 @@ private fun SlideFmFrequencyEra(
                         val isMajor = i % 4 == 0
                         val tickH = if (isMajor) 20.dp.toPx() else 10.dp.toPx()
                         val tickColor = if (abs(x - needleX) < w * 0.08f) {
-                            (if (isOnEasterEgg) Color(0xFF00E5FF) else YandexColors.Yellow).copy(alpha = 0.92f)
+                            YandexColors.Yellow.copy(alpha = 0.90f)
                         } else if (isMajor) {
                             Color.White.copy(alpha = 0.52f)
                         } else {
@@ -1798,32 +1629,22 @@ private fun SlideFmFrequencyEra(
                         }
                         drawLine(
                             color = tickColor,
-                            start = Offset(x, h * 0.52f - tickH * 0.5f),
-                            end = Offset(x, h * 0.52f + tickH * 0.5f),
+                            start = Offset(x, h * 0.55f - tickH * 0.5f),
+                            end = Offset(x, h * 0.55f + tickH * 0.5f),
                             strokeWidth = if (isMajor) 1.6.dp.toPx() else 1.dp.toPx(),
                             cap = StrokeCap.Round
                         )
                     }
-                    // Glowing tuning needle
-                    val needleOuter = when {
-                        isOnEasterEgg -> Color(0xFFFF2E93).copy(alpha = 0.55f)
-                        isOnTarget -> Color(0xFF2ED573).copy(alpha = 0.55f)
-                        else -> Color(0xFFFF4D2E).copy(alpha = 0.45f)
-                    }
-                    val needleCore = when {
-                        isOnEasterEgg -> Color(0xFF00E5FF)
-                        isOnTarget -> YandexColors.Yellow
-                        else -> Color(0xFFFFCC00)
-                    }
+                    // Glowing orange-red tuning needle
                     drawLine(
-                        color = needleOuter,
+                        color = Color(0xFFFF4D2E).copy(alpha = 0.45f),
                         start = Offset(needleX, 0f),
                         end = Offset(needleX, h),
                         strokeWidth = 6.dp.toPx(),
                         cap = StrokeCap.Round
                     )
                     drawLine(
-                        color = needleCore,
+                        color = Color(0xFFFFCC00),
                         start = Offset(needleX, 0f),
                         end = Offset(needleX, h),
                         strokeWidth = 2.dp.toPx(),
@@ -1849,274 +1670,67 @@ private fun SlideFmFrequencyEra(
                 }
             }
 
-            // Frequency & Year Readout Row
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
+                verticalAlignment = Alignment.Bottom
             ) {
                 Text(
-                    text = "%.1f FM".format(currentFreq),
-                    color = if (isOnEasterEgg) Color(0xFF00E5FF) else YandexColors.Yellow,
-                    fontSize = 36.sp,
+                    text = "%.1f FM".format(targetFreq),
+                    color = YandexColors.Yellow,
+                    fontSize = 42.sp,
                     fontWeight = FontWeight.Black,
-                    letterSpacing = (-1.1).sp,
+                    letterSpacing = (-1.2).sp,
                     style = LocalTextStyle.current.copy(fontFeatureSettings = "tnum")
                 )
-                when {
-                    isOnEasterEgg -> {
-                        Box(
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(50))
-                                .background(Color(0xFF00E5FF).copy(alpha = 0.18f))
-                                .border(0.8.dp, Color(0xFF00E5FF).copy(alpha = 0.65f), RoundedCornerShape(50))
-                                .padding(horizontal = 12.dp, vertical = 5.dp)
-                        ) {
-                            Text(
-                                text = "PIRATE 🏴‍☠️",
-                                color = Color(0xFF00E5FF),
-                                fontSize = 13.sp,
-                                fontWeight = FontWeight.ExtraBold
-                            )
-                        }
-                    }
-                    yearUnlocked && isOnTarget -> {
-                        Text(
-                            text = "${avgYear ?: "Твоя"} г.",
-                            color = Color.White,
-                            fontSize = 22.sp,
-                            fontWeight = FontWeight.Black,
-                            style = LocalTextStyle.current.copy(fontFeatureSettings = "tnum")
-                        )
-                    }
-                    else -> {
-                        Column(horizontalAlignment = Alignment.End) {
-                            Text(
-                                text = "???? г.",
-                                color = Color.White.copy(alpha = 0.56f),
-                                fontSize = 18.sp,
-                                fontWeight = FontWeight.ExtraBold,
-                                style = LocalTextStyle.current.copy(fontFeatureSettings = "tnum")
-                            )
-                            Text(
-                                text = when {
-                                    signalStrength > 0.78f -> "рядом!"
-                                    currentFreq < targetFreq -> "выше ▶"
-                                    else -> "◀ ниже"
-                                },
-                                color = if (signalStrength > 0.78f) YandexColors.Yellow else Color.White.copy(alpha = 0.45f),
-                                fontSize = 11.sp,
-                                fontWeight = FontWeight.Bold
-                            )
-                        }
-                    }
+                if (avgYear != null) {
+                    Text(
+                        text = "$avgYear г.",
+                        color = Color.White.copy(alpha = 0.85f),
+                        fontSize = 20.sp,
+                        fontWeight = FontWeight.ExtraBold
+                    )
                 }
             }
+        }
 
-            // Tactile Analog Rotary Knob flanked by − / + fine-tune buttons
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceEvenly,
-                verticalAlignment = Alignment.CenterVertically
+        if (dominantDecade != null) {
+            Box(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(50))
+                    .background(YandexColors.YellowSoft)
+                    .border(0.8.dp, YandexColors.Yellow.copy(alpha = 0.45f), RoundedCornerShape(50))
+                    .padding(horizontal = 14.dp, vertical = 7.dp)
             ) {
-                Box(
-                    modifier = Modifier
-                        .size(44.dp)
-                        .clip(CircleShape)
-                        .background(Color.White.copy(alpha = 0.08f))
-                        .border(0.8.dp, Color.White.copy(alpha = 0.14f), CircleShape)
-                        .clickable {
-                            applyFrequency(latestFreq - 0.2f)
-                            snapFrequency()
-                        },
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text("−", color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold)
-                }
-
-                Box(
-                    modifier = Modifier
-                        .size(96.dp)
-                        .pointerInput(targetFreq, easterFreq) {
-                            val center = Offset(size.width / 2f, size.height / 2f)
-                            detectDragGestures(
-                                onDragStart = { latestOnDraggingChanged(true) },
-                                onDragEnd = {
-                                    snapFrequency()
-                                    latestOnDraggingChanged(false)
-                                },
-                                onDragCancel = { latestOnDraggingChanged(false) },
-                                onDrag = { change, dragAmount ->
-                                    change.consume()
-                                    val rx = change.position.x - center.x
-                                    val ry = change.position.y - center.y
-                                    val r2 = rx * rx + ry * ry
-                                    val deltaFreq = if (r2 > 180f) {
-                                        val dRad = (rx * dragAmount.y - ry * dragAmount.x) / r2
-                                        (dRad * 1.9f)
-                                    } else {
-                                        dragAmount.x * 0.045f
-                                    }
-                                    applyFrequency(latestFreq + deltaFreq)
-                                }
-                            )
-                        },
-                    contentAlignment = Alignment.Center
-                ) {
-                    Canvas(modifier = Modifier.fillMaxSize()) {
-                        val c = Offset(size.width / 2f, size.height / 2f)
-                        val outerR = size.minDimension / 2f
-                        // Outer recessed glow ring
-                        drawCircle(
-                            color = activeAccent.copy(alpha = if (isOnTarget || isOnEasterEgg) 0.48f else 0.22f),
-                            radius = outerR - 1.dp.toPx(),
-                            center = c,
-                            style = Stroke(width = 2.dp.toPx())
-                        )
-                        // Machined aluminum rotary body
-                        rotate(degrees = knobAngleDeg, pivot = c) {
-                            drawCircle(
-                                brush = Brush.radialGradient(
-                                    colors = listOf(Color(0xFF393C49), Color(0xFF1E2028), Color(0xFF101117)),
-                                    center = Offset(c.x - outerR * 0.22f, c.y - outerR * 0.22f),
-                                    radius = outerR * 1.15f
-                                ),
-                                radius = outerR - 5.dp.toPx(),
-                                center = c
-                            )
-                            // 36 knurled rim ridges
-                            val ridgeOuter = outerR - 5.dp.toPx()
-                            val ridgeInner = outerR - 9.dp.toPx()
-                            for (i in 0 until 36) {
-                                val a = (i * 10f) * (PI / 180.0)
-                                val dx = cos(a).toFloat()
-                                val dy = sin(a).toFloat()
-                                drawLine(
-                                    color = if (i % 3 == 0) Color.White.copy(alpha = 0.22f) else Color.Black.copy(alpha = 0.45f),
-                                    start = Offset(c.x + dx * ridgeInner, c.y + dy * ridgeInner),
-                                    end = Offset(c.x + dx * ridgeOuter, c.y + dy * ridgeOuter),
-                                    strokeWidth = 1.2.dp.toPx()
-                                )
-                            }
-                            // Rotating glow position dot
-                            drawCircle(
-                                color = activeAccent,
-                                radius = 4.2.dp.toPx(),
-                                center = Offset(c.x, c.y - outerR * 0.58f)
-                            )
-                            drawCircle(
-                                color = Color.White,
-                                radius = 1.8.dp.toPx(),
-                                center = Offset(c.x, c.y - outerR * 0.58f)
-                            )
-                        }
-                        // Inner brushed cap ring
-                        drawCircle(
-                            color = activeAccent.copy(alpha = 0.26f),
-                            radius = outerR * 0.36f,
-                            center = c,
-                            style = Stroke(width = 1.dp.toPx())
-                        )
-                    }
-                }
-
-                Box(
-                    modifier = Modifier
-                        .size(44.dp)
-                        .clip(CircleShape)
-                        .background(Color.White.copy(alpha = 0.08f))
-                        .border(0.8.dp, Color.White.copy(alpha = 0.14f), CircleShape)
-                        .clickable {
-                            applyFrequency(latestFreq + 0.2f)
-                            snapFrequency()
-                        },
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text("+", color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold)
-                }
+                Text(
+                    text = "Эпоха-пик: ${dominantDecade.label} · ${dominantDecade.sharePercent}%",
+                    color = YandexColors.Yellow,
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.Bold
+                )
             }
         }
-
-        // Dynamic Reveal Area below Tuner
-        AnimatedVisibility(
-            visible = isOnEasterEgg || yearUnlocked,
-            enter = expandVertically() + fadeIn(),
-            exit = shrinkVertically() + fadeOut()
-        ) {
-            if (isOnEasterEgg) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(20.dp))
-                        .background(
-                            Brush.linearGradient(
-                                listOf(Color(0xE80A2330), Color(0xE81C1132))
-                            )
-                        )
-                        .border(1.dp, Color(0xFF00E5FF).copy(alpha = 0.65f), RoundedCornerShape(20.dp))
-                        .padding(14.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
+        if (report.oldestTrackLabel != null || report.newestTrackLabel != null) {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                report.oldestTrackLabel?.let { oldLbl ->
                     Text(
-                        text = "СЕКРЕТНАЯ ЧАСТОТА • %.1f FM".format(easterFreq),
-                        color = Color(0xFF00E5FF),
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Black,
-                        letterSpacing = 0.8.sp
-                    )
-                    Text(
-                        text = "Ночной пиратский эфир «Волны» — ты нашёл пасхалку! За этот период твоя музыка звучала ${report.totalMinutes} мин. Передаём привет в эфир 📻",
-                        color = Color.White.copy(alpha = 0.90f),
+                        text = "Самый ранний: $oldLbl",
+                        color = Color.White.copy(alpha = 0.72f),
                         fontSize = 13.sp,
-                        lineHeight = 18.sp
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
-            } else {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    if (dominantDecade != null) {
-                        Box(
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(50))
-                                .background(YandexColors.YellowSoft)
-                                .border(0.8.dp, YandexColors.Yellow.copy(alpha = 0.45f), RoundedCornerShape(50))
-                                .padding(horizontal = 14.dp, vertical = 7.dp)
-                        ) {
-                            Text(
-                                text = "Эпоха-пик: ${dominantDecade.label} · ${dominantDecade.sharePercent}%",
-                                color = YandexColors.Yellow,
-                                fontSize = 13.sp,
-                                fontWeight = FontWeight.Bold
-                            )
-                        }
-                    }
-                    report.oldestTrackLabel?.let { oldLbl ->
-                        Text(
-                            text = "Самый ранний: $oldLbl",
-                            color = Color.White.copy(alpha = 0.72f),
-                            fontSize = 13.sp,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
-                    report.newestTrackLabel?.let { newLbl ->
-                        Text(
-                            text = "Самый свежий: $newLbl",
-                            color = Color.White.copy(alpha = 0.72f),
-                            fontSize = 13.sp,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
+                report.newestTrackLabel?.let { newLbl ->
+                    Text(
+                        text = "Самый свежий: $newLbl",
+                        color = Color.White.copy(alpha = 0.72f),
+                        fontSize = 13.sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
                 }
             }
-        }
-        if (!isOnEasterEgg && !yearUnlocked) {
-            Text(
-                text = "Поймай чистый стерео-сигнал, чтобы открыть год твоей музыки",
-                color = Color.White.copy(alpha = 0.62f),
-                fontSize = 13.sp,
-                lineHeight = 18.sp
-            )
         }
     }
 }
@@ -2149,63 +1763,24 @@ private fun SlideBroadcastRecords(report: PeriodReport) {
                 .padding(18.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            // Twin analog VU needle arcs (one shared Canvas + clock)
-            Canvas(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(68.dp)
+            // Detailed Illuminated Twin Analog VU Meters (shared 24 FPS clock)
+            val t = vuTime.value
+            val leftSwing = (0.58f + 0.24f * sin(t * 2.1f) + 0.10f * cos(t * 5.3f)).coerceIn(0.10f, 0.96f)
+            val rightSwing = (0.54f + 0.26f * sin(t * 1.9f + 0.9f) + 0.10f * sin(t * 4.7f)).coerceIn(0.10f, 0.96f)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                val t = vuTime.value
-                val gap = 16.dp.toPx()
-                val meterW = (size.width - gap) / 2f
-                val meterH = size.height
-                listOf("L" to 0f, "R" to meterW + gap).forEachIndexed { idx, (_, startX) ->
-                    drawRoundRect(
-                        color = Color(0xFF0A090D),
-                        topLeft = Offset(startX, 0f),
-                        size = Size(meterW, meterH),
-                        cornerRadius = CornerRadius(12.dp.toPx(), 12.dp.toPx())
-                    )
-                    val cx = startX + meterW / 2f
-                    val cy = meterH * 0.90f
-                    val r = minOf(meterW * 0.39f, meterH * 0.72f)
-                    // Normal scale arc
-                    drawArc(
-                        color = Color.White.copy(alpha = 0.35f),
-                        startAngle = 205f,
-                        sweepAngle = 95f,
-                        useCenter = false,
-                        topLeft = Offset(cx - r, cy - r),
-                        size = Size(r * 2f, r * 2f),
-                        style = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round)
-                    )
-                    // Red peak arc
-                    drawArc(
-                        color = Color(0xFFFF453A).copy(alpha = 0.85f),
-                        startAngle = 300f,
-                        sweepAngle = 35f,
-                        useCenter = false,
-                        topLeft = Offset(cx - r, cy - r),
-                        size = Size(r * 2f, r * 2f),
-                        style = Stroke(width = 2.5.dp.toPx(), cap = StrokeCap.Round)
-                    )
-                    // Gently oscillating VU needle
-                    val swing = if (idx == 0) {
-                        0.58f + 0.24f * sin(t * 2.1f) + 0.08f * cos(t * 5.3f)
-                    } else {
-                        0.54f + 0.26f * sin(t * 1.9f + 0.9f) + 0.08f * sin(t * 4.7f)
-                    }
-                    val angleDeg = 205f + swing.coerceIn(0.12f, 0.95f) * 130f
-                    val rad = Math.toRadians(angleDeg.toDouble())
-                    drawLine(
-                        color = YandexColors.Yellow,
-                        start = Offset(cx, cy),
-                        end = Offset(cx + (r * 0.92f) * cos(rad).toFloat(), cy + (r * 0.92f) * sin(rad).toFloat()),
-                        strokeWidth = 2.dp.toPx(),
-                        cap = StrokeCap.Round
-                    )
-                    drawCircle(color = Color.White.copy(alpha = 0.8f), radius = 3.dp.toPx(), center = Offset(cx, cy))
-                }
+                DetailedAnalogVuMeter(
+                    channel = "L",
+                    swing = leftSwing,
+                    modifier = Modifier.weight(1f)
+                )
+                DetailedAnalogVuMeter(
+                    channel = "R",
+                    swing = rightSwing,
+                    modifier = Modifier.weight(1f)
+                )
             }
 
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -2222,6 +1797,299 @@ private fun SlideBroadcastRecords(report: PeriodReport) {
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun DetailedAnalogVuMeter(
+    channel: String,
+    swing: Float,
+    modifier: Modifier = Modifier
+) {
+    val isPeak = swing > 0.76f
+    Box(
+        modifier = modifier
+            .height(112.dp)
+            .clip(RoundedCornerShape(14.dp))
+            .background(Color(0xFF0C0A09))
+            .border(1.1.dp, Color(0xFF3E3832), RoundedCornerShape(14.dp))
+    ) {
+        Canvas(modifier = Modifier.fillMaxSize()) {
+            val w = size.width
+            val h = size.height
+            val cx = w * 0.5f
+            val cy = h * 0.98f
+            val r = minOf(w * 0.43f, h * 0.78f)
+
+            // Warm vintage amber backlit dial face (brightens gently with swing)
+            val glowAlpha = 0.78f + swing * 0.22f
+            drawRect(
+                brush = Brush.radialGradient(
+                    colors = listOf(
+                        Color(0xFF473117).copy(alpha = glowAlpha),
+                        Color(0xFF24190E),
+                        Color(0xFF0F0C0A)
+                    ),
+                    center = Offset(cx, h * 0.46f),
+                    radius = w * 0.68f
+                )
+            )
+
+            // Subtle inner bevel frame
+            drawRoundRect(
+                color = Color.White.copy(alpha = 0.08f),
+                topLeft = Offset(3.dp.toPx(), 3.dp.toPx()),
+                size = Size(w - 6.dp.toPx(), h - 6.dp.toPx()),
+                cornerRadius = CornerRadius(11.dp.toPx(), 11.dp.toPx()),
+                style = Stroke(width = 0.7.dp.toPx())
+            )
+
+            val arcTopLeft = Offset(cx - r, cy - r)
+            val arcSize = Size(r * 2f, r * 2f)
+
+            // Inner subtle guide arc
+            val innerArcR = r * 0.80f
+            drawArc(
+                color = Color(0xFFF6E7CC).copy(alpha = 0.14f),
+                startAngle = 205f,
+                sweepAngle = 130f,
+                useCenter = false,
+                topLeft = Offset(cx - innerArcR, cy - innerArcR),
+                size = Size(innerArcR * 2f, innerArcR * 2f),
+                style = Stroke(width = 0.9.dp.toPx(), cap = StrokeCap.Round)
+            )
+
+            // Fine outer normal scale arc (205°..300°)
+            drawArc(
+                color = Color(0xFFF7E9CE).copy(alpha = 0.72f),
+                startAngle = 205f,
+                sweepAngle = 95f,
+                useCenter = false,
+                topLeft = arcTopLeft,
+                size = arcSize,
+                style = Stroke(width = 1.4.dp.toPx(), cap = StrokeCap.Round)
+            )
+
+            // Bold red overload / peak-zone band (300°..335°)
+            val redBandR = r * 0.97f
+            drawArc(
+                color = Color(0xFFFF453A).copy(alpha = 0.92f),
+                startAngle = 300f,
+                sweepAngle = 35f,
+                useCenter = false,
+                topLeft = Offset(cx - redBandR, cy - redBandR),
+                size = Size(redBandR * 2f, redBandR * 2f),
+                style = Stroke(width = 4.dp.toPx(), cap = StrokeCap.Butt)
+            )
+
+            // 17 calibrated precision radial tick marks
+            val tickCount = 16
+            for (i in 0..tickCount) {
+                val deg = 205f + (130f * i / tickCount.toFloat())
+                val rad = deg * (PI / 180.0)
+                val isMajor = i % 4 == 0
+                val isRed = deg >= 300f
+                val outerT = r * 0.99f
+                val innerT = if (isMajor) r * 0.81f else r * 0.89f
+                val col = if (isRed) {
+                    Color(0xFFFF453A).copy(alpha = if (isMajor) 0.98f else 0.76f)
+                } else {
+                    Color(0xFFF9EDD5).copy(alpha = if (isMajor) 0.88f else 0.44f)
+                }
+                drawLine(
+                    color = col,
+                    start = Offset(cx + cos(rad).toFloat() * innerT, cy + sin(rad).toFloat() * innerT),
+                    end = Offset(cx + cos(rad).toFloat() * outerT, cy + sin(rad).toFloat() * outerT),
+                    strokeWidth = if (isMajor) 1.6.dp.toPx() else 0.9.dp.toPx(),
+                    cap = StrokeCap.Round
+                )
+            }
+
+            // Needle geometry (tapered filled Path + drop shadow)
+            val angleDeg = 205f + swing * 130f
+            val rad = angleDeg * (PI / 180.0)
+            val dirX = cos(rad).toFloat()
+            val dirY = sin(rad).toFloat()
+            val perpX = -dirY
+            val perpY = dirX
+
+            val tipLen = r * 0.94f
+            val baseHalfW = 1.4.dp.toPx()
+            val tipHalfW = 0.4.dp.toPx()
+
+            // Drop shadow under needle for real physical depth
+            val shDx = 2.dp.toPx()
+            val shDy = 3.dp.toPx()
+            val shadowPath = Path().apply {
+                moveTo(cx + shDx - perpX * baseHalfW, cy + shDy - perpY * baseHalfW)
+                lineTo(cx + shDx + dirX * tipLen - perpX * tipHalfW, cy + shDy + dirY * tipLen - perpY * tipHalfW)
+                lineTo(cx + shDx + dirX * tipLen + perpX * tipHalfW, cy + shDy + dirY * tipLen + perpY * tipHalfW)
+                lineTo(cx + shDx + perpX * baseHalfW, cy + shDy + perpY * baseHalfW)
+                close()
+            }
+            drawPath(shadowPath, color = Color.Black.copy(alpha = 0.48f))
+
+            // Main tapered needle (warmer/hotter tint in peak zone)
+            val needleColor = when {
+                swing > 0.80f -> Color(0xFFFF6B57)
+                swing > 0.68f -> Color(0xFFFFD54F)
+                else -> Color(0xFFFDF3DA)
+            }
+            val needlePath = Path().apply {
+                moveTo(cx - perpX * baseHalfW, cy - perpY * baseHalfW)
+                lineTo(cx + dirX * tipLen - perpX * tipHalfW, cy + dirY * tipLen - perpY * tipHalfW)
+                lineTo(cx + dirX * tipLen + perpX * tipHalfW, cy + dirY * tipLen + perpY * tipHalfW)
+                lineTo(cx + perpX * baseHalfW, cy + perpY * baseHalfW)
+                close()
+            }
+            drawPath(needlePath, color = needleColor)
+            drawCircle(
+                color = needleColor.copy(alpha = if (isPeak) 0.55f else 0.25f),
+                radius = 2.4.dp.toPx(),
+                center = Offset(cx + dirX * tipLen, cy + dirY * tipLen)
+            )
+
+            // Semicircular machined dark-steel + brushed-brass pivot dome
+            val capR = 14.dp.toPx()
+            drawCircle(
+                brush = Brush.radialGradient(
+                    colors = listOf(Color(0xFF424552), Color(0xFF1D1E24), Color(0xFF0A0A0D)),
+                    center = Offset(cx - 2.dp.toPx(), cy - 5.dp.toPx()),
+                    radius = capR * 1.15f
+                ),
+                radius = capR,
+                center = Offset(cx, cy + 2.dp.toPx())
+            )
+            drawCircle(
+                color = Color(0xFFD2A45E).copy(alpha = 0.55f),
+                radius = capR,
+                center = Offset(cx, cy + 2.dp.toPx()),
+                style = Stroke(width = 0.9.dp.toPx())
+            )
+            drawCircle(
+                color = Color(0xFFD2A45E).copy(alpha = 0.85f),
+                radius = 3.2.dp.toPx(),
+                center = Offset(cx, cy - 1.dp.toPx())
+            )
+
+            // Curved instrument glass sheen + top inner recess shadow
+            drawRect(
+                brush = Brush.verticalGradient(
+                    colors = listOf(Color.Black.copy(alpha = 0.42f), Color.Transparent),
+                    startY = 0f,
+                    endY = h * 0.24f
+                )
+            )
+            val glassPath = Path().apply {
+                moveTo(w * 0.06f, 0f)
+                lineTo(w * 0.30f, 0f)
+                lineTo(w * 0.14f, h)
+                lineTo(0f, h)
+                close()
+            }
+            drawPath(glassPath, color = Color.White.copy(alpha = 0.06f))
+        }
+
+        // Top row overlay: Channel badge (L/R) + Live Red PEAK LED
+        Row(
+            modifier = Modifier
+                .align(Alignment.TopCenter)
+                .fillMaxWidth()
+                .padding(horizontal = 9.dp, vertical = 7.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Box(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(4.dp))
+                    .background(Color.White.copy(alpha = 0.10f))
+                    .padding(horizontal = 5.dp, vertical = 1.dp)
+            ) {
+                Text(
+                    text = channel,
+                    color = Color(0xFFF6E7CC),
+                    fontSize = 9.sp,
+                    fontWeight = FontWeight.Black
+                )
+            }
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(3.dp)
+            ) {
+                Text(
+                    text = "PEAK",
+                    color = if (isPeak) Color(0xFFFF6B5E) else Color.White.copy(alpha = 0.28f),
+                    fontSize = 7.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    letterSpacing = 0.5.sp
+                )
+                Box(
+                    modifier = Modifier
+                        .size(7.dp)
+                        .clip(CircleShape)
+                        .background(
+                            if (isPeak) Color(0xFFFF3B30)
+                            else Color(0xFF421A18)
+                        )
+                        .border(
+                            width = 0.6.dp,
+                            color = if (isPeak) Color(0xFFFF9B94) else Color.White.copy(alpha = 0.15f),
+                            shape = CircleShape
+                        )
+                )
+            }
+        }
+
+        // Scale dB micro-labels overlay across upper arc
+        Row(
+            modifier = Modifier
+                .align(Alignment.Center)
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp)
+                .padding(top = 6.dp),
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Text(
+                text = "-20",
+                color = Color(0xFFF6E7CC).copy(alpha = 0.58f),
+                fontSize = 8.sp,
+                fontWeight = FontWeight.Bold,
+                style = LocalTextStyle.current.copy(fontFeatureSettings = "tnum")
+            )
+            Text(
+                text = "-7",
+                color = Color(0xFFF6E7CC).copy(alpha = 0.58f),
+                fontSize = 8.sp,
+                fontWeight = FontWeight.Bold,
+                style = LocalTextStyle.current.copy(fontFeatureSettings = "tnum")
+            )
+            Text(
+                text = "0",
+                color = Color(0xFFFF6B5E).copy(alpha = 0.85f),
+                fontSize = 8.sp,
+                fontWeight = FontWeight.Black,
+                style = LocalTextStyle.current.copy(fontFeatureSettings = "tnum")
+            )
+            Text(
+                text = "+3",
+                color = Color(0xFFFF453A).copy(alpha = 0.90f),
+                fontSize = 8.sp,
+                fontWeight = FontWeight.Black,
+                style = LocalTextStyle.current.copy(fontFeatureSettings = "tnum")
+            )
+        }
+
+        // Vintage "VU" stamp centered above pivot dome
+        Text(
+            text = "VU",
+            color = Color(0xFFF6E7CC).copy(alpha = 0.34f),
+            fontSize = 11.sp,
+            fontWeight = FontWeight.Black,
+            letterSpacing = 2.sp,
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .padding(bottom = 20.dp)
+        )
     }
 }
 
