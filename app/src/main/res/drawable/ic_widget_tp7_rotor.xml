@@ -1,0 +1,89 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="54dp"
+    android:height="54dp"
+    android:viewportWidth="54"
+    android:viewportHeight="54">
+    <group
+        android:name="rotor"
+        android:pivotX="27"
+        android:pivotY="27">
+        <!-- 36 smooth turned-metal conical sheen sectors matching SweepGradient -->
+        <path android:fillColor="#DFE1E7" android:pathData="M27,27 L54.00,27.00 A27,27 0 0,1 53.54,31.97 Z" />
+        <path android:fillColor="#D2D5DC" android:pathData="M27,27 L53.59,31.69 A27,27 0 0,1 52.27,36.50 Z" />
+        <path android:fillColor="#C6C9D1" android:pathData="M27,27 L52.37,36.23 A27,27 0 0,1 50.24,40.74 Z" />
+        <path android:fillColor="#B9BDC6" android:pathData="M27,27 L50.38,40.50 A27,27 0 0,1 47.50,44.57 Z" />
+        <path android:fillColor="#ADB1BB" android:pathData="M27,27 L47.68,44.36 A27,27 0 0,1 44.14,47.86 Z" />
+        <path android:fillColor="#A0A5B0" android:pathData="M27,27 L44.36,47.68 A27,27 0 0,1 40.25,50.52 Z" />
+        <path android:fillColor="#A7ABB5" android:pathData="M27,27 L40.50,50.38 A27,27 0 0,1 35.97,52.47 Z" />
+        <path android:fillColor="#B4B8C1" android:pathData="M27,27 L36.23,52.37 A27,27 0 0,1 31.41,53.64 Z" />
+        <path android:fillColor="#C1C4CC" android:pathData="M27,27 L31.69,53.59 A27,27 0 0,1 26.72,54.00 Z" />
+        <path android:fillColor="#CED1D7" android:pathData="M27,27 L27.00,54.00 A27,27 0 0,1 22.03,53.54 Z" />
+        <path android:fillColor="#DBDDE2" android:pathData="M27,27 L22.31,53.59 A27,27 0 0,1 17.50,52.27 Z" />
+        <path android:fillColor="#E8EAEE" android:pathData="M27,27 L17.77,52.37 A27,27 0 0,1 13.26,50.24 Z" />
+        <path android:fillColor="#EDEEF2" android:pathData="M27,27 L13.50,50.38 A27,27 0 0,1 9.43,47.50 Z" />
+        <path android:fillColor="#DBDCE1" android:pathData="M27,27 L9.64,47.68 A27,27 0 0,1 6.14,44.14 Z" />
+        <path android:fillColor="#C8CBD0" android:pathData="M27,27 L6.32,44.36 A27,27 0 0,1 3.48,40.25 Z" />
+        <path android:fillColor="#B6B9C0" android:pathData="M27,27 L3.62,40.50 A27,27 0 0,1 1.53,35.97 Z" />
+        <path android:fillColor="#A3A7AF" android:pathData="M27,27 L1.63,36.23 A27,27 0 0,1 0.36,31.41 Z" />
+        <path android:fillColor="#91959E" android:pathData="M27,27 L0.41,31.69 A27,27 0 0,1 0.00,26.72 Z" />
+        <path android:fillColor="#7E838E" android:pathData="M27,27 L0.00,27.00 A27,27 0 0,1 0.46,22.03 Z" />
+        <path android:fillColor="#888D97" android:pathData="M27,27 L0.41,22.31 A27,27 0 0,1 1.73,17.50 Z" />
+        <path android:fillColor="#9A9EA8" android:pathData="M27,27 L1.63,17.77 A27,27 0 0,1 3.76,13.26 Z" />
+        <path android:fillColor="#ACB0B8" android:pathData="M27,27 L3.62,13.50 A27,27 0 0,1 6.50,9.43 Z" />
+        <path android:fillColor="#BEC1C9" android:pathData="M27,27 L6.32,9.64 A27,27 0 0,1 9.86,6.14 Z" />
+        <path android:fillColor="#D0D3DA" android:pathData="M27,27 L9.64,6.32 A27,27 0 0,1 13.75,3.48 Z" />
+        <path android:fillColor="#E2E4EA" android:pathData="M27,27 L13.50,3.62 A27,27 0 0,1 18.03,1.53 Z" />
+        <path android:fillColor="#D4D7DE" android:pathData="M27,27 L17.77,1.63 A27,27 0 0,1 22.59,0.36 Z" />
+        <path android:fillColor="#C7CAD2" android:pathData="M27,27 L22.31,0.41 A27,27 0 0,1 27.28,0.00 Z" />
+        <path android:fillColor="#BABDC6" android:pathData="M27,27 L27.00,0.00 A27,27 0 0,1 31.97,0.46 Z" />
+        <path android:fillColor="#ACB0BB" android:pathData="M27,27 L31.69,0.41 A27,27 0 0,1 36.50,1.73 Z" />
+        <path android:fillColor="#9FA4AF" android:pathData="M27,27 L36.23,1.63 A27,27 0 0,1 40.74,3.76 Z" />
+        <path android:fillColor="#999DA9" android:pathData="M27,27 L40.50,3.62 A27,27 0 0,1 44.57,6.50 Z" />
+        <path android:fillColor="#A6ABB5" android:pathData="M27,27 L44.36,6.32 A27,27 0 0,1 47.86,9.86 Z" />
+        <path android:fillColor="#B4B8C1" android:pathData="M27,27 L47.68,9.64 A27,27 0 0,1 50.52,13.75 Z" />
+        <path android:fillColor="#C2C6CE" android:pathData="M27,27 L50.38,13.50 A27,27 0 0,1 52.47,18.03 Z" />
+        <path android:fillColor="#D0D3DA" android:pathData="M27,27 L52.37,17.77 A27,27 0 0,1 53.64,22.59 Z" />
+        <path android:fillColor="#DEE0E6" android:pathData="M27,27 L53.59,22.31 A27,27 0 0,1 54.00,27.28 Z" />
+        <!-- Outer specular bevel ring (no dark outer border) -->
+        <path
+            android:strokeColor="#7AFFFFFF"
+            android:strokeWidth="1.0"
+            android:pathData="M27,0.5 A26.5,26.5 0 1,0 27,53.5 A26.5,26.5 0 1,0 27,0.5 Z" />
+        <!-- Inner concentric machined groove -->
+        <path
+            android:strokeColor="#26000000"
+            android:strokeWidth="0.8"
+            android:pathData="M27,5.13 A21.87,21.87 0 1,0 27,48.87 A21.87,21.87 0 1,0 27,5.13 Z" />
+        <!-- Concave tactile finger dimple at (27, 12.42) r=5.535 -->
+        <path android:pathData="M27,6.885 A5.535,5.535 0 1,0 27,17.955 A5.535,5.535 0 1,0 27,6.885 Z">
+            <aapt:attr name="android:fillColor">
+                <gradient
+                    android:type="radial"
+                    android:centerX="28.33"
+                    android:centerY="14.41"
+                    android:gradientRadius="6.92">
+                    <item android:offset="0.0" android:color="#F7F8FA" />
+                    <item android:offset="0.52" android:color="#9095A0" />
+                    <item android:offset="1.0" android:color="#4A4E57" />
+                </gradient>
+            </aapt:attr>
+        </path>
+        <path
+            android:strokeColor="#52000000"
+            android:strokeWidth="0.6"
+            android:pathData="M27,6.885 A5.535,5.535 0 1,0 27,17.955 A5.535,5.535 0 1,0 27,6.885 Z" />
+        <!-- Dark center cap + white rim + terracotta pointer dot -->
+        <path
+            android:fillColor="#1B1D22"
+            android:pathData="M27,19.98 A7.02,7.02 0 1,0 27,34.02 A7.02,7.02 0 1,0 27,19.98 Z" />
+        <path
+            android:strokeColor="#61FFFFFF"
+            android:strokeWidth="0.8"
+            android:pathData="M27,19.98 A7.02,7.02 0 1,0 27,34.02 A7.02,7.02 0 1,0 27,19.98 Z" />
+        <path
+            android:fillColor="#D84F26"
+            android:pathData="M27,21.88 A1.26,1.26 0 1,0 27,24.40 A1.26,1.26 0 1,0 27,21.88 Z" />
+    </group>
+</vector>

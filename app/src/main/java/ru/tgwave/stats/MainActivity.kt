@@ -1,9 +1,13 @@
 package ru.tgwave.stats
 
+import android.appwidget.AppWidgetManager
+import android.content.ComponentName
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
 import android.provider.Settings
+import android.widget.Toast
+import androidx.lifecycle.lifecycleScope
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.BackHandler
@@ -79,16 +83,21 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextLinkStyles
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withLink
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import ru.tgwave.stats.data.AppUpdateState
+import ru.tgwave.stats.data.StatsRepository
 import ru.tgwave.stats.domain.ListeningEvent
 import ru.tgwave.stats.service.OemBackgroundHelper
 import ru.tgwave.stats.share.LyricQuoteExporter
@@ -108,6 +117,7 @@ import ru.tgwave.stats.ui.components.FullscreenArtworkRequest
 import ru.tgwave.stats.ui.components.KaraokeLyricsOverlay
 import ru.tgwave.stats.ui.components.RecognitionAssistantOverlay
 import ru.tgwave.stats.ui.components.RecognitionTarget
+import ru.tgwave.stats.ui.components.WidgetManualSheet
 import ru.tgwave.stats.ui.components.LocalArtworkViewer
 import ru.tgwave.stats.ui.components.YandexBottomBar
 import ru.tgwave.stats.ui.components.YandexMiniPlayerBar
@@ -122,6 +132,11 @@ import ru.tgwave.stats.ui.screens.WaveHomeScreen
 import ru.tgwave.stats.ui.theme.TGWaveTheme
 import ru.tgwave.stats.ui.theme.YandexColors
 import ru.tgwave.stats.ui.wrapped.WrappedStoriesOverlay
+import ru.tgwave.stats.widget.VolnaDeckWidgetProvider
+import ru.tgwave.stats.widget.VolnaMiniWidgetProvider
+import ru.tgwave.stats.widget.VolnaPortalWallpaperService
+import ru.tgwave.stats.widget.VolnaWidgetUpdater
+import ru.tgwave.stats.widget.WidgetPrefs
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -147,6 +162,86 @@ class MainActivity : ComponentActivity() {
         super.onNewIntent(intent)
         setIntent(intent)
         handleShareIntent(intent)
+        handleWidgetIntent(intent)
+    }
+
+    private fun handleWidgetIntent(intent: Intent?) {
+        val action = intent?.getStringExtra(VolnaWidgetUpdater.EXTRA_WIDGET_ACTION) ?: return
+        intent.removeExtra(VolnaWidgetUpdater.EXTRA_WIDGET_ACTION)
+        val artist = intent.getStringExtra(VolnaWidgetUpdater.EXTRA_TRACK_ARTIST).orEmpty()
+        val title = intent.getStringExtra(VolnaWidgetUpdater.EXTRA_TRACK_TITLE).orEmpty()
+        val coverUrl = intent.getStringExtra(VolnaWidgetUpdater.EXTRA_TRACK_COVER)?.takeIf { it.isNotBlank() }
+        val durationMs = intent.getLongExtra(VolnaWidgetUpdater.EXTRA_TRACK_DURATION_MS, 0L)
+        val followLive = intent.getBooleanExtra(VolnaWidgetUpdater.EXTRA_FOLLOW_LIVE, false)
+        when (action) {
+            VolnaWidgetUpdater.NAV_OPEN_LYRICS -> {
+                if (followLive && viewModel.liveNowPlaying.value != null) {
+                    viewModel.openLiveLyrics()
+                } else if (title.isNotBlank()) {
+                    viewModel.openLyrics(
+                        artist = artist,
+                        title = title,
+                        coverUrl = coverUrl,
+                        durationMs = durationMs,
+                        followLive = followLive
+                    )
+                }
+            }
+            VolnaWidgetUpdater.NAV_OPEN_TRACK -> {
+                if (followLive && viewModel.liveNowPlaying.value != null) {
+                    viewModel.openLiveTrack()
+                } else if (title.isNotBlank()) {
+                    viewModel.openTrack(artistName = artist, title = title, followLive = followLive)
+                }
+            }
+            VolnaWidgetUpdater.NAV_OPEN_HOME -> {
+                viewModel.closeLyrics()
+                viewModel.selectTab(AppTab.WAVE)
+            }
+            VolnaWidgetUpdater.NAV_OPEN_WIDGET_SETTINGS -> {
+                viewModel.closeLyrics()
+                viewModel.openWidgetManual()
+            }
+            VolnaWidgetUpdater.NAV_PIN_DECK -> requestPinWidget(VolnaDeckWidgetProvider::class.java)
+            VolnaWidgetUpdater.NAV_PIN_MINI -> requestPinWidget(VolnaMiniWidgetProvider::class.java)
+            VolnaWidgetUpdater.NAV_OPEN_LYRICS_LATEST -> {
+                if (viewModel.liveNowPlaying.value != null) {
+                    viewModel.openLiveLyrics()
+                } else {
+                    lifecycleScope.launch {
+                        val snap = withContext(Dispatchers.IO) {
+                            StatsRepository.getInstance(applicationContext).loadWidgetSnapshot()
+                        }
+                        if (!snap.trackTitle.isNullOrBlank()) {
+                            viewModel.openLyrics(
+                                artist = snap.trackArtist.orEmpty(),
+                                title = snap.trackTitle,
+                                coverUrl = snap.coverUrl,
+                                durationMs = snap.durationMs,
+                                followLive = snap.isLive
+                            )
+                        } else {
+                            viewModel.closeLyrics()
+                            viewModel.selectTab(AppTab.WAVE)
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private fun requestPinWidget(providerClass: Class<*>) {
+        val manager = AppWidgetManager.getInstance(this)
+        if (manager.isRequestPinAppWidgetSupported) {
+            val requested = runCatching {
+                manager.requestPinAppWidget(ComponentName(this, providerClass), null, null)
+            }.getOrDefault(false)
+            if (!requested) {
+                Toast.makeText(this, "Зажми рабочий стол → Виджеты → Волна", Toast.LENGTH_LONG).show()
+            }
+        } else {
+            Toast.makeText(this, "Зажми рабочий стол → Виджеты → Волна", Toast.LENGTH_LONG).show()
+        }
     }
 
     private fun handleShareIntent(intent: Intent?) {
@@ -208,6 +303,7 @@ class MainActivity : ComponentActivity() {
             navigationBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
         )
         handleShareIntent(intent)
+        handleWidgetIntent(intent)
 
         setContent {
             TGWaveTheme {
@@ -413,6 +509,7 @@ class MainActivity : ComponentActivity() {
                                     onSetExperimentalSyllableKaraoke = viewModel::setExperimentalSyllableKaraoke,
                                     onCheckForUpdates = { viewModel.checkForUpdates(manual = true) },
                                     onOpenUpdateDialog = viewModel::openUpdateDialog,
+                                    onOpenWidgetManual = viewModel::openWidgetManual,
                                     onUpdateAiSettings = viewModel::updateAiSettings,
                                     onApplyBatchAiResponse = viewModel::applyBatchAiResponse,
                                     onSnapshotUnresolvedPool = viewModel::snapshotUnresolvedPool,
@@ -656,6 +753,80 @@ class MainActivity : ComponentActivity() {
                         request = fullscreenArtwork,
                         onDismiss = { fullscreenArtwork = null }
                     )
+
+                    if (state.showWidgetManual) {
+                        BackHandler { viewModel.closeWidgetManual() }
+                        var portalConfig by remember { mutableStateOf(WidgetPrefs.loadPortal(this@MainActivity)) }
+                        val portalBgPicker = rememberLauncherForActivityResult(
+                            contract = ActivityResultContracts.GetContent()
+                        ) { uri ->
+                            if (uri != null) {
+                                uiScope.launch {
+                                    val saved = withContext(Dispatchers.IO) {
+                                        runCatching {
+                                            contentResolver.openInputStream(uri)?.use { stream ->
+                                                val raw = android.graphics.BitmapFactory.decodeStream(stream) ?: return@runCatching false
+                                                val maxDim = 1920f
+                                                val scale = minOf(maxDim / raw.width.toFloat(), maxDim / raw.height.toFloat(), 1f)
+                                                val scaled = if (scale < 0.99f) {
+                                                    android.graphics.Bitmap.createScaledBitmap(
+                                                        raw,
+                                                        (raw.width * scale).roundToInt().coerceAtLeast(1),
+                                                        (raw.height * scale).roundToInt().coerceAtLeast(1),
+                                                        true
+                                                    )
+                                                } else raw
+                                                val out = WidgetPrefs.portalBgFile(this@MainActivity)
+                                                java.io.FileOutputStream(out).use { fos ->
+                                                    scaled.compress(android.graphics.Bitmap.CompressFormat.JPEG, 90, fos)
+                                                }
+                                                if (scaled !== raw && !scaled.isRecycled) scaled.recycle()
+                                                if (!raw.isRecycled) raw.recycle()
+                                                true
+                                            } ?: false
+                                        }.getOrDefault(false)
+                                    }
+                                    if (saved) {
+                                        portalConfig = WidgetPrefs.loadPortal(this@MainActivity)
+                                        VolnaPortalWallpaperService.notifyRefresh(this@MainActivity)
+                                        Toast.makeText(this@MainActivity, "Фон для 3D-портала обновлён", Toast.LENGTH_SHORT).show()
+                                    }
+                                }
+                            }
+                        }
+                        WidgetManualSheet(
+                            config = state.widgetConfig,
+                            portalConfig = portalConfig,
+                            monthMinutes = state.widgetMonthMinutes,
+                            onUpdateConfig = viewModel::updateWidgetConfig,
+                            onUpdatePortalConfig = { next ->
+                                portalConfig = next
+                                WidgetPrefs.savePortal(this@MainActivity, next)
+                                VolnaPortalWallpaperService.notifyRefresh(this@MainActivity)
+                            },
+                            onActivateLivePortal = {
+                                val intent = Intent(android.app.WallpaperManager.ACTION_CHANGE_LIVE_WALLPAPER).apply {
+                                    putExtra(
+                                        android.app.WallpaperManager.EXTRA_LIVE_WALLPAPER_COMPONENT,
+                                        ComponentName(this@MainActivity, VolnaPortalWallpaperService::class.java)
+                                    )
+                                }
+                                val ok = runCatching { startActivity(intent) }.isSuccess
+                                if (!ok) {
+                                    runCatching { startActivity(Intent(android.app.WallpaperManager.ACTION_LIVE_WALLPAPER_CHOOSER)) }
+                                }
+                            },
+                            onPickPortalBg = { portalBgPicker.launch("image/*") },
+                            onClearPortalBg = {
+                                runCatching { WidgetPrefs.portalBgFile(this@MainActivity).delete() }
+                                portalConfig = WidgetPrefs.loadPortal(this@MainActivity)
+                                VolnaPortalWallpaperService.notifyRefresh(this@MainActivity)
+                            },
+                            onPinDeckWidget = { requestPinWidget(VolnaDeckWidgetProvider::class.java) },
+                            onPinMiniWidget = { requestPinWidget(VolnaMiniWidgetProvider::class.java) },
+                            onClose = viewModel::closeWidgetManual
+                        )
+                    }
 
                     val updState = state.updateState
                     val dialogInfo = when (updState) {
@@ -1493,12 +1664,27 @@ private fun parseInlineMarkdown(raw: String): AnnotatedString = buildAnnotatedSt
             append(raw.substring(cursor, match.range.first))
         }
         val linkLabel = match.groupValues[1]
+        val linkUrl = match.groupValues[2]
         val codeText = match.groupValues[3]
         val boldStar = match.groupValues[4]
         val boldUnder = match.groupValues[5]
         val italicText = match.groupValues[6]
 
         when {
+            linkLabel.isNotEmpty() && linkUrl.startsWith("http", ignoreCase = true) -> withLink(
+                LinkAnnotation.Url(
+                    url = linkUrl,
+                    styles = TextLinkStyles(
+                        style = SpanStyle(
+                            color = YandexColors.Yellow,
+                            fontWeight = FontWeight.Medium,
+                            textDecoration = TextDecoration.Underline
+                        )
+                    )
+                )
+            ) {
+                append(linkLabel)
+            }
             linkLabel.isNotEmpty() -> withStyle(SpanStyle(color = YandexColors.Yellow, fontWeight = FontWeight.Medium)) {
                 append(linkLabel)
             }

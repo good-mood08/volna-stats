@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<animated-vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:drawable="@drawable/ic_widget_tape_flow_b">
+    <target android:name="flowL" android:animation="@anim/tape_trim_flow" />
+    <target android:name="flowR" android:animation="@anim/tape_trim_flow" />
+    <target android:name="flowH0" android:animation="@anim/tape_trim_flow" />
+    <target android:name="flowH1" android:animation="@anim/tape_trim_flow" />
+</animated-vector>
