@@ -66,6 +66,7 @@ import ru.tgwave.stats.service.TrackLaunchHelper
 import ru.tgwave.stats.ui.MainUiState
 import ru.tgwave.stats.ui.components.AppIcons
 import ru.tgwave.stats.ui.theme.YandexColors
+import ru.tgwave.stats.widget.WidgetWearStage
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -82,6 +83,7 @@ fun SettingsScreen(
     onSetExperimentalSyllableKaraoke: (Boolean) -> Unit = {},
     onCheckForUpdates: () -> Unit = {},
     onOpenUpdateDialog: () -> Unit = {},
+    onOpenWidgetManual: () -> Unit = {},
     onUpdateAiSettings: (AiSettings) -> Unit = {},
     onApplyBatchAiResponse: (String) -> Unit = {},
     onSnapshotUnresolvedPool: (List<UnresolvedTrackItem>) -> Unit = {},
@@ -144,6 +146,52 @@ fun SettingsScreen(
                     style = MaterialTheme.typography.headlineMedium,
                     color = YandexColors.TextPrimary
                 )
+            }
+        }
+
+        // Card 0: Виджет рабочего стола (opens technical manual sheet)
+        item {
+            val wear = WidgetWearStage.fromMonthMinutes(state.widgetMonthMinutes)
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(22.dp))
+                    .background(YandexColors.Surface)
+                    .clickable(onClick = onOpenWidgetManual)
+                    .padding(horizontal = 18.dp, vertical = 15.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(
+                    modifier = Modifier.weight(1f).padding(end = 10.dp),
+                    verticalArrangement = Arrangement.spacedBy(3.dp)
+                ) {
+                    Text(
+                        text = "Виджет рабочего стола",
+                        style = MaterialTheme.typography.titleLarge,
+                        color = YandexColors.TextPrimary
+                    )
+                    Text(
+                        text = "${state.widgetConfig.theme.label} · ${state.widgetConfig.keyStyle.label} · ${wear.label}",
+                        color = YandexColors.TextSecondary,
+                        fontSize = 12.sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(50))
+                        .background(YandexColors.YellowSoft)
+                        .padding(horizontal = 12.dp, vertical = 6.dp)
+                ) {
+                    Text(
+                        text = "Настроить",
+                        color = YandexColors.Yellow,
+                        fontSize = 11.5.sp,
+                        fontWeight = FontWeight.ExtraBold
+                    )
+                }
             }
         }
 

@@ -4,65 +4,362 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent">
 
-    <ImageView
-        android:id="@+id/widget_gadget_canvas"
+    <!-- Exact 370:168 aspect-ratio container (resized dynamically on API 31+ to prevent distortion) -->
+    <FrameLayout
+        android:id="@+id/widget_deck_box"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:contentDescription="@null"
-        android:scaleType="fitXY"
-        android:src="@drawable/widget_preview_deck" />
+        android:layout_gravity="center">
 
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:orientation="vertical">
-
-        <FrameLayout
-            android:id="@+id/widget_track_area"
+        <ImageView
+            android:id="@+id/widget_gadget_canvas"
             android:layout_width="match_parent"
-            android:layout_height="0dp"
-            android:layout_weight="62" />
+            android:layout_height="match_parent"
+            android:contentDescription="@null"
+            android:scaleType="fitCenter"
+            android:src="@drawable/widget_preview_deck" />
 
+        <!-- GPU-accelerated 60fps native spinning reels, tape flow & TP-7 rotor (API 31+, 0% app CPU) -->
+        <ProgressBar
+            android:id="@+id/widget_spin_tape_a"
+            android:layout_width="190dp"
+            android:layout_height="118dp"
+            android:layout_gravity="top|start"
+            android:indeterminate="true"
+            android:indeterminateDrawable="@drawable/avd_tape_flow_a"
+            android:indeterminateOnly="true"
+            android:visibility="gone" />
+
+        <ProgressBar
+            android:id="@+id/widget_spin_tape_b"
+            android:layout_width="190dp"
+            android:layout_height="118dp"
+            android:layout_gravity="top|start"
+            android:indeterminate="true"
+            android:indeterminateDrawable="@drawable/avd_tape_flow_b"
+            android:indeterminateOnly="true"
+            android:visibility="gone" />
+
+        <ProgressBar
+            android:id="@+id/widget_spin_reel_l_light"
+            android:layout_width="24dp"
+            android:layout_height="24dp"
+            android:layout_gravity="top|start"
+            android:indeterminate="true"
+            android:indeterminateDrawable="@drawable/avd_reel_light"
+            android:indeterminateOnly="true"
+            android:visibility="gone" />
+
+        <ProgressBar
+            android:id="@+id/widget_spin_reel_r_light"
+            android:layout_width="24dp"
+            android:layout_height="24dp"
+            android:layout_gravity="top|start"
+            android:indeterminate="true"
+            android:indeterminateDrawable="@drawable/avd_reel_light"
+            android:indeterminateOnly="true"
+            android:visibility="gone" />
+
+        <ProgressBar
+            android:id="@+id/widget_spin_reel_l_dark"
+            android:layout_width="24dp"
+            android:layout_height="24dp"
+            android:layout_gravity="top|start"
+            android:indeterminate="true"
+            android:indeterminateDrawable="@drawable/avd_reel_dark"
+            android:indeterminateOnly="true"
+            android:visibility="gone" />
+
+        <ProgressBar
+            android:id="@+id/widget_spin_reel_r_dark"
+            android:layout_width="24dp"
+            android:layout_height="24dp"
+            android:layout_gravity="top|start"
+            android:indeterminate="true"
+            android:indeterminateDrawable="@drawable/avd_reel_dark"
+            android:indeterminateOnly="true"
+            android:visibility="gone" />
+
+        <ProgressBar
+            android:id="@+id/widget_spin_reel_l_gunmetal"
+            android:layout_width="24dp"
+            android:layout_height="24dp"
+            android:layout_gravity="top|start"
+            android:indeterminate="true"
+            android:indeterminateDrawable="@drawable/avd_reel_gunmetal"
+            android:indeterminateOnly="true"
+            android:visibility="gone" />
+
+        <ProgressBar
+            android:id="@+id/widget_spin_reel_r_gunmetal"
+            android:layout_width="24dp"
+            android:layout_height="24dp"
+            android:layout_gravity="top|start"
+            android:indeterminate="true"
+            android:indeterminateDrawable="@drawable/avd_reel_gunmetal"
+            android:indeterminateOnly="true"
+            android:visibility="gone" />
+
+        <ProgressBar
+            android:id="@+id/widget_spin_tp7_000"
+            android:layout_width="54dp"
+            android:layout_height="54dp"
+            android:layout_gravity="top|start"
+            android:indeterminate="true"
+            android:indeterminateDrawable="@drawable/avd_tp7_000"
+            android:indeterminateOnly="true"
+            android:indeterminateDuration="10000"
+            android:interpolator="@android:anim/linear_interpolator"
+            android:visibility="gone" />
+
+        <ProgressBar
+            android:id="@+id/widget_spin_tp7_030"
+            android:layout_width="54dp"
+            android:layout_height="54dp"
+            android:layout_gravity="top|start"
+            android:indeterminate="true"
+            android:indeterminateDrawable="@drawable/avd_tp7_030"
+            android:indeterminateOnly="true"
+            android:indeterminateDuration="10000"
+            android:interpolator="@android:anim/linear_interpolator"
+            android:visibility="gone" />
+
+        <ProgressBar
+            android:id="@+id/widget_spin_tp7_060"
+            android:layout_width="54dp"
+            android:layout_height="54dp"
+            android:layout_gravity="top|start"
+            android:indeterminate="true"
+            android:indeterminateDrawable="@drawable/avd_tp7_060"
+            android:indeterminateOnly="true"
+            android:indeterminateDuration="10000"
+            android:interpolator="@android:anim/linear_interpolator"
+            android:visibility="gone" />
+
+        <ProgressBar
+            android:id="@+id/widget_spin_tp7_090"
+            android:layout_width="54dp"
+            android:layout_height="54dp"
+            android:layout_gravity="top|start"
+            android:indeterminate="true"
+            android:indeterminateDrawable="@drawable/avd_tp7_090"
+            android:indeterminateOnly="true"
+            android:indeterminateDuration="10000"
+            android:interpolator="@android:anim/linear_interpolator"
+            android:visibility="gone" />
+
+        <ProgressBar
+            android:id="@+id/widget_spin_tp7_120"
+            android:layout_width="54dp"
+            android:layout_height="54dp"
+            android:layout_gravity="top|start"
+            android:indeterminate="true"
+            android:indeterminateDrawable="@drawable/avd_tp7_120"
+            android:indeterminateOnly="true"
+            android:indeterminateDuration="10000"
+            android:interpolator="@android:anim/linear_interpolator"
+            android:visibility="gone" />
+
+        <ProgressBar
+            android:id="@+id/widget_spin_tp7_150"
+            android:layout_width="54dp"
+            android:layout_height="54dp"
+            android:layout_gravity="top|start"
+            android:indeterminate="true"
+            android:indeterminateDrawable="@drawable/avd_tp7_150"
+            android:indeterminateOnly="true"
+            android:indeterminateDuration="10000"
+            android:interpolator="@android:anim/linear_interpolator"
+            android:visibility="gone" />
+
+        <ProgressBar
+            android:id="@+id/widget_spin_tp7_180"
+            android:layout_width="54dp"
+            android:layout_height="54dp"
+            android:layout_gravity="top|start"
+            android:indeterminate="true"
+            android:indeterminateDrawable="@drawable/avd_tp7_180"
+            android:indeterminateOnly="true"
+            android:indeterminateDuration="10000"
+            android:interpolator="@android:anim/linear_interpolator"
+            android:visibility="gone" />
+
+        <ProgressBar
+            android:id="@+id/widget_spin_tp7_210"
+            android:layout_width="54dp"
+            android:layout_height="54dp"
+            android:layout_gravity="top|start"
+            android:indeterminate="true"
+            android:indeterminateDrawable="@drawable/avd_tp7_210"
+            android:indeterminateOnly="true"
+            android:indeterminateDuration="10000"
+            android:interpolator="@android:anim/linear_interpolator"
+            android:visibility="gone" />
+
+        <ProgressBar
+            android:id="@+id/widget_spin_tp7_240"
+            android:layout_width="54dp"
+            android:layout_height="54dp"
+            android:layout_gravity="top|start"
+            android:indeterminate="true"
+            android:indeterminateDrawable="@drawable/avd_tp7_240"
+            android:indeterminateOnly="true"
+            android:indeterminateDuration="10000"
+            android:interpolator="@android:anim/linear_interpolator"
+            android:visibility="gone" />
+
+        <ProgressBar
+            android:id="@+id/widget_spin_tp7_270"
+            android:layout_width="54dp"
+            android:layout_height="54dp"
+            android:layout_gravity="top|start"
+            android:indeterminate="true"
+            android:indeterminateDrawable="@drawable/avd_tp7_270"
+            android:indeterminateOnly="true"
+            android:indeterminateDuration="10000"
+            android:interpolator="@android:anim/linear_interpolator"
+            android:visibility="gone" />
+
+        <ProgressBar
+            android:id="@+id/widget_spin_tp7_300"
+            android:layout_width="54dp"
+            android:layout_height="54dp"
+            android:layout_gravity="top|start"
+            android:indeterminate="true"
+            android:indeterminateDrawable="@drawable/avd_tp7_300"
+            android:indeterminateOnly="true"
+            android:indeterminateDuration="10000"
+            android:interpolator="@android:anim/linear_interpolator"
+            android:visibility="gone" />
+
+        <ProgressBar
+            android:id="@+id/widget_spin_tp7_330"
+            android:layout_width="54dp"
+            android:layout_height="54dp"
+            android:layout_gravity="top|start"
+            android:indeterminate="true"
+            android:indeterminateDrawable="@drawable/avd_tp7_330"
+            android:indeterminateOnly="true"
+            android:indeterminateDuration="10000"
+            android:interpolator="@android:anim/linear_interpolator"
+            android:visibility="gone" />
+
+        <!-- Hitbox overlay aligned to 370×168 BAR layout -->
         <LinearLayout
             android:layout_width="match_parent"
-            android:layout_height="0dp"
-            android:layout_weight="38"
+            android:layout_height="match_parent"
             android:orientation="horizontal"
-            android:paddingStart="11dp"
-            android:paddingTop="2dp"
-            android:paddingEnd="11dp"
-            android:paddingBottom="9dp">
+            android:paddingStart="10dp"
+            android:paddingTop="10dp"
+            android:paddingEnd="14dp"
+            android:paddingBottom="10dp">
 
+            <!-- Left cassette bay: open Track card -->
             <FrameLayout
-                android:id="@+id/widget_btn_prev"
+                android:id="@+id/widget_track_area"
                 android:layout_width="0dp"
                 android:layout_height="match_parent"
-                android:layout_weight="100"
-                android:background="@drawable/widget_hitbox_press" />
+                android:layout_weight="620" />
 
-            <FrameLayout
-                android:id="@+id/widget_btn_play_pause"
+            <!-- Right control panel (BAR layout) -->
+            <LinearLayout
                 android:layout_width="0dp"
                 android:layout_height="match_parent"
-                android:layout_marginStart="4dp"
-                android:layout_weight="118"
-                android:background="@drawable/widget_hitbox_press" />
+                android:layout_marginStart="8dp"
+                android:layout_weight="380"
+                android:orientation="vertical">
 
-            <FrameLayout
-                android:id="@+id/widget_btn_next"
-                android:layout_width="0dp"
-                android:layout_height="match_parent"
-                android:layout_marginStart="4dp"
-                android:layout_weight="100"
-                android:background="@drawable/widget_hitbox_press" />
+                <!-- Top instrument cluster -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="0dp"
+                    android:layout_weight="48"
+                    android:orientation="horizontal">
 
-            <FrameLayout
-                android:id="@+id/widget_btn_lyrics"
-                android:layout_width="0dp"
-                android:layout_height="match_parent"
-                android:layout_marginStart="4dp"
-                android:layout_weight="152"
-                android:background="@drawable/widget_hitbox_press" />
+                    <!-- TP-7 wheel -> Home -->
+                    <FrameLayout
+                        android:id="@+id/widget_btn_settings"
+                        android:layout_width="0dp"
+                        android:layout_height="match_parent"
+                        android:layout_weight="52" />
+
+                    <!-- Right stack: MIN (Settings fallback) / SIDE (Flip A-B) -->
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="match_parent"
+                        android:layout_weight="48"
+                        android:orientation="vertical">
+
+                        <FrameLayout
+                            android:id="@+id/widget_btn_settings_odo"
+                            android:layout_width="match_parent"
+                            android:layout_height="0dp"
+                            android:layout_weight="1"
+                            android:background="@drawable/widget_hitbox_press" />
+
+                        <FrameLayout
+                            android:id="@+id/widget_btn_side"
+                            android:layout_width="match_parent"
+                            android:layout_height="0dp"
+                            android:layout_weight="1"
+                            android:background="@drawable/widget_hitbox_press" />
+                    </LinearLayout>
+                </LinearLayout>
+
+                <!-- Lyrics wide bar -->
+                <FrameLayout
+                    android:id="@+id/widget_btn_lyrics"
+                    android:layout_width="match_parent"
+                    android:layout_height="0dp"
+                    android:layout_marginTop="4dp"
+                    android:layout_weight="22"
+                    android:background="@drawable/widget_hitbox_press" />
+
+                <!-- 4-key transport: PREV | PLAY/PAUSE | NEXT | EJECT -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="0dp"
+                    android:layout_marginTop="4dp"
+                    android:layout_weight="30"
+                    android:orientation="horizontal">
+
+                    <FrameLayout
+                        android:id="@+id/widget_btn_prev"
+                        android:layout_width="0dp"
+                        android:layout_height="match_parent"
+                        android:layout_weight="100"
+                        android:background="@drawable/widget_hitbox_press" />
+
+                    <FrameLayout
+                        android:id="@+id/widget_btn_play_pause"
+                        android:layout_width="0dp"
+                        android:layout_height="match_parent"
+                        android:layout_weight="135"
+                        android:background="@drawable/widget_hitbox_press" />
+
+                    <FrameLayout
+                        android:id="@+id/widget_btn_next"
+                        android:layout_width="0dp"
+                        android:layout_height="match_parent"
+                        android:layout_weight="100"
+                        android:background="@drawable/widget_hitbox_press" />
+
+                    <FrameLayout
+                        android:id="@+id/widget_btn_eject"
+                        android:layout_width="0dp"
+                        android:layout_height="match_parent"
+                        android:layout_weight="92"
+                        android:background="@drawable/widget_hitbox_press" />
+                </LinearLayout>
+            </LinearLayout>
         </LinearLayout>
-    </LinearLayout>
+
+        <!-- Expanded right-edge thumbwheel hitbox tucked cleanly at rim (never overlaps SIDE A/B) -->
+        <FrameLayout
+            android:id="@+id/widget_btn_wheel"
+            android:layout_width="14dp"
+            android:layout_height="48dp"
+            android:layout_gravity="end|center_vertical"
+            android:background="@drawable/widget_hitbox_press" />
+    </FrameLayout>
 </FrameLayout>

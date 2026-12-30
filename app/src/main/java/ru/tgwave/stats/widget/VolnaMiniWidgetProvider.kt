@@ -24,7 +24,7 @@ class VolnaMiniWidgetProvider : AppWidgetProvider() {
         val pending = goAsync()
         receiverScope.launch {
             try {
-                VolnaWidgetUpdater.updateAllWidgetsSync(appContext)
+                VolnaWidgetUpdater.updateAllWidgetsSync(appContext, force = true)
             } finally {
                 pending.finish()
             }
@@ -34,7 +34,13 @@ class VolnaMiniWidgetProvider : AppWidgetProvider() {
     override fun onEnabled(context: Context) {
         val appContext = context.applicationContext
         TelegramMediaListenerService.refreshActiveSessionsNow(appContext)
-        VolnaWidgetUpdater.requestUpdate(appContext, delayMs = 0L)
+        VolnaWidgetUpdater.requestUpdate(appContext, delayMs = 0L, force = true)
+    }
+
+    override fun onDisabled(context: Context) {
+        if (!VolnaWidgetUpdater.hasAnyWidgets(context.applicationContext)) {
+            VolnaWidgetUpdater.releaseCaches()
+        }
     }
 
     override fun onAppWidgetOptionsChanged(
@@ -43,6 +49,6 @@ class VolnaMiniWidgetProvider : AppWidgetProvider() {
         appWidgetId: Int,
         newOptions: Bundle
     ) {
-        VolnaWidgetUpdater.requestUpdate(context.applicationContext, delayMs = 0L)
+        VolnaWidgetUpdater.requestUpdate(context.applicationContext, delayMs = 0L, force = true)
     }
 }

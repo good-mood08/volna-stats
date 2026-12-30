@@ -28,6 +28,7 @@ import ru.tgwave.stats.widget.VolnaWidgetUpdater
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
+import java.time.YearMonth
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import kotlin.math.roundToInt
@@ -44,7 +45,13 @@ data class WidgetSnapshot(
     val sourcePackage: String?,
     val coverUrl: String?,
     val coverBitmap: Bitmap?,
-    val durationMs: Long
+    val durationMs: Long,
+    val monthMinutes: Int = 0,
+    val monthKey: String = "",
+    val artistRank: Int? = null,
+    val artistTotalMinutes: Int = 0,
+    val artistPlays: Int = 0,
+    val artistGenre: String? = null
 )
 
 class StatsRepository private constructor(context: Context) {
@@ -713,18 +720,37 @@ class StatsRepository private constructor(context: Context) {
         val all = db.getAllEvents()
         val events = all.filter { !it.isDemo }.ifEmpty { all }
         val today = LocalDate.now(zoneId)
+        val currentMonth = YearMonth.from(today)
+        val monthKey = "${currentMonth.year}-${currentMonth.monthValue}"
         val activeDates = HashSet<LocalDate>()
         var todayMs = 0L
         var todayPlays = 0
+        var monthMs = 0L
+        val artistMs = HashMap<String, Long>()
+        val artistPlaysMap = HashMap<String, Int>()
+        val artistGenreMap = HashMap<String, String>()
         for (ev in events) {
             val d = Instant.ofEpochMilli(ev.playedAtEpochMs).atZone(zoneId).toLocalDate()
             activeDates.add(d)
+            val dur = ev.listenedMs.coerceAtLeast(0L)
             if (d == today) {
-                todayMs += ev.listenedMs.coerceAtLeast(0L)
+                todayMs += dur
                 todayPlays++
+            }
+            if (YearMonth.from(d) == currentMonth) {
+                monthMs += dur
+            }
+            val aKey = ev.primaryArtist.trim().lowercase()
+            if (aKey.isNotEmpty()) {
+                artistMs[aKey] = (artistMs[aKey] ?: 0L) + dur
+                artistPlaysMap[aKey] = (artistPlaysMap[aKey] ?: 0) + 1
+                if (!artistGenreMap.containsKey(aKey) && !ev.genre.isNullOrBlank()) {
+                    artistGenreMap[aKey] = ev.genre.trim()
+                }
             }
         }
         val todayMinutes = (todayMs / 60_000.0).roundToInt()
+        val monthMinutes = (monthMs / 60_000.0).roundToInt()
 
         var streak = 0
         var cursor = when {
@@ -738,6 +764,24 @@ class StatsRepository private constructor(context: Context) {
         }
 
         val live = _liveNowPlaying.value
+        val activeArtist = if (live != null) {
+            live.artist
+        } else {
+            val last = events.maxByOrNull { it.playedAtEpochMs }
+            last?.artistsDisplay?.takeIf { it.isNotBlank() } ?: last?.primaryArtist
+        }
+        val normArtist = activeArtist?.substringBefore(",")?.trim()?.lowercase().orEmpty()
+        val artistTotalMinutes = if (normArtist.isNotEmpty()) {
+            ((artistMs[normArtist] ?: 0L) / 60_000.0).roundToInt()
+        } else 0
+        val artistPlaysCount = if (normArtist.isNotEmpty()) artistPlaysMap[normArtist] ?: 0 else 0
+        val artistGenreStr = if (normArtist.isNotEmpty()) artistGenreMap[normArtist] else null
+        val artistRankVal = if (normArtist.isNotEmpty() && artistMs.containsKey(normArtist)) {
+            val sorted = artistMs.entries.sortedByDescending { it.value }
+            val idx = sorted.indexOfFirst { it.key == normArtist }
+            if (idx >= 0) idx + 1 else null
+        } else null
+
         return if (live != null) {
             val matchedCover = live.coverUrl?.takeIf { it.isNotBlank() }
                 ?: live.artistImageUrl?.takeIf { it.isNotBlank() }
@@ -756,7 +800,13 @@ class StatsRepository private constructor(context: Context) {
                 sourcePackage = live.packageName,
                 coverUrl = matchedCover,
                 coverBitmap = live.coverBitmap,
-                durationMs = live.durationMs
+                durationMs = live.durationMs,
+                monthMinutes = monthMinutes,
+                monthKey = monthKey,
+                artistRank = artistRankVal,
+                artistTotalMinutes = artistTotalMinutes,
+                artistPlays = artistPlaysCount,
+                artistGenre = artistGenreStr
             )
         } else {
             val last = events.maxByOrNull { it.playedAtEpochMs }
@@ -772,7 +822,13 @@ class StatsRepository private constructor(context: Context) {
                 sourcePackage = last?.sourcePackage,
                 coverUrl = last?.coverUrl ?: last?.artistImageUrl,
                 coverBitmap = null,
-                durationMs = last?.durationMs ?: 0L
+                durationMs = last?.durationMs ?: 0L,
+                monthMinutes = monthMinutes,
+                monthKey = monthKey,
+                artistRank = artistRankVal,
+                artistTotalMinutes = artistTotalMinutes,
+                artistPlays = artistPlaysCount,
+                artistGenre = artistGenreStr
             )
         }
     }

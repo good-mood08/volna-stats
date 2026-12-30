@@ -39,6 +39,9 @@ import ru.tgwave.stats.service.TrackLaunchHelper
 import ru.tgwave.stats.share.StatsDataExporter
 import ru.tgwave.stats.ui.audio.hasRecordAudioPermission
 import ru.tgwave.stats.ui.components.RecognitionTarget
+import ru.tgwave.stats.widget.VolnaWidgetUpdater
+import ru.tgwave.stats.widget.WidgetAppearanceConfig
+import ru.tgwave.stats.widget.WidgetPrefs
 import java.time.LocalDate
 
 enum class AppTab(val label: String) {
@@ -140,7 +143,10 @@ data class MainUiState(
     val recognitionTarget: RecognitionTarget = RecognitionTarget.Hidden,
     val isBusy: Boolean = false,
     val statusBannerMessage: String? = null,
-    val showWrappedStories: Boolean = false
+    val showWrappedStories: Boolean = false,
+    val widgetConfig: WidgetAppearanceConfig = WidgetAppearanceConfig(),
+    val widgetMonthMinutes: Int = 0,
+    val showWidgetManual: Boolean = false
 )
 
 class MainViewModel(application: Application) : AndroidViewModel(application) {
@@ -173,7 +179,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             enabledSources = repository.enabledSources.value,
             telegramMusicBot = repository.telegramMusicBot.value,
             experimentalSyllableKaraoke = repository.experimentalSyllableKaraoke.value,
-            currentVersionName = AppUpdateChecker.getCurrentVersionName(application)
+            currentVersionName = AppUpdateChecker.getCurrentVersionName(application),
+            widgetConfig = WidgetPrefs.loadAppearance(application)
         )
     )
     val uiState: StateFlow<MainUiState> = _uiState.asStateFlow()
@@ -588,6 +595,30 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         if (cur is AppUpdateState.Available) {
             _uiState.value = _uiState.value.copy(updateState = cur.copy(showDialog = true))
         }
+    }
+
+    fun openWidgetManual() {
+        _selectedTab.value = AppTab.SETTINGS
+        _detailRoutes.value = emptyList()
+        _uiState.value = _uiState.value.copy(showWidgetManual = true)
+        viewModelScope.launch {
+            val monthMin = withContext(Dispatchers.IO) {
+                runCatching { repository.loadWidgetSnapshot().monthMinutes }.getOrDefault(0)
+            }
+            _uiState.value = _uiState.value.copy(widgetMonthMinutes = monthMin)
+        }
+    }
+
+    fun closeWidgetManual() {
+        _uiState.value = _uiState.value.copy(showWidgetManual = false)
+    }
+
+    fun updateWidgetConfig(config: WidgetAppearanceConfig) {
+        val app = getApplication<Application>()
+        WidgetPrefs.saveAppearance(app, config)
+        _uiState.value = _uiState.value.copy(widgetConfig = config)
+        VolnaWidgetUpdater.requestUpdate(app, delayMs = 0L)
+        ru.tgwave.stats.widget.VolnaPortalWallpaperService.notifyRefresh(app)
     }
 
     fun dismissUpdateDialog(rememberForVersion: Boolean) {

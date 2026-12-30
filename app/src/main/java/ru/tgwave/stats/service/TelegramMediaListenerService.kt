@@ -351,20 +351,110 @@ class TelegramMediaListenerService : NotificationListenerService() {
         }.getOrDefault(false)
     }
 
-    private fun togglePlayPauseActive(): Boolean {
-        val token = activeSessionToken ?: return false
-        val controller = registeredControllers[token] ?: return false
+    private enum class MediaActionKind { PLAY, PAUSE, NEXT, PREV }
+
+    /**
+     * Triggers the player's own notification action PendingIntent first (identical to tapping
+     * the control in the notification shade). This avoids Xiaomi HyperOS routing
+     * MediaController.transportControls through "press media key" -> MiuiVolumeDialogImpl popup.
+     */
+    private fun triggerNotificationMediaAction(
+        pkg: String,
+        token: MediaSession.Token,
+        kind: MediaActionKind
+    ): Boolean {
+        val notifications = runCatching { activeNotifications }.getOrNull().orEmpty()
+        if (notifications.isEmpty()) return false
+
+        val sbn = notifications.firstOrNull {
+            it.packageName == pkg && getMediaToken(it.notification) == token
+        } ?: notifications.firstOrNull {
+            it.packageName == pkg && getMediaToken(it.notification) != null
+        } ?: return false
+
+        val actions = sbn.notification.actions?.takeIf { it.isNotEmpty() } ?: return false
+
+        val matched = if (actions.all { it.title.isNullOrBlank() }) {
+            // Truly icon-only media notification: match strictly via compact/3-action indices
+            val compact = sbn.notification.extras?.getIntArray(Notification.EXTRA_COMPACT_ACTIONS)
+            if (compact != null && compact.size == 3) {
+                when (kind) {
+                    MediaActionKind.PREV -> actions.getOrNull(compact[0])
+                    MediaActionKind.PLAY, MediaActionKind.PAUSE -> actions.getOrNull(compact[1])
+                    MediaActionKind.NEXT -> actions.getOrNull(compact[2])
+                }
+            } else if (actions.size == 3) {
+                when (kind) {
+                    MediaActionKind.PREV -> actions[0]
+                    MediaActionKind.PLAY, MediaActionKind.PAUSE -> actions[1]
+                    MediaActionKind.NEXT -> actions[2]
+                }
+            } else {
+                null
+            }
+        } else {
+            // Titled buttons: require an explicit title match so Play is never pressed for Pause or vice versa
+            actions.firstOrNull { act ->
+                val title = act.title?.toString()?.trim()?.lowercase(Locale.ROOT).orEmpty()
+                if (title.isEmpty()) return@firstOrNull false
+                when (kind) {
+                    MediaActionKind.PAUSE -> title.contains("pause") || title.contains("пауз") ||
+                        title.contains("stop") || title.contains("стоп") || title.contains("приостанов")
+                    MediaActionKind.PLAY -> title.contains("play") || title.contains("воспроизв") ||
+                        title.contains("играт") || title.contains("продолж") ||
+                        title.contains("resume") || title.contains("пуск")
+                    MediaActionKind.NEXT -> title.contains("next") || title.contains("следующ") ||
+                        title.contains("далее") || title.contains("вперёд") || title.contains("вперед")
+                    MediaActionKind.PREV -> title.contains("prev") || title.contains("предыдущ") ||
+                        title.contains("назад")
+                }
+            }
+        } ?: return false
+
+        val intent = matched.actionIntent ?: return false
         return runCatching {
-            val playing = isPlayingState(controller.playbackState?.state)
-            if (playing) controller.transportControls.pause() else controller.transportControls.play()
+            intent.send()
             true
         }.getOrDefault(false)
     }
+
+    private fun isActivePlayingNow(): Boolean? {
+        val token = activeSessionToken ?: return null
+        val controller = registeredControllers[token] ?: return null
+        return isPlayingState(controller.playbackState?.state)
+    }
+
+    private fun setPlaybackPlayingActive(shouldPlay: Boolean): Boolean {
+        val token = activeSessionToken ?: return false
+        val controller = registeredControllers[token] ?: return false
+        return runCatching {
+            val currentlyPlaying = isPlayingState(controller.playbackState?.state)
+            if (currentlyPlaying == shouldPlay) return@runCatching true
+            val kind = if (shouldPlay) MediaActionKind.PLAY else MediaActionKind.PAUSE
+            if (triggerNotificationMediaAction(controller.packageName, token, kind)) {
+                return@runCatching true
+            }
+            if (shouldPlay) controller.transportControls.play() else controller.transportControls.pause()
+            true
+        }.getOrDefault(false)
+    }
+
+    private fun togglePlayPauseActive(): Boolean {
+        val token = activeSessionToken ?: return false
+        val controller = registeredControllers[token] ?: return false
+        val currentlyPlaying = isPlayingState(controller.playbackState?.state)
+        return setPlaybackPlayingActive(!currentlyPlaying)
+    }
+
+    private fun pauseActive(): Boolean = setPlaybackPlayingActive(false)
 
     private fun skipNextActive(): Boolean {
         val token = activeSessionToken ?: return false
         val controller = registeredControllers[token] ?: return false
         return runCatching {
+            if (triggerNotificationMediaAction(controller.packageName, token, MediaActionKind.NEXT)) {
+                return@runCatching true
+            }
             controller.transportControls.skipToNext()
             true
         }.getOrDefault(false)
@@ -374,6 +464,9 @@ class TelegramMediaListenerService : NotificationListenerService() {
         val token = activeSessionToken ?: return false
         val controller = registeredControllers[token] ?: return false
         return runCatching {
+            if (triggerNotificationMediaAction(controller.packageName, token, MediaActionKind.PREV)) {
+                return@runCatching true
+            }
             controller.transportControls.skipToPrevious()
             true
         }.getOrDefault(false)
@@ -383,6 +476,10 @@ class TelegramMediaListenerService : NotificationListenerService() {
         val metadata = controller.metadata
         val playbackState = controller.playbackState
         val state = playbackState?.state ?: PlaybackState.STATE_NONE
+        if (state == PlaybackState.STATE_NONE || state == PlaybackState.STATE_STOPPED || state == PlaybackState.STATE_ERROR) {
+            finalizeCurrentPlayback()
+            return
+        }
         val playingNow = isPlayingState(state)
 
         val allowFuzzy = repository.fuzzyMatchingEnabled.value
@@ -636,7 +733,7 @@ class TelegramMediaListenerService : NotificationListenerService() {
                         "Распознан трек: ${tracked.artistsDisplay} — ${tracked.title}"
                     )
                 }
-                if (isUiObserving) {
+                if (hasActiveUiOrWidget()) {
                     publishLive(tracked)
                 }
             }
@@ -661,7 +758,7 @@ class TelegramMediaListenerService : NotificationListenerService() {
             return
         }
 
-        if (isUiObserving) {
+        if (hasActiveUiOrWidget()) {
             publishLive(tracked)
         }
         if (tracked.isPlaying) {
@@ -1059,8 +1156,20 @@ class TelegramMediaListenerService : NotificationListenerService() {
             return activeInstance?.seekActiveController(positionMs) ?: false
         }
 
+        fun isActivePlaybackPlaying(): Boolean? {
+            return activeInstance?.isActivePlayingNow()
+        }
+
+        fun setPlaybackPlaying(shouldPlay: Boolean): Boolean {
+            return activeInstance?.setPlaybackPlayingActive(shouldPlay) ?: false
+        }
+
         fun togglePlayPause(): Boolean {
             return activeInstance?.togglePlayPauseActive() ?: false
+        }
+
+        fun pausePlayback(): Boolean {
+            return activeInstance?.pauseActive() ?: false
         }
 
         fun skipToNext(): Boolean {

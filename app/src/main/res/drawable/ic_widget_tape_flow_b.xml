@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="190dp"
+    android:height="118dp"
+    android:viewportWidth="190"
+    android:viewportHeight="118">
+    <group>
+        <clip-path android:pathData="M13,54 L177,54 L177,94 L13,94 Z" />
+        <path
+            android:name="flowL"
+            android:pathData="M35.51,71.37 L19.13,94.00"
+            android:strokeColor="#A8D29468"
+            android:strokeWidth="1.4"
+            android:strokeLineCap="round"
+            android:trimPathStart="0.00"
+            android:trimPathEnd="0.34" />
+        <path
+            android:name="flowR"
+            android:pathData="M171.93,94.00 L158.14,71.47"
+            android:strokeColor="#A8D29468"
+            android:strokeWidth="1.4"
+            android:strokeLineCap="round"
+            android:trimPathStart="0.00"
+            android:trimPathEnd="0.34" />
+    </group>
+    <group>
+        <clip-path android:pathData="M78,105 L112,105 L112,115 L78,115 Z" />
+        <path
+            android:name="flowH0"
+            android:pathData="M78.00,110.50 L112.00,110.50"
+            android:strokeColor="#A8D29468"
+            android:strokeWidth="1.4"
+            android:strokeLineCap="round"
+            android:trimPathStart="0.00"
+            android:trimPathEnd="0.22" />
+        <path
+            android:name="flowH1"
+            android:pathData="M78.00,110.50 L112.00,110.50"
+            android:strokeColor="#A8D29468"
+            android:strokeWidth="1.4"
+            android:strokeLineCap="round"
+            android:trimPathStart="0.50"
+            android:trimPathEnd="0.72" />
+    </group>
+</vector>

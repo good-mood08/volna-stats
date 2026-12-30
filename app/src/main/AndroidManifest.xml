@@ -101,6 +101,8 @@
                 <action android:name="ru.tgwave.stats.widget.ACTION_PLAY_PAUSE" />
                 <action android:name="ru.tgwave.stats.widget.ACTION_NEXT" />
                 <action android:name="ru.tgwave.stats.widget.ACTION_PREV" />
+                <action android:name="ru.tgwave.stats.widget.ACTION_TOGGLE_SIDE" />
+                <action android:name="ru.tgwave.stats.widget.ACTION_EJECT" />
             </intent-filter>
             <meta-data
                 android:name="android.appwidget.provider"
@@ -118,6 +120,19 @@
                 android:name="android.appwidget.provider"
                 android:resource="@xml/widget_volna_mini_info" />
         </receiver>
+
+        <service
+            android:name=".widget.VolnaPortalWallpaperService"
+            android:exported="true"
+            android:label="Волна · 3D-кассетник"
+            android:permission="android.permission.BIND_WALLPAPER">
+            <intent-filter>
+                <action android:name="android.service.wallpaper.WallpaperService" />
+            </intent-filter>
+            <meta-data
+                android:name="android.service.wallpaper"
+                android:resource="@xml/volna_portal_wallpaper" />
+        </service>
 
         <service
             android:name=".service.OfflineSyncJobService"

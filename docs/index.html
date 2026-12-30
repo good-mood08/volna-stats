@@ -1,0 +1,3520 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Волна 2.4.0 — Инструкция и интерактивный виджет-кассетник</title>
+  <style>
+    :root {
+      --background: #0d0e12;
+      --card: #16181f;
+      --foreground: #f2f1ed;
+      --muted-foreground: #9b9fae;
+      --border: rgba(255,255,255,0.10);
+    }
+    html, body { margin: 0; padding: 0; background: var(--background); color: var(--foreground); font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Inter", sans-serif; }
+    button { font-family: inherit; background: transparent; color: inherit; border: 0; padding: 0; }
+    .antialiased { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }
+    .min-h-full { min-height: 100vh; }
+    .max-w-4xl { max-width: 56rem; }
+    .mx-auto { margin-left: auto; margin-right: auto; }
+    .p-0\.5 { padding: 2px; } .p-2\.5 { padding: 10px; } .p-3 { padding: 12px; } .p-4 { padding: 16px; } .p-5 { padding: 20px; }
+    .px-1 { padding-left: 4px; padding-right: 4px; } .px-2 { padding-left: 8px; padding-right: 8px; } .px-2\.5 { padding-left: 10px; padding-right: 10px; } .px-3 { padding-left: 12px; padding-right: 12px; } .px-7 { padding-left: 28px; padding-right: 28px; }
+    .py-0\.5 { padding-top: 2px; padding-bottom: 2px; } .py-1 { padding-top: 4px; padding-bottom: 4px; } .py-1\.5 { padding-top: 6px; padding-bottom: 6px; }
+    .pt-2 { padding-top: 8px; } .pt-24 { padding-top: 96px; } .pb-0\.5 { padding-bottom: 2px; } .pb-3 { padding-bottom: 12px; } .pb-12 { padding-bottom: 48px; }
+    .mr-1 { margin-right: 4px; } .ml-2 { margin-left: 8px; } .mt-0\.5 { margin-top: 2px; } .mt-1 { margin-top: 4px; } .mt-2 { margin-top: 8px; }
+    .space-y-5 > * + * { margin-top: 20px; }
+    .flex { display: flex; } .flex-col { flex-direction: column; } .flex-wrap { flex-wrap: wrap; } .flex-1 { flex: 1 1 0%; }
+    .flex-\[0\.78\] { flex: 0.78 1 0%; } .flex-\[0\.92\] { flex: 0.92 1 0%; } .flex-\[1\.08\] { flex: 1.08 1 0%; } .flex-\[1\.25\] { flex: 1.25 1 0%; } .flex-\[1\.35\] { flex: 1.35 1 0%; }
+    .shrink-0 { flex-shrink: 0; } .min-w-0 { min-width: 0; }
+    .items-center { align-items: center; } .items-end { align-items: flex-end; }
+    .justify-between { justify-content: space-between; } .justify-center { justify-content: center; } .justify-end { justify-content: flex-end; }
+    .gap-1 { gap: 4px; } .gap-2 { gap: 8px; } .gap-3 { gap: 12px; } .gap-8 { gap: 32px; } .gap-\[6px\] { gap: 6px; }
+    .grid { display: grid; } .grid-cols-1 { grid-template-columns: repeat(1, minmax(0, 1fr)); }
+    .w-2 { width: 8px; } .w-2\.5 { width: 10px; } .w-3 { width: 12px; } .w-full { width: 100%; }
+    .h-2 { height: 8px; } .h-2\.5 { height: 10px; } .h-3 { height: 12px; } .h-\[44px\] { height: 44px; } .h-full { height: 100%; }
+    .rounded { border-radius: 4px; } .rounded-2xl { border-radius: 16px; } .rounded-3xl { border-radius: 24px; } .rounded-full { border-radius: 9999px; }
+    .border { border-width: 1px; border-style: solid; border-color: var(--border); }
+    .border-b { border-bottom: 1px solid var(--border); }
+    .border-\[var\(--border\)\] { border-color: var(--border); }
+    .border-white\/15 { border-color: rgba(255,255,255,0.15); }
+    .border-white\/20 { border-color: rgba(255,255,255,0.20); }
+    .bg-\[var\(--background\)\] { background-color: var(--background); }
+    .bg-\[var\(--card\)\] { background-color: var(--card); }
+    .bg-\[\#202226\] { background-color: #202226; }
+    .bg-white\/5 { background-color: rgba(255,255,255,0.05); }
+    .bg-white\/10 { background-color: rgba(255,255,255,0.10); }
+    .hover\:bg-white\/15:hover { background-color: rgba(255,255,255,0.15); }
+    .text-\[var\(--foreground\)\] { color: var(--foreground); }
+    .text-\[var\(--muted-foreground\)\] { color: var(--muted-foreground); }
+    .text-\[\#1d1f23\] { color: #1d1f23; } .text-\[\#5a5c63\] { color: #5a5c63; } .text-\[\#8e929d\] { color: #8e929d; }
+    .text-\[\#b9bcc5\] { color: #b9bcc5; } .text-\[\#c5c7ce\] { color: #c5c7ce; } .text-\[\#f1eee7\] { color: #f1eee7; }
+    .text-\[\#f1eee7\]\/85 { color: rgba(241,238,231,0.85); } .text-\[\#f7f5f0\] { color: #f7f5f0; }
+    .text-white\/40 { color: rgba(255,255,255,0.40); } .text-white\/60 { color: rgba(255,255,255,0.60); }
+    .text-white\/70 { color: rgba(255,255,255,0.70); } .text-white\/90 { color: rgba(255,255,255,0.90); }
+    .hover\:text-white:hover { color: #fff; }
+    .text-xl { font-size: 20px; line-height: 26px; } .text-sm { font-size: 13.5px; line-height: 20px; } .text-xs { font-size: 12px; line-height: 16px; }
+    .text-\[12px\] { font-size: 12px; } .text-\[10\.5px\] { font-size: 10.5px; } .text-\[10px\] { font-size: 10px; }
+    .text-\[9\.5px\] { font-size: 9.5px; } .text-\[9px\] { font-size: 9px; } .text-\[8\.5px\] { font-size: 8.5px; }
+    .text-\[8px\] { font-size: 8px; } .text-\[7\.5px\] { font-size: 7.5px; } .text-\[7px\] { font-size: 7px; } .text-\[6\.5px\] { font-size: 6.5px; }
+    .font-mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+    .font-semibold { font-weight: 600; } .font-bold { font-weight: 700; } .font-extrabold { font-weight: 800; }
+    .leading-none { line-height: 1; } .leading-tight { line-height: 1.2; }
+    .tracking-tight { letter-spacing: -0.02em; } .tracking-widest { letter-spacing: 0.1em; }
+    .truncate { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .cursor-pointer { cursor: pointer; }
+    @media (min-width: 640px) {
+      .sm\:flex-row { flex-direction: row; }
+      .sm\:items-end { align-items: flex-end; }
+      .sm\:grid-cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .sm\:p-8 { padding: 32px; }
+      .sm\:px-10 { padding-left: 40px; padding-right: 40px; }
+      .sm\:pt-28 { padding-top: 112px; }
+      .sm\:pb-14 { padding-bottom: 56px; }
+    }
+    .dl-btn {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 8px 16px; border-radius: 999px;
+      background: #fed42b; color: #121316; font-weight: 800; font-size: 12.5px;
+      text-decoration: none; white-space: nowrap;
+    }
+    .dl-btn:hover { background: #ffe055; }
+    .manual-sheet {
+      background: #14161b; border: 1px solid rgba(255,255,255,0.12);
+      border-radius: 18px; overflow: hidden;
+    }
+    .manual-head {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px;
+      padding: 12px 18px; border-bottom: 1px solid rgba(255,255,255,0.09);
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 10.5px; font-weight: 800; letter-spacing: 0.14em; color: #d8d5cc;
+    }
+    .manual-step {
+      display: grid; grid-template-columns: 44px 1fr; gap: 12px;
+      padding: 14px 18px; border-bottom: 1px solid rgba(255,255,255,0.07);
+    }
+    .manual-step:last-child { border-bottom: 0; }
+    .manual-num {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12px; font-weight: 800; color: #fed42b;
+      padding-top: 2px;
+    }
+    .manual-step h3 { margin: 0 0 4px 0; font-size: 13.5px; font-weight: 800; color: #f2f1ed; }
+    .manual-step p { margin: 0; font-size: 12.5px; line-height: 1.55; color: #a9aebc; }
+    .manual-step code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px; background: rgba(255,255,255,0.08); padding: 1px 5px; border-radius: 4px; color: #fed42b; }
+    .wear-strip { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 8px; }
+    @media (max-width: 560px) { .wear-strip { grid-template-columns: repeat(2, 1fr); } }
+    .wear-cell { border: 1px solid rgba(255,255,255,0.10); border-radius: 8px; padding: 7px 9px; background: rgba(255,255,255,0.03); font-size: 11px; }
+    .wear-cell b { display: block; color: #f2f1ed; margin-bottom: 2px; }
+    .wear-cell span { color: #8f95a6; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 10px; }
+</style>
+  <style>
+    * { box-sizing: border-box; user-select: none; -webkit-tap-highlight-color: transparent; }
+
+    /* ---------- 3 COHESIVE COLORWAYS (MATTE, ZERO NEON GLOW) ---------- */
+    .stage-wrap {
+      /* Default: Серебро · Braun */
+      --shell-bg:
+        repeating-linear-gradient(0deg, rgba(0,0,0,0.014) 0px, rgba(0,0,0,0.014) 1px, transparent 1px, transparent 3px),
+        linear-gradient(180deg, #e3e0d8 0%, #d4d0c6 55%, #c4bfb3 100%);
+      --shell-border: rgba(255,255,255,0.68);
+      --shell-hi: rgba(255,255,255,0.92);
+      --shell-lo: rgba(68,64,56,0.28);
+      --well-rim: rgba(255,255,255,0.55);
+      --bay-bg: linear-gradient(180deg, #17181c 0%, #101114 60%, #0b0c0f 100%);
+      --tray-face: linear-gradient(180deg, #ece9e2 0%, #d2cdc1 100%);
+      --tray-wall: #b5afa2;
+      --tray-bevel: rgba(255,255,255,0.75);
+      --key-bg: linear-gradient(180deg, #35373c 0%, #24262a 68%, #1c1d21 100%);
+      --key-dish: radial-gradient(circle at 50% 42%, #1d1f23 0%, #2c2e33 88%);
+      --key-well-bg: #17181b;
+      --key-border: rgba(0,0,0,0.52);
+      --key-shadow: #6b675e;
+      --key-hi: rgba(255,255,255,0.16);
+      --key-ink: #efede7;
+      /* Unified smooth satin aluminum/steel buttons matching TP-7 wheel (NO ribbing) across ALL 3 colorways */
+      --flush-bg:
+        linear-gradient(150deg, #f4f5f8 0%, #dee2e8 28%, #c2c8d2 64%, #d7dce4 88%, #b6bdc9 100%);
+      --flush-bg-pressed:
+        linear-gradient(150deg, #cfd4dd 0%, #b9c0cc 46%, #a4acb9 100%);
+      --flush-well: #5c5952;
+      --flush-border: rgba(24,28,36,0.36);
+      --flush-hi: rgba(255,255,255,0.88);
+      --flush-lo: rgba(24,28,36,0.36);
+      --flush-ink: #181c24;
+      --flush-etch: drop-shadow(0 0.7px 0 rgba(255,255,255,0.68));
+      --perf-hole: rgba(24,25,28,0.46);
+      --perf-hi: rgba(255,255,255,0.55);
+      --round-bg: linear-gradient(180deg, #ece9e1 0%, #cfc9be 100%);
+      --round-dish: radial-gradient(circle at 50% 42%, #c7c1b5 0%, #e0dbd0 85%);
+      --round-border: rgba(0,0,0,0.24);
+      --round-shadow: #858075;
+      --round-ink: #222327;
+      --accent: #d84f26;         /* matte Braun enamel orange */
+      --accent-muted: #8b8f98;   /* paused dot */
+      --ink-main: #222327;
+      --ink-dim: rgba(26,27,31,0.54);
+      --odo-bg: #121316;
+      --odo-tile: linear-gradient(180deg, #22242a 0%, #141519 49%, #1f2127 51%, #17181c 100%);
+      --slide-bg: #b8b3a7;
+      --slide-thumb: linear-gradient(180deg, #2f3136 0%, #1d1e22 100%);
+      --slide-ink-on: #1f2024;
+      --slide-ink-off: rgba(34,35,39,0.40);
+      background:
+        radial-gradient(ellipse at 22% 18%, rgba(255,255,255,0.045), transparent 52%),
+        radial-gradient(ellipse at 78% 82%, rgba(216,79,38,0.04), transparent 55%),
+        linear-gradient(160deg, #101114 0%, #08090b 65%, #121215 100%);
+    }
+
+    .stage-wrap[data-theme="titan"] {
+      --shell-bg:
+        repeating-linear-gradient(0deg, rgba(255,255,255,0.012) 0px, rgba(255,255,255,0.012) 1px, transparent 1px, transparent 3px),
+        linear-gradient(180deg, #292c32 0%, #1d1f24 52%, #14161a 100%);
+      --shell-border: rgba(255,255,255,0.10);
+      --shell-hi: rgba(255,255,255,0.16);
+      --shell-lo: rgba(0,0,0,0.55);
+      --well-rim: rgba(255,255,255,0.09);
+      --bay-bg: linear-gradient(180deg, #0d0e11 0%, #08090b 100%);
+      --tray-face: linear-gradient(180deg, #343840 0%, #1f2228 100%);
+      --tray-wall: #181a1f;
+      --tray-bevel: rgba(255,255,255,0.18);
+      --key-bg: linear-gradient(180deg, #343740 0%, #24272e 68%, #1a1c21 100%);
+      --key-dish: radial-gradient(circle at 50% 42%, #1c1e24 0%, #2b2e36 88%);
+      --key-well-bg: #0b0c0f;
+      --key-border: rgba(0,0,0,0.65);
+      --key-shadow: #07080a;
+      --key-hi: rgba(255,255,255,0.12);
+      --key-ink: #e8e6e0;
+      --flush-well: #06070a;
+      --flush-border: rgba(0,0,0,0.62);
+      --perf-hole: rgba(0,0,0,0.72);
+      --perf-hi: rgba(255,255,255,0.10);
+      --round-bg: linear-gradient(180deg, #373a43 0%, #23262d 100%);
+      --round-dish: radial-gradient(circle at 50% 42%, #1e2026 0%, #2e3139 88%);
+      --round-border: rgba(0,0,0,0.58);
+      --round-shadow: #07080a;
+      --round-ink: #e4e1d9;
+      --accent: #cfa355;         /* matte brushed brass */
+      --accent-muted: #788292;
+      --ink-main: #e9e7e2;
+      --ink-dim: rgba(235,233,226,0.44);
+      --odo-bg: #08090c;
+      --odo-tile: linear-gradient(180deg, #1f2127 0%, #121317 49%, #1c1e24 51%, #141519 100%);
+      --slide-bg: #0e1014;
+      --slide-thumb: linear-gradient(180deg, #5a5e69 0%, #373b43 100%);
+      --slide-ink-on: #f0eee9;
+      --slide-ink-off: rgba(235,233,226,0.34);
+    }
+
+    .stage-wrap[data-theme="sony"] {
+      --shell-bg:
+        repeating-linear-gradient(0deg, rgba(255,255,255,0.014) 0px, rgba(255,255,255,0.014) 1px, transparent 1px, transparent 3px),
+        linear-gradient(180deg, #243856 0%, #19283e 52%, #111c2d 100%);
+      --shell-border: rgba(200,220,248,0.18);
+      --shell-hi: rgba(220,234,255,0.24);
+      --shell-lo: rgba(6,10,18,0.60);
+      --well-rim: rgba(185,208,242,0.16);
+      --bay-bg: linear-gradient(180deg, #0d1420 0%, #080d16 100%);
+      --tray-face: linear-gradient(180deg, #cdd5e0 0%, #96a1b2 100%);
+      --tray-wall: #778397;
+      --tray-bevel: rgba(255,255,255,0.62);
+      --key-bg: linear-gradient(180deg, #d5dce6 0%, #b4becd 68%, #96a1b2 100%);
+      --key-dish: radial-gradient(circle at 50% 42%, #aab4c4 0%, #c6ceda 88%);
+      --key-well-bg: #0f1826;
+      --key-border: rgba(12,20,34,0.45);
+      --key-shadow: #09111d;
+      --key-hi: rgba(255,255,255,0.62);
+      --key-ink: #162133;
+      --flush-well: #091220;
+      --flush-border: rgba(12,20,34,0.48);
+      --perf-hole: rgba(8,14,24,0.62);
+      --perf-hi: rgba(210,226,250,0.22);
+      --round-bg: linear-gradient(180deg, #d7dde7 0%, #a8b2c2 100%);
+      --round-dish: radial-gradient(circle at 50% 42%, #9da7b8 0%, #c7cfdb 88%);
+      --round-border: rgba(12,20,34,0.36);
+      --round-shadow: #09111d;
+      --round-ink: #162133;
+      --accent: #d96236;         /* matte TPS-L2 terracotta orange */
+      --accent-muted: #8ea1bd;
+      --ink-main: #edf2f8;
+      --ink-dim: rgba(220,232,248,0.52);
+      --odo-bg: #0b111b;
+      --odo-tile: linear-gradient(180deg, #1d293d 0%, #101826 49%, #192436 51%, #121a28 100%);
+      --slide-bg: #0e1828;
+      --slide-thumb: linear-gradient(180deg, #dfe5ee 0%, #a7b2c2 100%);
+      --slide-ink-on: #f2f5fa;
+      --slide-ink-off: rgba(215,228,248,0.38);
+    }
+
+    /* ---------- WIDGET DIMENSIONS ---------- */
+    .widget-4x2 { width: 364px; height: 168px; flex-shrink: 0; }
+    .widget-2x2 { width: 168px; height: 168px; flex-shrink: 0; }
+
+    .deck-shell {
+      background: var(--shell-bg);
+      border-radius: 22px;
+      border: 1px solid var(--shell-border);
+      box-shadow:
+        0 24px 48px rgba(0, 0, 0, 0.62),
+        inset 0 1px 0 var(--shell-hi),
+        inset 0 -2px 0 var(--shell-lo);
+      position: relative;
+      overflow: visible; /* allows 3D tilted door & top-inserted cassette to pop out cleanly */
+      transition: background 0.25s ease, border-color 0.25s ease;
+    }
+
+    .deck-seam-4 {
+      position: absolute;
+      top: 14px; bottom: 14px; left: 228px;
+      width: 1px;
+      background: linear-gradient(180deg, transparent, rgba(0,0,0,0.16) 15%, rgba(0,0,0,0.16) 85%, transparent);
+      box-shadow: 1px 0 0 rgba(255,255,255,0.22);
+      pointer-events: none;
+    }
+    [data-theme="titan"] .deck-seam-4 {
+      background: linear-gradient(180deg, transparent, rgba(0,0,0,0.5) 15%, rgba(0,0,0,0.5) 85%, transparent);
+      box-shadow: 1px 0 0 rgba(255,255,255,0.06);
+    }
+    [data-theme="sony"] .deck-seam-4 {
+      background: linear-gradient(180deg, transparent, rgba(0,0,0,0.38) 15%, rgba(0,0,0,0.38) 85%, transparent);
+      box-shadow: 1px 0 0 rgba(210,226,250,0.10);
+    }
+
+    /* ---------- 3D CASSETTE BAY (EXACT COORDINATE SYSTEM) ----------
+     * 4x2: bay outer 210x144, inner (border 1px) 208x142
+     *      spindles at (61, 84) & (147, 84); cartridge 190x118 at (9, 10)
+     * 2x2: bay outer 148x96, inner (border 1px) 146x94
+     *      spindles at (44, 56) & (102, 56); cartridge 132x78 at (7, 7)
+     */
+    .bay-well {
+      position: relative;
+      border-radius: 13px;
+      border: 1px solid rgba(0,0,0,0.72);
+      box-shadow: 0 1px 0 var(--well-rim);
+      perspective: 620px;
+      perspective-origin: 50% 38%;
+      cursor: pointer;
+      overflow: visible;
+    }
+
+    /* Flat recessed interior backplate (clips spindles/transport neatly) */
+    .bay-back {
+      position: absolute;
+      inset: 0;
+      border-radius: 12px;
+      background: var(--bay-bg);
+      box-shadow: inset 0 4px 12px rgba(0,0,0,0.92);
+      overflow: hidden;
+      z-index: 1;
+    }
+
+    .bay-plate {
+      position: absolute;
+      inset: 14px 16px 26px 16px;
+      border-radius: 6px;
+      border: 1px solid rgba(255,255,255,0.05);
+      background: linear-gradient(180deg, rgba(255,255,255,0.025) 0%, rgba(255,255,255,0.006) 100%);
+      pointer-events: none;
+    }
+    .bay-plate-sm { inset: 8px 10px 18px 10px; border-radius: 4px; }
+
+    /* Precision 6-tooth drive spindles seated EXACTLY at hub centers */
+    .spindle {
+      position: absolute;
+      width: 26px; height: 26px;
+      border-radius: 999px;
+      background: radial-gradient(circle, #060708 0 18%, #6d717c 19% 34%, #1f2127 35% 58%, #3c404a 59% 82%, #131418 83% 100%);
+      box-shadow:
+        inset 0 1px 2px rgba(255,255,255,0.18),
+        0 2px 5px rgba(0,0,0,0.88),
+        0 0 0 1px rgba(255,255,255,0.06);
+      pointer-events: none;
+    }
+    .spindle-4l { left: 47px; top: 71px; }  /* center 60, 84 (matches cart4 left:8 + hub 52) */
+    .spindle-4r { left: 133px; top: 71px; } /* center 146, 84 (matches cart4 left:8 + hub 138) */
+    .spindle-sm { width: 20px; height: 20px; }
+    .spindle-2l { left: 34px; top: 46px; }  /* center 44, 56 */
+    .spindle-2r { left: 92px; top: 46px; }  /* center 102, 56 */
+
+    .spindle::before {
+      content: "";
+      position: absolute; inset: 3px; border-radius: 999px;
+      background: repeating-conic-gradient(from -12deg, #dcdde2 0deg 24deg, transparent 24deg 60deg);
+      -webkit-mask: radial-gradient(circle, transparent 42%, #000 44% 86%, transparent 88%);
+      mask: radial-gradient(circle, transparent 42%, #000 44% 86%, transparent 88%);
+      opacity: 0.9;
+    }
+    .spindle::after {
+      content: "";
+      position: absolute; inset: 9px; border-radius: 999px;
+      background: #0a0b0e; box-shadow: inset 0 0 0 1px rgba(255,255,255,0.22);
+    }
+    .spindle-sm::after { inset: 7px; }
+
+    /* Bottom transport mechanism */
+    .guide-roller {
+      position: absolute; width: 11px; height: 11px; border-radius: 999px;
+      background: radial-gradient(circle, #b4b7c0 0 28%, #1e2026 29% 78%, #090a0d 79% 100%);
+      box-shadow: 0 2px 4px rgba(0,0,0,0.9), inset 0 1px 0 rgba(255,255,255,0.16);
+      pointer-events: none;
+      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .guide-roller-4l { left: 17px; bottom: 8px; }
+    .guide-roller-4r { right: 17px; bottom: 8px; }
+    .guide-roller-sm { width: 8px; height: 8px; }
+    .guide-roller-2l { left: 12px; bottom: 5px; }
+    .guide-roller-2r { right: 12px; bottom: 5px; }
+    /* Pinch rollers engage slightly upward/inward during playback */
+    [data-state="playing"] .guide-roller-4l { transform: translate(1.5px, -2px); }
+    [data-state="playing"] .guide-roller-4r { transform: translate(-1.5px, -2px); }
+    [data-state="playing"] .guide-roller-2l { transform: translate(1px, -1.5px); }
+    [data-state="playing"] .guide-roller-2r { transform: translate(-1px, -1.5px); }
+
+    .align-pin {
+      position: absolute; width: 5px; height: 5px; border-radius: 999px;
+      background: radial-gradient(circle at 35% 30%, #f0f1f4 0%, #80848e 65%, #3a3d45 100%);
+      box-shadow: 0 1px 3px rgba(0,0,0,0.9); pointer-events: none;
+    }
+    .align-pin-4l { left: 40px; bottom: 13px; }
+    .align-pin-4r { right: 40px; bottom: 13px; }
+    .align-pin-2l { left: 28px; bottom: 8px; width: 4px; height: 4px; }
+    .align-pin-2r { right: 28px; bottom: 8px; width: 4px; height: 4px; }
+
+    .capstan-post {
+      position: absolute; width: 4px; height: 10px; border-radius: 2px;
+      background: linear-gradient(90deg, #565a64, #e1e3e8 48%, #484c56);
+      box-shadow: 0 2px 3px rgba(0,0,0,0.85); pointer-events: none;
+    }
+    .capstan-4l { left: 60px; bottom: 11px; }
+    .capstan-4r { right: 60px; bottom: 11px; }
+    .capstan-2l { left: 41px; bottom: 7px; width: 3px; height: 7px; }
+    .capstan-2r { right: 41px; bottom: 7px; width: 3px; height: 7px; }
+
+    .read-head-asm {
+      position: absolute; left: 50%; transform: translateX(-50%); bottom: 6px;
+      width: 30px; height: 11px; border-radius: 3px 3px 1.5px 1.5px;
+      background: linear-gradient(180deg, #d8dae0 0%, #868a94 42%, #3a3d45 100%);
+      box-shadow: 0 2px 5px rgba(0,0,0,0.9), inset 0 1px 0 rgba(255,255,255,0.65);
+      pointer-events: none;
+    }
+    .read-head-asm::after {
+      content: ""; position: absolute; left: 50%; top: 2px; width: 2.5px; height: 6px;
+      transform: translateX(-50%); background: #17181c; border-radius: 1px;
+    }
+    .read-head-sm { width: 22px; height: 8px; bottom: 4px; }
+
+    .empty-stencil {
+      position: absolute; left: 0; right: 0; top: 24px; text-align: center;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      color: rgba(255,255,255,0.24); font-size: 8px; font-weight: 700; letter-spacing: 0.22em;
+      opacity: 0; transition: opacity 0.22s ease; pointer-events: none;
+    }
+    .empty-stencil-sm { top: 15px; font-size: 6.5px; letter-spacing: 0.16em; }
+    [data-state="empty"] .empty-stencil { opacity: 1; }
+
+    /* Bottom metallic hinge pins visually anchoring the tilting pocket */
+    .hinge-pin {
+      position: absolute;
+      bottom: 1px;
+      width: 10px; height: 3px;
+      border-radius: 2px;
+      background: linear-gradient(90deg, #3a3d45, #b4b7c0, #3a3d45);
+      z-index: 4;
+      pointer-events: none;
+    }
+    .hinge-pin-l { left: 18px; }
+    .hinge-pin-r { right: 18px; }
+    .hinge-pin-sm { width: 7px; height: 2.5px; }
+
+    /* ---------- 3D HINGED POCKET (TILTS FORWARD ON BOTTOM HINGE!) ---------- */
+    .pocket-hinge {
+      position: absolute;
+      inset: 0;
+      transform-origin: 50% 97%;
+      transform-style: preserve-3d;
+      transform: rotateX(-0.01deg);
+      will-change: transform;
+      transition: transform 0.34s cubic-bezier(0.32, 0.72, 0, 1);
+      z-index: 3;
+      /* NO overflow: hidden — preserves 3D depth! */
+    }
+    /* Negative rotateX tilts the TOP of the pocket TOWARD the viewer! */
+    [data-state="playing"] .pocket-hinge { transform: rotateX(-0.01deg); }
+    [data-state="paused"] .pocket-hinge  { transform: rotateX(-28deg); }
+    [data-state="empty"] .pocket-hinge   { transform: rotateX(-42deg); }
+
+    .pocket-hinge.hinge-open-swap {
+      transform: rotateX(-42deg) !important;
+    }
+    .pocket-hinge.hinge-insert-open {
+      transform: rotateX(-34deg) !important;
+    }
+
+    /* ---------- 3D COMPACT CASSETTE CARTRIDGE ---------- */
+    .cartridge-4 {
+      position: absolute;
+      left: 8px; top: 10px;
+      width: 190px; height: 118px;
+      transform-style: preserve-3d;
+      transform: translate3d(0, 0, 0px) rotateY(0deg);
+      opacity: 1;
+      transition: transform 0.30s cubic-bezier(0.32, 0.72, 0, 1);
+      /* NEVER animate opacity on preserve-3d parent — fade only leaf faces! */
+    }
+    .cartridge-2 {
+      position: absolute;
+      left: 7px; top: 7px;
+      width: 132px; height: 78px;
+      transform-style: preserve-3d;
+      transform: translate3d(0, 0, 0px) rotateY(0deg);
+      opacity: 1;
+      transition: transform 0.30s cubic-bezier(0.32, 0.72, 0, 1);
+    }
+    .cartridge-4 > .cartridge-body,
+    .cartridge-4 > .cass-top-face,
+    .cartridge-4 > .cass-side-l,
+    .cartridge-4 > .cass-side-r,
+    .cartridge-2 > .cartridge-body,
+    .cartridge-2 > .cass-top-face,
+    .cartridge-2 > .cass-side-l,
+    .cartridge-2 > .cass-side-r {
+      opacity: 1;
+      transition: opacity 0.14s ease;
+    }
+
+    /* Real 3D top spine face — normal points UP (0,-1,0), swings straight toward viewer when pocket tilts! */
+    .cass-top-face {
+      position: absolute;
+      left: 2px; right: 2px;
+      top: -12px; height: 12px;
+      transform-origin: bottom center;
+      transform: rotateX(90deg);
+      background:
+        repeating-linear-gradient(90deg, rgba(255,255,255,0.06) 0 1px, transparent 1px 4px),
+        linear-gradient(180deg, #4b4e57 0%, #2d3038 55%, #1d1f25 100%);
+      border: 1px solid rgba(255,255,255,0.16);
+      border-radius: 2px 2px 0 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 16px;
+      backface-visibility: hidden;
+    }
+    .cass-top-face-sm { top: -9px; height: 9px; padding: 0 11px; }
+    .cass-top-notch {
+      width: 10px; height: 5px; border-radius: 1px;
+      background: #0d0e11;
+      border: 1px solid rgba(255,255,255,0.10);
+    }
+    .cass-top-notch-sm { width: 7px; height: 3.5px; }
+    .cass-top-label {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 5.5px; font-weight: 800; letter-spacing: 0.16em;
+      color: rgba(241,238,231,0.58);
+    }
+
+    /* Real 3D left & right side thickness walls — visible during Side A <-> B rotateY flip! */
+    .cass-side-l,
+    .cass-side-r {
+      position: absolute;
+      top: 4px; bottom: 4px;
+      width: 12px;
+      background:
+        linear-gradient(90deg, transparent 44%, rgba(255,255,255,0.16) 49%, rgba(0,0,0,0.45) 51%, transparent 56%),
+        linear-gradient(180deg, #3a3d46 0%, #24272d 48%, #15171b 100%);
+      border-top: 1px solid rgba(255,255,255,0.14);
+      border-bottom: 1px solid rgba(0,0,0,0.62);
+      border-radius: 1px;
+      backface-visibility: hidden;
+      pointer-events: none;
+    }
+    .cass-side-l {
+      left: -12px;
+      transform-origin: right center;
+      transform: rotateY(-90deg);
+    }
+    .cass-side-r {
+      right: -12px;
+      transform-origin: left center;
+      transform: rotateY(90deg);
+    }
+    .cass-side-sm {
+      top: 3px; bottom: 3px;
+      width: 9px;
+    }
+    .cass-side-l.cass-side-sm { left: -9px; }
+    .cass-side-r.cass-side-sm { right: -9px; }
+
+    /* Solid matte plastic cassette shell (hides internal mechanisms behind real cutouts) */
+    .cartridge-body {
+      position: absolute;
+      inset: 0;
+      border-radius: 8px;
+      background: linear-gradient(180deg, #32353d 0%, #24262c 48%, #181a1f 100%);
+      border: 1px solid rgba(255,255,255,0.16);
+      box-shadow:
+        0 4px 10px rgba(0,0,0,0.68),
+        inset 0 1px 0 rgba(255,255,255,0.24),
+        inset 0 -1px 0 rgba(0,0,0,0.65);
+      overflow: hidden;
+      backface-visibility: hidden;
+    }
+    .cartridge-2 .cartridge-body { border-radius: 6px; }
+
+    /* Cassette vertical states INSIDE the tilted pocket (ALWAYS loads from the TOP, identical transform list!) */
+    [data-state="playing"] .cartridge-4,
+    [data-state="playing"] .cartridge-2 {
+      transform: translate3d(0, 0, 0px) rotateY(0deg);
+      opacity: 1;
+    }
+    [data-state="paused"] .cartridge-4 {
+      transform: translate3d(0, -10px, 0px) rotateY(0deg);
+      opacity: 1;
+    }
+    [data-state="paused"] .cartridge-2 {
+      transform: translate3d(0, -7px, 0px) rotateY(0deg);
+      opacity: 1;
+    }
+    [data-state="empty"] .cartridge-4,
+    [data-state="empty"] .cartridge-2 {
+      transform: translate3d(0, -135%, 0px) rotateY(0deg);
+      pointer-events: none;
+    }
+    [data-state="empty"] .cartridge-4 > .cartridge-body,
+    [data-state="empty"] .cartridge-4 > .cass-top-face,
+    [data-state="empty"] .cartridge-4 > .cass-side-l,
+    [data-state="empty"] .cartridge-4 > .cass-side-r,
+    [data-state="empty"] .cartridge-2 > .cartridge-body,
+    [data-state="empty"] .cartridge-2 > .cass-top-face,
+    [data-state="empty"] .cartridge-2 > .cass-side-l,
+    [data-state="empty"] .cartridge-2 > .cass-side-r {
+      opacity: 0;
+      transition: opacity 0.16s ease 0.08s;
+    }
+
+    /* Multi-step top-insertion animation classes (parent ONLY transforms to keep 3D!) */
+    .cass-eject-up {
+      transform: translate3d(0, -138%, 0px) rotateY(0deg) !important;
+      transition: transform 0.28s cubic-bezier(0.4, 0, 0.9, 0.55) !important;
+    }
+    .cass-eject-up > .cartridge-body,
+    .cass-eject-up > .cass-top-face,
+    .cass-eject-up > .cass-side-l,
+    .cass-eject-up > .cass-side-r {
+      opacity: 0 !important;
+      transition: opacity 0.16s ease 0.10s !important;
+    }
+    .cass-stage-top {
+      transform: translate3d(0, -138%, 0px) rotateY(0deg) !important;
+      transition: none !important;
+    }
+    .cass-stage-top > .cartridge-body,
+    .cass-stage-top > .cass-top-face,
+    .cass-stage-top > .cass-side-l,
+    .cass-stage-top > .cass-side-r {
+      opacity: 0 !important;
+      transition: none !important;
+    }
+    .cass-insert-mid {
+      transform: translate3d(0, 0, 0px) rotateY(0deg) !important;
+    }
+    .cass-insert-mid > .cartridge-body,
+    .cass-insert-mid > .cass-top-face,
+    .cass-insert-mid > .cass-side-l,
+    .cass-insert-mid > .cass-side-r {
+      opacity: 1 !important;
+      transition: opacity 0.14s ease !important;
+    }
+
+    /* Physical Side A <-> B eject, 180-deg 3D flip in air, re-insert from top */
+    .cass-flip-lift {
+      transform: translate3d(0, -96%, 18px) rotateY(0deg) !important;
+      transition: transform 0.27s cubic-bezier(0.22, 1, 0.36, 1) !important;
+    }
+    .cass-flip-edge-in {
+      transform: translate3d(0, -104%, 26px) rotateY(90deg) !important;
+      transition: transform 0.17s ease-in !important;
+    }
+    .cass-flip-edge-out {
+      transform: translate3d(0, -104%, 26px) rotateY(-90deg) !important;
+      transition: none !important;
+    }
+    .cass-flip-land {
+      transform: translate3d(0, -96%, 18px) rotateY(0deg) !important;
+      transition: transform 0.17s ease-out !important;
+    }
+
+    /* Upper Paper Label — Side A (cream) / Side B (graphite reverse with artist info) */
+    .cass-label-4 {
+      position: absolute; left: 8px; right: 8px; top: 7px; height: 42px;
+      border-radius: 4px; background: linear-gradient(180deg, #f1eee7 0%, #e4e0d6 100%);
+      border: 1px solid rgba(0,0,0,0.35); box-shadow: inset 0 1px 0 rgba(255,255,255,0.8);
+      padding: 3px 6px 7px 6px; display: flex; align-items: center; overflow: hidden;
+      transition: background 0.18s ease, border-color 0.18s ease;
+    }
+    .cass-label-2 {
+      position: absolute; left: 5px; right: 5px; top: 5px; height: 26px;
+      border-radius: 3px; background: linear-gradient(180deg, #f1eee7 0%, #e4e0d6 100%);
+      border: 1px solid rgba(0,0,0,0.32); padding: 2.5px 5px 3px 5px;
+      display: flex; flex-direction: column; justify-content: center; overflow: hidden;
+      transition: background 0.18s ease, border-color 0.18s ease;
+    }
+    [data-side="B"] .cass-label-4,
+    [data-side="B"] .cass-label-2 {
+      background: linear-gradient(180deg, #252830 0%, #191b21 100%);
+      border-color: rgba(255,255,255,0.18);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.12);
+    }
+    .label-face-a, .label-face-b {
+      width: 100%; height: 100%; align-items: center; gap: 6px; min-width: 0; position: relative; z-index: 2;
+    }
+    .label-face-a { display: flex; }
+    .label-face-b { display: none; }
+    [data-side="B"] .label-face-a { display: none; }
+    [data-side="B"] .label-face-b { display: flex; }
+    [data-side="B"] .cass-label-lines { opacity: 0.25; filter: invert(1); }
+
+    .cass-label-stripe { position: absolute; left: 0; right: 0; bottom: 0; height: 3.5px; background: var(--cass-accent, var(--accent)); }
+    .cass-label-2 .cass-label-stripe { height: 2.5px; }
+    .cass-cover-4 {
+      width: 28px; height: 28px; border-radius: 3px;
+      border: 1px solid rgba(0,0,0,0.28); background: var(--cass-cover); flex-shrink: 0;
+    }
+    .cass-cover-4-round { border-radius: 999px; border-color: rgba(255,255,255,0.24); }
+    .cass-side-badge {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 8px; font-weight: 800; line-height: 1; padding: 2px 3.5px;
+      border-radius: 2px; background: #202226; color: #f1eee7; flex-shrink: 0;
+    }
+    .cass-side-badge-b {
+      background: var(--cass-accent, var(--accent)); color: #f7f5f0;
+    }
+    .cass-label-lines {
+      position: absolute; left: 40px; right: 24px; top: 5px; bottom: 7px;
+      background: repeating-linear-gradient(180deg, transparent 0 11px, rgba(0,0,0,0.055) 11px 12px);
+      pointer-events: none;
+    }
+
+    /* Panoramic recessed tape window — slightly lifted charcoal backing so running tape reads clearly */
+    .cass-window-4 {
+      position: absolute; left: 12px; top: 53px; width: 166px; height: 42px;
+      border-radius: 6px; background: linear-gradient(180deg, #171a21 0%, #1d2129 100%);
+      border: 1px solid rgba(255,255,255,0.12); box-shadow: inset 0 2px 6px rgba(0,0,0,0.82); overflow: hidden;
+    }
+    .cass-window-2 {
+      position: absolute; left: 8px; top: 34px; width: 116px; height: 30px;
+      border-radius: 4px; background: linear-gradient(180deg, #171a21 0%, #1d2129 100%);
+      border: 1px solid rgba(255,255,255,0.12); box-shadow: inset 0 2px 5px rgba(0,0,0,0.82); overflow: hidden;
+    }
+    /* Subtle recessed acrylic glass sheen over tape window */
+    .cass-window-4::after, .cass-window-2::after {
+      content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 5;
+      border-radius: inherit;
+      background: linear-gradient(128deg, rgba(255,255,255,0.065) 0%, transparent 32%, transparent 68%, rgba(255,255,255,0.025) 100%);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.10), inset 0 -1px 2px rgba(0,0,0,0.55);
+    }
+    .cass-scale-4 {
+      position: absolute; left: 55px; right: 55px; top: 4px;
+      display: flex; flex-direction: column; align-items: center; pointer-events: none; z-index: 3;
+    }
+    .cass-ticks {
+      width: 100%; height: 4px; opacity: 0.7; position: relative;
+      background: repeating-linear-gradient(90deg, rgba(241,238,231,0.34) 0 1px, transparent 1px 6.6px);
+    }
+    .cass-scale-mark {
+      position: absolute; top: -0.5px; left: 22%;
+      width: 2px; height: 5px; border-radius: 1px;
+      transform: translateX(-50%);
+      background: var(--cass-accent, var(--accent));
+      transition: left 0.36s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .cass-scale-nums {
+      width: 100%; display: flex; justify-content: space-between;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 5.5px; font-weight: 700; color: rgba(241,238,231,0.38); margin-top: 1px;
+    }
+    /* Single unified SVG on cartridge body (real tape path UNDER packs, clipped strictly to cutouts) */
+    .tape-svg {
+      position: absolute; inset: 0; width: 100%; height: 100%;
+      pointer-events: none; z-index: 2;
+    }
+    @keyframes tapeRun {
+      from { stroke-dashoffset: 0; }
+      to   { stroke-dashoffset: -24; }
+    }
+    .tape-flow {
+      stroke-dasharray: 10 14;
+      stroke-linecap: round;
+      opacity: 0.62;
+      animation: tapeRun 1.1s linear infinite;
+      animation-play-state: paused;
+    }
+    [data-state="playing"] .tape-flow { animation-play-state: running; }
+
+    .reel-hub {
+      position: absolute; width: 24px; height: 24px; border-radius: 999px;
+      transform: translate(-50%, -50%);
+      background: radial-gradient(circle, transparent 0 42%, #e8e5de 43% 88%, #b9b5ac 89% 100%);
+      border: 1px solid rgba(0,0,0,0.45); box-shadow: 0 1px 3px rgba(0,0,0,0.8); z-index: 4;
+    }
+    /* Exact inner coords inside bordered .cass-window-4 (164x40) & .cass-window-2 (114x28) */
+    .reel-hub-4l { left: 39px; top: 20px; }
+    .reel-hub-4r { left: 125px; top: 20px; }
+    .reel-hub-sm { width: 18px; height: 18px; }
+    .reel-hub-2l { left: 28px; top: 14px; }
+    .reel-hub-2r { left: 86px; top: 14px; }
+    .reel-teeth {
+      position: absolute; inset: 2px; border-radius: 999px;
+      background: repeating-conic-gradient(from 0deg, #18191e 0deg 26deg, #e8e5de 26deg 60deg);
+      -webkit-mask: radial-gradient(circle, transparent 36%, #000 38% 64%, transparent 66%);
+      mask: radial-gradient(circle, transparent 36%, #000 38% 64%, transparent 66%);
+    }
+    .reel-center-ring {
+      position: absolute; inset: 5px; border-radius: 999px;
+      border: 1.5px solid #e8e5de; background: rgba(12,13,16,0.55);
+    }
+    .reel-hub-sm .reel-center-ring { inset: 4px; border-width: 1px; }
+
+    /* CCW rotation matches left-to-right tape travel across the bottom read head!
+     * Pause via animation-play-state so reels/spindles NEVER snap back to 0deg on stop! */
+    @keyframes spinHubCCW { from { transform: translate(-50%, -50%) rotate(360deg); } to { transform: translate(-50%, -50%) rotate(0deg); } }
+    @keyframes spinSpindleCCW { from { transform: rotate(360deg); } to { transform: rotate(0deg); } }
+    .reel-hub { animation: spinHubCCW 5.4s linear infinite; animation-play-state: paused; }
+    .spindle { animation: spinSpindleCCW 5.4s linear infinite; animation-play-state: paused; }
+    [data-state="playing"] .reel-hub,
+    [data-state="playing"] .spindle { animation-play-state: running; }
+
+    .cass-bridge-4 {
+      position: absolute; left: 24px; right: 24px; bottom: 0; height: 18px;
+      background: linear-gradient(180deg, #272930 0%, #16181c 100%);
+      border-top: 1px solid rgba(255,255,255,0.11);
+      clip-path: polygon(6% 0%, 94% 0%, 100% 100%, 0% 100%);
+      display: flex; align-items: center; justify-content: space-between; padding: 2px 16px 3px 16px;
+      z-index: 1;
+    }
+    .cass-bridge-2 {
+      position: absolute; left: 16px; right: 16px; bottom: 0; height: 11px;
+      background: linear-gradient(180deg, #272930 0%, #16181c 100%);
+      border-top: 1px solid rgba(255,255,255,0.10);
+      clip-path: polygon(7% 0%, 93% 0%, 100% 100%, 0% 100%);
+      display: flex; align-items: center; justify-content: space-between; padding: 1px 11px 2px 11px;
+      z-index: 1;
+    }
+    .b-hole { width: 7px; height: 7px; border-radius: 999px; background: #07080a; box-shadow: inset 0 1px 2px rgba(0,0,0,0.95); }
+    .b-hole-cap { width: 5.5px; height: 5.5px; border-radius: 999px; background: #07080a; }
+    .b-hole-mid { width: 16px; height: 7px; border-radius: 1.5px; background: #07080a; }
+    .b-hole-sm { width: 4.5px; height: 4.5px; border-radius: 999px; background: #07080a; }
+    .b-hole-mid-sm { width: 11px; height: 4.5px; border-radius: 1px; background: #07080a; }
+    .c-screw { position: absolute; width: 4px; height: 4px; border-radius: 999px; background: radial-gradient(circle at 35% 30%, #7d808a, #24262c); opacity: 0.7; }
+    .cass-code-stamp {
+      position: absolute; right: 10px; bottom: 5px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 6px; font-weight: 700; letter-spacing: 0.08em; color: rgba(241,238,231,0.28);
+    }
+
+    /* ---------- 3D BRAUN POCKET DOOR (CLEAR WINDOW + SIDE RAILS) ---------- */
+    .pocket-door {
+      position: absolute;
+      inset: 0;
+      transform: translateZ(1px);
+      transform-style: preserve-3d;
+      pointer-events: none;
+      border-radius: 12px;
+      background: linear-gradient(128deg, rgba(255,255,255,0.065) 0%, transparent 42%);
+      box-shadow: inset 0 0 0 1px rgba(255,255,255,0.14);
+    }
+    /* Solid anodized bezel frame surrounding clear window */
+    .pocket-door::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: 12px;
+      border: 7px solid transparent;
+      border-top-width: 9px;
+      border-bottom-width: 8px;
+      background: var(--tray-face) border-box;
+      -webkit-mask: linear-gradient(#fff 0 0) padding-box, linear-gradient(#fff 0 0);
+      -webkit-mask-composite: xor;
+      mask-composite: exclude;
+      box-shadow: inset 0 1px 0 var(--tray-bevel);
+    }
+    /* Minimal matte accent grip notch at the TOP edge (no glow!) */
+    .pocket-door::after {
+      content: "";
+      position: absolute;
+      top: 3px; left: 50%; transform: translateX(-50%);
+      width: 34px; height: 2.5px; border-radius: 999px;
+      background: var(--accent); opacity: 0.92;
+    }
+
+    /* Real 3D side guide walls extending into the bay! */
+    .pocket-wall-l, .pocket-wall-r {
+      position: absolute;
+      top: 8px; bottom: 8px; width: 12px;
+      background: var(--tray-wall);
+      border: 1px solid rgba(0,0,0,0.3);
+      opacity: 0.95;
+      backface-visibility: visible;
+    }
+    .pocket-wall-l { left: 0; transform-origin: left center; transform: rotateY(90deg); }
+    .pocket-wall-r { right: 0; transform-origin: right center; transform: rotateY(-90deg); }
+    .pocket-door-sm .pocket-wall-l, .pocket-door-sm .pocket-wall-r { width: 9px; top: 6px; bottom: 6px; }
+    .pocket-door-sm::before { border-width: 5px; border-top-width: 7px; border-bottom-width: 6px; }
+    .pocket-door-sm::after { top: 2.5px; width: 22px; height: 2px; }
+
+    /* ---------- TP-7 BRUSHED ALUMINUM WHEEL (MATTE, NO GLOW) ---------- */
+    .tp7-well {
+      width: 58px; height: 58px; border-radius: 999px;
+      background: rgba(0,0,0,0.22); padding: 2px;
+      box-shadow: inset 0 2px 5px rgba(0,0,0,0.55), 0 1px 0 var(--well-rim);
+      display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+    }
+    .tp7-well-sm { width: 40px; height: 40px; padding: 1.5px; }
+    .tp7-wheel {
+      width: 100%; height: 100%; border-radius: 999px;
+      background: conic-gradient(from 10deg, #e5e7ec, #9da2ad, #f2f3f6, #7a7f8a, #e2e4ea, #959aa6, #e5e7ec);
+      box-shadow: 0 3px 8px rgba(0,0,0,0.52), inset 0 1px 1.5px rgba(255,255,255,0.9), inset 0 0 0 2px rgba(0,0,0,0.18);
+      position: relative; cursor: pointer; display: flex; align-items: center; justify-content: center;
+      will-change: transform;
+    }
+    .tp7-ring-groove { position: absolute; inset: 5px; border-radius: 999px; border: 1px solid rgba(0,0,0,0.14); pointer-events: none; }
+    .tp7-center { width: 14px; height: 14px; border-radius: 999px; background: #1b1d22; border: 1px solid rgba(255,255,255,0.38); position: relative; }
+    .tp7-well-sm .tp7-center { width: 10px; height: 10px; }
+    .tp7-center::after { content: ""; position: absolute; top: 2px; left: 50%; width: 2.5px; height: 2.5px; transform: translateX(-50%); border-radius: 999px; background: var(--accent); }
+    .tp7-dimple {
+      position: absolute; top: 7px; left: 50%; transform: translateX(-50%);
+      width: 11px; height: 11px; border-radius: 999px;
+      background: radial-gradient(circle at 62% 68%, #f7f8fa 0%, #9095a0 52%, #4a4e57 100%);
+      box-shadow: inset 0 1.5px 2.5px rgba(0,0,0,0.58);
+    }
+    .tp7-well-sm .tp7-dimple { top: 4.5px; width: 7.5px; height: 7.5px; }
+    /* TP-7 rotation driven continuously by rAF so pause/stop never resets angle! */
+
+    /* ---------- 3-DIGIT ROLLING DRUM ODOMETER + SLIDE A/B ---------- */
+    .odometer {
+      background: var(--odo-bg); border: 1px solid rgba(0,0,0,0.52); border-radius: 5px;
+      box-shadow: inset 0 2px 4px rgba(0,0,0,0.85), 0 1px 0 var(--well-rim);
+      display: inline-flex; gap: 1.5px; padding: 2px;
+      cursor: pointer;
+    }
+    .odo-drum {
+      width: 12px; height: 14px; border-radius: 2px;
+      background: var(--odo-tile);
+      box-shadow: inset 0 0 0 0.5px rgba(255,255,255,0.06);
+      position: relative; overflow: hidden;
+    }
+    /* Cylindrical drum shading: dark curved top/bottom + soft matte sheen */
+    .odo-drum::after {
+      content: ""; position: absolute; inset: 0; pointer-events: none;
+      background: linear-gradient(
+        180deg,
+        rgba(0,0,0,0.74) 0%,
+        rgba(0,0,0,0.22) 20%,
+        rgba(255,255,255,0.06) 44%,
+        rgba(255,255,255,0.02) 55%,
+        rgba(0,0,0,0.24) 80%,
+        rgba(0,0,0,0.78) 100%
+      );
+    }
+    .odo-strip {
+      display: flex; flex-direction: column;
+      will-change: transform;
+      transform: translateY(0px);
+      transition: transform 0.65s cubic-bezier(0.35, 0.05, 0.25, 1);
+    }
+    .odo-strip span {
+      height: 14px; line-height: 14px; text-align: center; flex-shrink: 0;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 9px; font-weight: 800; color: #f0eee8;
+      font-variant-numeric: tabular-nums;
+    }
+    .ab-group { display: flex; align-items: center; gap: 4px; cursor: pointer; }
+    .ab-letter { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 7.5px; font-weight: 800; color: var(--slide-ink-off); transition: color 0.2s ease; }
+    .ab-group[data-side="A"] .ab-a, .ab-group[data-side="B"] .ab-b { color: var(--slide-ink-on); }
+    .slide-track {
+      width: 34px; height: 15px; border-radius: 999px; background: var(--slide-bg);
+      border: 1px solid rgba(0,0,0,0.34); box-shadow: inset 0 1.5px 3px rgba(0,0,0,0.52), 0 1px 0 var(--well-rim);
+      position: relative;
+    }
+    .slide-thumb {
+      position: absolute; top: 1.5px; left: 1.5px; width: 14px; height: 10px; border-radius: 999px;
+      background: var(--slide-thumb); box-shadow: 0 1px 2px rgba(0,0,0,0.5), inset 0 1px 0 rgba(255,255,255,0.22);
+      transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .ab-group[data-side="B"] .slide-thumb { transform: translateX(15px); }
+
+    /* ---------- TXT BUTTON & SILKSCREEN ---------- */
+    .txt-wrap { display: flex; flex-direction: column; align-items: center; gap: 3px; }
+    .silk-label { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 7px; font-weight: 800; letter-spacing: 0.14em; color: var(--ink-dim); line-height: 1; }
+    .btn-txt {
+      width: 34px; height: 34px; display: flex; align-items: center; justify-content: center;
+      position: relative; cursor: pointer; color: var(--round-ink);
+      transition: transform 0.08s ease, box-shadow 0.08s ease, border-radius 0.2s ease, background 0.2s ease;
+    }
+    .btn-txt svg { position: relative; z-index: 1; }
+    .btn-txt:active { transform: translateY(1.5px); }
+
+    .transport-bar {
+      display: flex; align-items: center; width: 100%; height: 36px;
+      transition: all 0.2s ease;
+    }
+    .t-key {
+      display: flex; align-items: center; justify-content: center;
+      position: relative; cursor: pointer;
+      transition: transform 0.08s ease, box-shadow 0.08s ease, border-radius 0.2s ease, background 0.2s ease;
+    }
+    .t-key svg, .t-key .play-glyph { position: relative; z-index: 1; }
+    .t-ind { position: absolute; pointer-events: none; z-index: 2; transition: background 0.2s ease; }
+
+    /* ---- STYLE 1: BRAUN PIANO (tightly coupled block with chamfered lip) ---- */
+    [data-keys="piano"] .transport-bar {
+      background: var(--key-well-bg);
+      padding: 2px; gap: 1.5px; border-radius: 7px;
+      box-shadow: inset 0 2px 4px rgba(0,0,0,0.6), 0 1px 0 var(--well-rim);
+    }
+    [data-keys="piano"] .t-key {
+      background: var(--key-bg);
+      border: 1px solid rgba(0,0,0,0.45);
+      border-radius: 3px;
+      color: var(--key-ink);
+      box-shadow: inset 0 1px 0 var(--key-hi), inset 0 -4px 0 rgba(0,0,0,0.28);
+    }
+    [data-keys="piano"] .t-key:first-child { border-radius: 5px 2px 2px 5px; }
+    [data-keys="piano"] .t-key:last-child  { border-radius: 2px 5px 5px 2px; }
+    [data-keys="piano"] .t-key:active { transform: translateY(1.5px); box-shadow: inset 0 1px 2px rgba(0,0,0,0.5); }
+    [data-keys="piano"][data-state="playing"] .t-key-play {
+      transform: translateY(1.5px);
+      background: linear-gradient(180deg, rgba(0,0,0,0.12), rgba(0,0,0,0.02)), var(--key-bg);
+      box-shadow: inset 0 2px 3px rgba(0,0,0,0.48), inset 0 -1.5px 0 rgba(0,0,0,0.25);
+    }
+    [data-keys="piano"] .t-ind {
+      top: 4px; left: 50%; transform: translateX(-50%);
+      width: 10px; height: 2.5px; border-radius: 1px;
+      background: rgba(140,144,152,0.3);
+    }
+    [data-keys="piano"][data-state="playing"] .t-ind { background: var(--accent); }
+    [data-keys="piano"][data-state="paused"] .t-ind  { background: var(--accent-muted); }
+    [data-keys="piano"] .btn-txt {
+      border-radius: 999px;
+      background: var(--round-bg);
+      border: 1px solid var(--round-border);
+      box-shadow: 0 2.5px 0 var(--round-shadow), 0 4px 6px rgba(0,0,0,0.25), inset 0 1px 0 rgba(255,255,255,0.45);
+    }
+    [data-keys="piano"] .btn-txt:active { box-shadow: 0 0.5px 0 var(--round-shadow); }
+
+    /* ---- STYLE 2: TE KEYCAPS (separate square-rounded caps with concave dish) ---- */
+    [data-keys="keycaps"] .transport-bar {
+      gap: 3.5px; padding: 0; background: transparent; box-shadow: none;
+    }
+    [data-keys="keycaps"] .t-key {
+      background: var(--key-bg);
+      border: 1px solid var(--key-border);
+      border-radius: 10px;
+      color: var(--key-ink);
+      box-shadow: 0 3px 0 var(--key-shadow), 0 4px 7px rgba(0,0,0,0.28), inset 0 1px 0 var(--key-hi);
+    }
+    [data-keys="keycaps"] .t-key::before {
+      content: ""; position: absolute; width: 18px; height: 18px; border-radius: 999px;
+      background: var(--key-dish); box-shadow: inset 0 1.5px 2.5px rgba(0,0,0,0.28);
+    }
+    [data-keys="keycaps"] .t-key-play::before { width: 22px; height: 22px; }
+    [data-keys="keycaps"] .t-key-sm::before { width: 17px; height: 17px; }
+    [data-keys="keycaps"] .t-key:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--key-shadow); }
+    [data-keys="keycaps"][data-state="playing"] .t-key-play {
+      transform: translateY(1.5px);
+      box-shadow: 0 1.5px 0 var(--key-shadow), inset 0 1px 2px rgba(0,0,0,0.32);
+    }
+    [data-keys="keycaps"] .t-ind,
+    [data-keys="keycaps"] .txt-pip { display: none !important; }
+    [data-keys="keycaps"] .btn-txt {
+      border-radius: 10px;
+      background: var(--round-bg);
+      border: 1px solid var(--round-border);
+      box-shadow: 0 2.5px 0 var(--round-shadow), 0 4px 6px rgba(0,0,0,0.25), inset 0 1px 0 rgba(255,255,255,0.45);
+    }
+    [data-keys="keycaps"] .btn-txt::before {
+      content: ""; position: absolute; inset: 4px; border-radius: 999px;
+      background: var(--round-dish); box-shadow: inset 0 1px 2px rgba(0,0,0,0.2);
+    }
+    [data-keys="keycaps"] .btn-txt:active { box-shadow: 0 0.5px 0 var(--round-shadow); }
+
+    /* ---- STYLE 3: METAL FLUSH (CNC brushed metal, chamfer & laser etch, zero glow) ---- */
+    [data-keys="flush"] .transport-bar {
+      background: var(--flush-well);
+      padding: 2px; gap: 1.5px; border-radius: 7px;
+      box-shadow: inset 0 2px 4px rgba(0,0,0,0.58), 0 1px 0 var(--well-rim);
+    }
+    [data-keys="flush"] .t-key {
+      background: var(--flush-bg);
+      border: 1px solid var(--flush-border);
+      border-radius: 3px;
+      color: var(--flush-ink);
+      box-shadow:
+        inset 0 1px 0 var(--flush-hi),
+        inset 1px 0 0 rgba(255,255,255,0.28),
+        inset 0 -1px 0 var(--flush-lo),
+        0 1px 1px rgba(0,0,0,0.25);
+    }
+    [data-keys="flush"] .t-key:first-child { border-radius: 5px 2px 2px 5px; }
+    [data-keys="flush"] .t-key:last-child  { border-radius: 2px 5px 5px 2px; }
+    [data-keys="flush"] .t-key svg, [data-keys="flush"] .t-key .play-glyph {
+      filter: var(--flush-etch);
+    }
+    [data-keys="flush"] .t-key:active {
+      transform: translateY(1px);
+      background: var(--flush-bg-pressed);
+      box-shadow: inset 0 1.5px 3px rgba(0,0,0,0.34), inset 0 -1px 0 rgba(255,255,255,0.16);
+    }
+    [data-keys="flush"][data-state="playing"] .t-key-play {
+      background: var(--flush-bg-pressed);
+      transform: translateY(1px);
+      box-shadow: inset 0 2px 4px rgba(0,0,0,0.34), inset 0 -1px 0 rgba(255,255,255,0.14);
+    }
+    /* Tiny recessed mechanical color flag window (NO LED) */
+    [data-keys="flush"] .t-ind {
+      top: 4px; left: 50%; transform: translateX(-50%);
+      width: 11px; height: 3.5px; border-radius: 1px;
+      background: rgba(0,0,0,0.32);
+      border: 0.5px solid rgba(0,0,0,0.42);
+      box-shadow: inset 0 1px 1.5px rgba(0,0,0,0.58);
+    }
+    [data-keys="flush"][data-state="playing"] .t-ind { background: var(--accent); box-shadow: inset 0 0.5px 0 rgba(255,255,255,0.32); }
+    [data-keys="flush"][data-state="paused"] .t-ind  { background: var(--accent-muted); }
+
+    /* Recessed CNC metal capsule for Lyrics (balanced next to TP-7 wheel) */
+    [data-keys="flush"] .btn-txt {
+      width: 40px; height: 32px; border-radius: 7px;
+      background: var(--flush-bg);
+      border: 1px solid var(--flush-border);
+      color: var(--flush-ink);
+      box-shadow:
+        0 0 0 1px var(--flush-well),
+        inset 0 1px 0 var(--flush-hi),
+        inset 0 -1px 0 var(--flush-lo),
+        0 1.5px 0 var(--well-rim);
+    }
+    [data-keys="flush"] .btn-txt svg,
+    [data-keys="flush"] .btn-txt .lyrics-word { filter: var(--flush-etch); }
+    [data-keys="flush"] .btn-txt:active {
+      background: var(--flush-bg-pressed);
+      transform: translateY(1px);
+      box-shadow: 0 0 0 1px var(--flush-well), inset 0 1.5px 3px rgba(0,0,0,0.32);
+    }
+    .lyrics-glyph { display: flex; align-items: center; justify-content: center; line-height: 1; }
+    .lyrics-word {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-weight: 800; letter-spacing: 0.08em; line-height: 1;
+      position: relative; z-index: 1;
+    }
+
+    /* ---------- 4x2 RIGHT PANEL CSS GRID & 4 LYRICS BUTTON LAYOUTS ---------- */
+    .right-panel-4 {
+      width: 118px; flex-shrink: 0;
+      display: grid;
+      grid-template-columns: 58px 1fr;
+      grid-template-rows: 60px 1fr 30px 1fr 34px;
+      grid-template-areas:
+        "wheel txt"
+        ".     ."
+        "min   side"
+        ".     ."
+        "trans trans";
+      column-gap: 4px;
+      padding: 2px 2px 2px 4px;
+    }
+    .rp-wheel { grid-area: wheel; align-self: center; justify-self: start; }
+    .rp-min   { grid-area: min; display: flex; flex-direction: column; align-items: center; gap: 3px; align-self: end; justify-self: start; }
+    .rp-side  { grid-area: side; display: flex; flex-direction: column; align-items: center; gap: 3px; align-self: end; justify-self: end; }
+    .rp-txt   { grid-area: txt; align-self: center; justify-self: center; }
+    .rp-trans { grid-area: trans; align-self: end; width: 100%; }
+
+    [data-txt-layout="bar"] .right-panel-4 {
+      grid-template-columns: 58px 1fr;
+      grid-template-rows: 29px 29px 1fr 22px 7px 34px;
+      grid-template-areas:
+        "wheel min"
+        "wheel side"
+        ".     ."
+        "txt   txt"
+        ".     ."
+        "trans trans";
+    }
+    [data-txt-layout="bar"] .rp-min  { justify-self: end; align-self: start; gap: 2px; }
+    [data-txt-layout="bar"] .rp-side { justify-self: end; align-self: end; gap: 2px; }
+    [data-txt-layout="bar"] .rp-side .ab-group { height: 15px !important; }
+
+    .txt-pip {
+      display: none;
+      position: absolute; top: 6px; left: 50%; transform: translateX(-50%);
+      width: 8px; height: 2.5px; border-radius: 1px;
+      background: var(--accent);
+      box-shadow: inset 0 0.5px 0 rgba(255,255,255,0.32);
+      pointer-events: none; z-index: 2;
+    }
+
+    /* Variant 1: Bar (full-width slim key right above transport) */
+    [data-txt-layout="bar"] .btn-txt {
+      width: 100% !important; height: 22px !important; border-radius: 5px !important;
+      justify-self: stretch; gap: 5px;
+    }
+    [data-txt-layout="bar"][data-keys="keycaps"] .btn-txt {
+      border-radius: 7px !important;
+    }
+
+    /* Variant 2: Round (echoes TP-7 wheel) */
+    [data-txt-layout="round"] .btn-txt {
+      width: 36px !important; height: 36px !important; border-radius: 999px !important;
+      box-shadow:
+        0 0 0 1px var(--flush-well),
+        inset 0 1.5px 3px rgba(255,255,255,0.5),
+        inset 0 -1.5px 3px rgba(0,0,0,0.16),
+        0 1.5px 0 var(--well-rim);
+    }
+
+    /* Variant 3: Tall (vertical Braun control key with matte accent pip) */
+    [data-txt-layout="tall"] .btn-txt {
+      width: 34px !important; height: 54px !important; border-radius: 7px !important;
+      padding-top: 6px;
+    }
+    [data-txt-layout="tall"] .txt-pip { display: block; }
+
+    /* Variant 4: Accent (matte terracotta hero key, zero neon glow) */
+    [data-txt-layout="accent"] .btn-txt {
+      width: 36px !important; height: 36px !important; border-radius: 999px !important;
+      background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 88%, #ffffff 12%) 0%, var(--accent) 55%, color-mix(in srgb, var(--accent) 80%, #000000 20%) 100%) !important;
+      color: #f7f5f0 !important;
+      border-color: rgba(0,0,0,0.34) !important;
+      box-shadow:
+        0 0 0 1px rgba(0,0,0,0.38),
+        inset 0 1px 0 rgba(255,255,255,0.34),
+        inset 0 -1.5px 0 rgba(0,0,0,0.22),
+        0 2px 4px rgba(0,0,0,0.28) !important;
+    }
+    [data-txt-layout="accent"] .btn-txt svg,
+    [data-txt-layout="accent"] .btn-txt .lyrics-word {
+      filter: none !important;
+    }
+
+    /* ---------- AUTHENTIC CHASSIS DETAILS (NO GLOW, NO CLUTTER) ---------- */
+    .chassis-brand {
+      position: absolute; top: 3.5px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 5.5px; font-weight: 800; letter-spacing: 0.2em; line-height: 1;
+      color: var(--ink-dim); pointer-events: none;
+    }
+    .chassis-brand-sm { top: 2.5px; font-size: 5px; letter-spacing: 0.16em; }
+
+    /* Braun speaker/vent micro-perforation grille (clean single row) */
+    .braun-grille {
+      display: grid; grid-template-columns: repeat(7, 2px); gap: 3px;
+      pointer-events: none;
+    }
+    .braun-grille-sm { grid-template-columns: repeat(5, 1.5px); gap: 2.5px; }
+    .braun-grille i {
+      width: 2px; height: 2px; border-radius: 999px;
+      background: var(--perf-hole);
+      box-shadow: 0 0.5px 0 var(--perf-hi);
+      display: block;
+    }
+    .braun-grille-sm i { width: 1.5px; height: 1.5px; }
+
+    /* Subtle Braun / Walkman / TE chassis micro-decor (zero glow, zero bolts) */
+    .chassis-dot {
+      width: 3.5px; height: 3.5px; border-radius: 999px;
+      background: var(--accent);
+      box-shadow: inset 0 0.7px 0.8px rgba(0,0,0,0.42), 0 0.5px 0 rgba(255,255,255,0.28);
+      flex-shrink: 0;
+    }
+    .chassis-dot-sm { width: 2.5px; height: 2.5px; }
+    .chassis-spec {
+      position: absolute; bottom: 3px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 4.5px; font-weight: 800; letter-spacing: 0.16em; line-height: 1;
+      color: var(--ink-dim); opacity: 0.78; pointer-events: none;
+    }
+    .side-grip {
+      position: absolute; left: 2.5px; top: 68px;
+      display: flex; flex-direction: column; gap: 3px;
+      pointer-events: none; z-index: 12;
+    }
+    .side-grip i {
+      width: 3px; height: 1.2px; border-radius: 1px;
+      background: rgba(0,0,0,0.34);
+      box-shadow: 0 0.6px 0 rgba(255,255,255,0.28);
+      display: block;
+    }
+    .side-grip-sm { left: 2px; top: 44px; gap: 2.5px; }
+    .side-grip-sm i { width: 2.4px; height: 1px; }
+    .side-wheel {
+      position: absolute; left: calc(100% - 0.5px); top: 64px;
+      width: 5.5px; height: 34px; padding: 0;
+      border: 0.5px solid rgba(0,0,0,0.48); border-left: 0;
+      border-radius: 0 5.5px 5.5px 0 / 0 17px 17px 0;
+      overflow: hidden;
+      background: linear-gradient(90deg, #525761 0%, #c8ced8 46%, #7d8492 100%);
+      box-shadow: inset 1.2px 0 1.8px rgba(0,0,0,0.62), 1.5px 1px 3px rgba(0,0,0,0.44);
+      cursor: ns-resize; z-index: 15; touch-action: none;
+      transition: filter 0.14s ease;
+    }
+    .side-wheel:hover { filter: brightness(1.06); }
+    .side-wheel svg { display: block; width: 100%; height: 100%; pointer-events: none; }
+    .side-wheel-sm {
+      top: 118px; width: 4.5px; height: 24px;
+      border-radius: 0 4.5px 4.5px 0 / 0 12px 12px 0;
+    }
+
+    /* ---------- NATIVE DARK-STUDIO «ВОЛНА» WIDGET SETTINGS ---------- */
+    .manual-backdrop {
+      position: fixed; inset: 0; z-index: 90;
+      display: none; align-items: center; justify-content: center;
+      padding: 16px;
+      background: rgba(5, 6, 9, 0.78);
+      backdrop-filter: blur(6px);
+    }
+    .manual-backdrop.open { display: flex; }
+    .manual-booklet {
+      width: 100%; max-width: 448px; max-height: 92vh;
+      overflow-y: auto;
+      background: #12141a;
+      color: #f3f4f8;
+      border: 1px solid rgba(255,255,255,0.09);
+      border-radius: 18px;
+      box-shadow: 0 28px 64px rgba(0,0,0,0.72);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    .mb-header {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      padding: 15px 18px 13px;
+      border-bottom: 1px solid rgba(255,255,255,0.07);
+      background: #12141a;
+      position: sticky; top: 0; z-index: 4;
+    }
+    .mb-title {
+      font-size: 16px; font-weight: 700; letter-spacing: -0.01em; color: #f3f4f8;
+      line-height: 1.2;
+    }
+    .mb-sub {
+      font-size: 11.5px; font-weight: 500; color: #8c919e; margin-top: 2px;
+    }
+    .mb-close {
+      width: 30px; height: 30px; border-radius: 999px;
+      border: 1px solid rgba(255,255,255,0.10);
+      background: rgba(255,255,255,0.06); color: #d6d9e2;
+      font-size: 13px; font-weight: 700; line-height: 1;
+      display: flex; align-items: center; justify-content: center;
+      cursor: pointer; flex-shrink: 0;
+    }
+    .mb-close:hover { background: rgba(255,255,255,0.14); color: #ffffff; }
+    .mb-preview-sec {
+      padding: 14px 16px 12px;
+      border-bottom: 1px solid rgba(255,255,255,0.06);
+    }
+    .mb-preview-wrap {
+      background: #0a0b0f;
+      border: 1px solid rgba(255,255,255,0.06);
+      border-radius: 14px;
+      padding: 16px 14px;
+      display: flex; align-items: center; justify-content: center;
+      overflow: hidden;
+      box-shadow: inset 0 2px 12px rgba(0,0,0,0.55);
+    }
+    #manualPreviewStage.stage-wrap {
+      position: relative;
+      display: flex; align-items: center; justify-content: center;
+      padding: 0; margin: 0; width: auto; min-height: 0;
+      border: none; border-radius: 0;
+      background: transparent; box-shadow: none;
+    }
+    #manualPreviewSlot {
+      transform-origin: center;
+      display: flex; align-items: center; justify-content: center;
+    }
+    @media (max-width: 440px) {
+      #manualPreviewSlot { transform: scale(0.82); }
+      .mb-preview-wrap { padding: 4px 6px; height: 158px; }
+    }
+    #manualPreviewSlot .deck-shell * { pointer-events: none; }
+    #manualPreviewSlot .bay-4,
+    #manualPreviewSlot .ab-group,
+    #manualPreviewSlot .btn-txt,
+    #manualPreviewSlot .side-wheel {
+      pointer-events: auto;
+      cursor: pointer;
+    }
+    #manualPreviewStage[data-guide="cassette"] .bay-4,
+    #manualPreviewStage[data-guide="ab"] .ab-group,
+    #manualPreviewStage[data-guide="lyrics"] .btn-txt,
+    #manualPreviewStage[data-guide="wheel"] .side-wheel {
+      box-shadow: 0 0 0 2px #FFD600, 0 0 12px rgba(255,214,0,0.38);
+      border-radius: 6px;
+      z-index: 20;
+    }
+    #manualPreviewStage[data-guide="wheel"] .side-wheel {
+      border-radius: 0 6px 6px 0;
+    }
+    .mb-guide-bar {
+      display: flex; flex-wrap: wrap; gap: 6px;
+      margin-top: 10px;
+    }
+    .mb-guide-chip {
+      padding: 4px 10px; border-radius: 999px;
+      border: 1px solid rgba(255,255,255,0.10);
+      background: rgba(255,255,255,0.05);
+      color: #b5bac7; font-size: 11px; font-weight: 600;
+      cursor: pointer; transition: background 0.12s ease, border-color 0.12s ease, color 0.12s ease;
+    }
+    .mb-guide-chip:hover { border-color: rgba(255,255,255,0.28); color: #f3f4f8; }
+    .mb-guide-chip.active {
+      background: #FFD600; border-color: #FFD600; color: #111216;
+    }
+    .mb-guide-text {
+      font-size: 12px; line-height: 1.42; color: #9ea4b2;
+      margin-top: 8px; min-height: 34px;
+    }
+    .mb-sec {
+      padding: 13px 16px;
+      border-bottom: 1px solid rgba(255,255,255,0.06);
+    }
+    .mb-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      flex-wrap: wrap;
+    }
+    .mb-row + .mb-row { margin-top: 10px; }
+    .mb-row-label {
+      font-size: 12px; font-weight: 600; color: #a7adb9;
+      min-width: 90px;
+    }
+    .mb-opts { display: flex; flex-wrap: wrap; gap: 6px; }
+    .mb-opt {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 5px 11px; border-radius: 999px;
+      border: 1px solid rgba(255,255,255,0.11);
+      background: rgba(255,255,255,0.05);
+      color: #e4e7ee; font-size: 11.5px; font-weight: 600;
+      cursor: pointer; transition: background 0.12s ease, border-color 0.12s ease, color 0.12s ease;
+    }
+    .mb-opt:hover { border-color: rgba(255,255,255,0.28); background: rgba(255,255,255,0.09); }
+    .mb-opt.active {
+      background: #FFD600; color: #111216; border-color: #FFD600;
+    }
+    .mb-swatch {
+      width: 9px; height: 9px; border-radius: 999px; flex-shrink: 0;
+      border: 1px solid rgba(255,255,255,0.28);
+    }
+    .mb-opt.active .mb-swatch { border-color: rgba(17,18,22,0.35); }
+    .mb-wear-head {
+      display: flex; align-items: baseline; justify-content: space-between; gap: 8px;
+      margin-bottom: 8px;
+    }
+    .mb-wear-title { font-size: 12px; font-weight: 600; color: #a7adb9; }
+    .mb-wear-now { font-size: 11px; font-weight: 700; color: #FFD600; }
+    .mb-wear-track {
+      display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px;
+    }
+    @media (max-width: 440px) { .mb-wear-track { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    .mb-wear-step {
+      padding: 7px 8px; border-radius: 10px;
+      border: 1px solid rgba(255,255,255,0.08);
+      background: rgba(255,255,255,0.03);
+      cursor: default; user-select: none;
+    }
+    .mb-wear-step span {
+      display: block; font-size: 10px; font-weight: 600; color: #7e8492;
+      font-variant-numeric: tabular-nums;
+    }
+    .mb-wear-step strong {
+      display: block; font-size: 11px; font-weight: 600; color: #d6dae3; margin-top: 2px;
+    }
+    .mb-wear-step.current {
+      background: rgba(255,214,0,0.12);
+      border-color: #FFD600;
+    }
+    .mb-wear-step.current span { color: #e8c72e; }
+    .mb-wear-step.current strong { color: #FFD600; }
+    .mb-note {
+      font-size: 11px; line-height: 1.42; color: #7f8594; margin-top: 8px;
+    }
+    .mb-footer {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 12px 16px;
+      background: rgba(255,255,255,0.02);
+      flex-wrap: wrap;
+    }
+    .mb-foot-txt {
+      font-size: 11px; font-weight: 500; color: #8c919e;
+    }
+    .mb-done {
+      padding: 8px 16px; border-radius: 999px;
+      background: #FFD600; color: #111216;
+      font-size: 12px; font-weight: 700;
+      cursor: pointer; flex-shrink: 0; border: none;
+    }
+    .mb-done:hover { background: #ffe033; }
+    .bay-catch {
+      position: absolute; bottom: 3.5px; left: 104px;
+      width: 24px; height: 3px; border-radius: 999px;
+      background: rgba(0,0,0,0.38);
+      box-shadow: inset 0 1px 1.2px rgba(0,0,0,0.6), 0 0.6px 0 rgba(255,255,255,0.24);
+      pointer-events: none; z-index: 12;
+    }
+    .door-notch {
+      position: absolute; top: 0; left: 50%; transform: translateX(-50%);
+      width: 0; height: 0;
+      border-left: 3px solid transparent;
+      border-right: 3px solid transparent;
+      border-top: 3px solid var(--ink-dim);
+      opacity: 0.72; pointer-events: none; z-index: 4;
+    }
+    .door-notch-sm {
+      border-left-width: 2.5px; border-right-width: 2.5px; border-top-width: 2.5px;
+    }
+    [data-wear="vintage"] .cass-label-4,
+    [data-wear="vintage"] .cass-label-2 {
+      box-shadow: inset 0 0 8px rgba(156,118,52,0.22), inset 0 1px 0 rgba(255,255,255,0.45);
+    }
+
+    /* Fine radial tick bezel around TP-7 wheel */
+    .tp7-ring-wrap { position: relative; flex-shrink: 0; }
+    .tp7-scale {
+      position: absolute; inset: -3px; border-radius: 999px; pointer-events: none;
+      background: repeating-conic-gradient(from -150deg, var(--ink-dim) 0deg 1.6deg, transparent 1.6deg 30deg);
+      -webkit-mask: radial-gradient(circle, transparent 67%, #000 68% 72%, transparent 73%);
+      mask: radial-gradient(circle, transparent 67%, #000 68% 72%, transparent 73%);
+      opacity: 0.72;
+    }
+    .tp7-scale-sm { inset: -2.5px; }
+
+    /* Miniature mechanical EJECT metal key (icon only, legend sits on chassis) */
+    .eject-pill {
+      width: 42px; height: 17px; padding: 0; border-radius: 5px;
+      background: var(--flush-bg);
+      border: 1px solid var(--flush-border);
+      color: var(--flush-ink);
+      box-shadow:
+        0 0 0 1.5px var(--flush-well),
+        inset 0 1px 0 var(--flush-hi),
+        inset 0 -1px 0 var(--flush-lo),
+        0 1.5px 0 var(--well-rim);
+      display: flex; align-items: center; justify-content: center;
+      cursor: pointer; transition: transform 0.08s ease;
+    }
+    .eject-pill svg { filter: var(--flush-etch); }
+    .eject-pill:active {
+      transform: translateY(1px);
+      background: var(--flush-bg-pressed);
+      box-shadow: 0 0 0 1.5px var(--flush-well), inset 0 1.5px 3px rgba(0,0,0,0.32);
+    }
+    .eject-pill-sm {
+      width: 24px; height: 13px; border-radius: 3.5px;
+      box-shadow: 0 0 0 1px var(--flush-well), inset 0 1px 0 var(--flush-hi), inset 0 -1px 0 var(--flush-lo);
+    }
+
+    /* Unified compact sizing for Lyrics key in alternate button modes */
+    [data-keys="piano"] .btn-txt {
+      width: 36px; height: 36px; border-radius: 999px;
+    }
+    [data-keys="keycaps"] .btn-txt {
+      width: 38px; height: 34px; border-radius: 9px;
+    }
+    [data-keys="keycaps"] .btn-txt::before { display: none; }
+    .aux-label {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 5.5px; font-weight: 800; letter-spacing: 0.16em; line-height: 1;
+      color: var(--ink-dim); text-align: center; height: 6px;
+    }
+
+    /* Small 2x2 override */
+    .transport-bar-sm { height: 23px !important; }
+    [data-keys="piano"] .transport-bar-sm { padding: 1.5px; gap: 1px; border-radius: 5px; }
+    [data-keys="keycaps"] .transport-bar-sm { gap: 4px; }
+    [data-keys="flush"] .transport-bar-sm { gap: 2.5px; }
+
+    .chip-active { background: var(--foreground) !important; color: var(--background) !important; }
+    .stage-pill-active { background: #ffffff !important; color: #121316 !important; border-color: #ffffff !important; }
+
+    .click-badge {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 10px; opacity: 0; transform: translateY(2px);
+      transition: opacity 0.16s ease, transform 0.16s ease;
+    }
+    .click-badge.show { opacity: 1; transform: translateY(0); }
+
+    /* ---------- SUBTLE PATINA / MICRO-SCRATCH OVERLAYS ---------- */
+    .wear-overlay {
+      position: absolute; inset: 0; width: 100%; height: 100%;
+      pointer-events: none; z-index: 20; border-radius: 22px; overflow: hidden;
+    }
+    .door-wear, .cass-wear {
+      position: absolute; inset: 0; width: 100%; height: 100%;
+      pointer-events: none;
+    }
+    .door-wear { z-index: 2; border-radius: 12px; }
+    .cass-wear { z-index: 6; border-radius: inherit; }
+
+    /* ---------- 6 AUTHENTIC REAL-MANUFACTURER CASSETTE REPLICAS ---------- */
+    .cass-label-stripe { height: 5px; }
+    .cass-label-2 .cass-label-stripe { height: 3px; }
+
+    /* 1. TDK D90 (graphite shell + cream-silver label + black / gold-yellow / red stripe) */
+    [data-cass="tdk"] .cartridge-body {
+      background: linear-gradient(180deg, #2d3038 0%, #202228 50%, #15171c 100%);
+      border-color: rgba(255,255,255,0.14);
+    }
+    [data-cass="tdk"] .cass-top-face { background: linear-gradient(180deg, #353841 0%, #1c1e24 100%); }
+    [data-cass="tdk"] .cass-side-l, [data-cass="tdk"] .cass-side-r {
+      background:
+        linear-gradient(90deg, transparent 44%, rgba(255,255,255,0.14) 49%, rgba(0,0,0,0.48) 51%, transparent 56%),
+        linear-gradient(180deg, #31343d 0%, #1e2026 52%, #131519 100%);
+    }
+    [data-cass="tdk"] .cass-bridge-4, [data-cass="tdk"] .cass-bridge-2 { background: linear-gradient(180deg, #24272f 0%, #14161b 100%); }
+    [data-cass="tdk"] .cass-label-4, [data-cass="tdk"] .cass-label-2 {
+      background: linear-gradient(180deg, #f3f2ee 0%, #e4e3dc 100%);
+      border-color: rgba(0,0,0,0.34);
+    }
+    [data-cass="tdk"] .cass-label-stripe {
+      background: linear-gradient(90deg, #18191d 0% 38%, #e8b824 38% 68%, #d6382b 68% 100%);
+    }
+    [data-cass="tdk"] [data-side="B"] .cass-label-4,
+    [data-cass="tdk"] [data-side="B"] .cass-label-2 {
+      background: linear-gradient(180deg, #23252b 0%, #16181c 100%);
+      border-color: rgba(232,184,36,0.36);
+    }
+    [data-cass="tdk"] .reel-hub { background: radial-gradient(circle, transparent 0 42%, #f1efe9 43% 88%, #b9b6ae 89% 100%); }
+
+    /* 2. Maxell XLII (charcoal-black shell + iconic black/gold pinstripe label) */
+    [data-cass="maxell"] .cartridge-body {
+      background: linear-gradient(180deg, #202227 0%, #141519 52%, #0c0d10 100%);
+      border-color: rgba(212,175,82,0.34);
+    }
+    [data-cass="maxell"] .cass-top-face { background: linear-gradient(180deg, #2a2c32 0%, #141518 100%); border-color: rgba(212,175,82,0.28); }
+    [data-cass="maxell"] .cass-side-l, [data-cass="maxell"] .cass-side-r {
+      background:
+        linear-gradient(90deg, transparent 44%, rgba(212,175,82,0.38) 49%, rgba(0,0,0,0.65) 51%, transparent 56%),
+        linear-gradient(180deg, #25272d 0%, #141519 52%, #0b0c0f 100%);
+      border-top-color: rgba(212,175,82,0.28);
+    }
+    [data-cass="maxell"] .cass-bridge-4, [data-cass="maxell"] .cass-bridge-2 { background: linear-gradient(180deg, #1a1b1f 0%, #0d0e11 100%); }
+    [data-cass="maxell"] .cass-label-4, [data-cass="maxell"] .cass-label-2 {
+      background:
+        repeating-linear-gradient(180deg, rgba(212,175,82,0.08) 0 1px, transparent 1px 5px),
+        linear-gradient(180deg, #1e1f24 0%, #111215 100%);
+      border-color: rgba(212,175,82,0.68);
+      box-shadow: inset 0 1px 0 rgba(235,205,130,0.28);
+    }
+    [data-cass="maxell"] .cass-label-stripe {
+      background: linear-gradient(180deg, #d4af52 0% 38%, #151619 38% 62%, #9c782c 62% 100%);
+    }
+    [data-cass="maxell"] .label-face-a .track-title { color: #f4e6c2 !important; }
+    [data-cass="maxell"] .label-face-a .track-artist { color: #d4af52 !important; }
+    [data-cass="maxell"] .label-face-a .cass-side-badge,
+    [data-cass="maxell"] .label-face-a span.bg-\[\#202226\] { background: #d4af52 !important; color: #141518 !important; }
+    [data-cass="maxell"] .cass-label-lines { opacity: 0.14; filter: invert(1); }
+    [data-cass="maxell"] [data-side="B"] .cass-label-4,
+    [data-cass="maxell"] [data-side="B"] .cass-label-2 {
+      background: linear-gradient(180deg, #272218 0%, #15130e 100%);
+      border-color: rgba(212,175,82,0.52);
+    }
+    [data-cass="maxell"] .reel-hub { background: radial-gradient(circle, transparent 0 42%, #8e949f 43% 88%, #545963 89% 100%); }
+
+    /* 3. Sony HF 90 (light smoked grey shell + crisp white label + bold red & thin blue stripe) */
+    [data-cass="sony"] .cartridge-body {
+      background: linear-gradient(180deg, rgba(96,100,110,0.86) 0%, rgba(64,67,75,0.82) 52%, rgba(44,47,54,0.86) 100%);
+      border-color: rgba(255,255,255,0.28);
+    }
+    [data-cass="sony"] .cass-top-face { background: linear-gradient(180deg, rgba(114,118,128,0.92) 0%, rgba(62,65,73,0.90) 100%); }
+    [data-cass="sony"] .cass-side-l, [data-cass="sony"] .cass-side-r {
+      background:
+        linear-gradient(90deg, transparent 44%, rgba(255,255,255,0.26) 49%, rgba(0,0,0,0.38) 51%, transparent 56%),
+        linear-gradient(180deg, rgba(108,112,122,0.92) 0%, rgba(64,67,75,0.90) 52%, rgba(42,45,52,0.92) 100%);
+    }
+    [data-cass="sony"] .cass-bridge-4, [data-cass="sony"] .cass-bridge-2 { background: linear-gradient(180deg, rgba(58,61,68,0.88) 0%, rgba(36,39,45,0.86) 100%); }
+    [data-cass="sony"] .cass-label-4, [data-cass="sony"] .cass-label-2 {
+      background: linear-gradient(180deg, #fbfbfa 0%, #efefeb 100%);
+      border-color: rgba(20,22,26,0.26);
+    }
+    [data-cass="sony"] .cass-label-stripe {
+      background: linear-gradient(90deg, #d9342b 0% 72%, #f4f4f2 72% 76%, #2b5ca8 76% 100%);
+    }
+    [data-cass="sony"] .label-face-a .track-title { color: #191b20 !important; }
+    [data-cass="sony"] .label-face-a .track-artist { color: #545963 !important; }
+    [data-cass="sony"] .label-face-a .cass-side-badge,
+    [data-cass="sony"] .label-face-a span.bg-\[\#202226\] { background: #d9342b !important; color: #ffffff !important; }
+    [data-cass="sony"] [data-side="B"] .cass-label-4,
+    [data-cass="sony"] [data-side="B"] .cass-label-2 {
+      background: linear-gradient(180deg, #1d222c 0%, #12151c 100%);
+      border-color: rgba(217,52,43,0.45);
+    }
+    [data-cass="sony"] .reel-hub { background: radial-gradient(circle, transparent 0 42%, #f3f3f0 43% 88%, #b6b9c0 89% 100%); }
+
+    /* 4. BASF CR II (smoked translucent black-emerald shell + emerald/black/silver chrome label) */
+    [data-cass="basf"] .cartridge-body {
+      background: linear-gradient(180deg, rgba(28,44,39,0.88) 0%, rgba(17,27,24,0.84) 52%, rgba(10,16,14,0.88) 100%);
+      border-color: rgba(23,153,100,0.34);
+    }
+    [data-cass="basf"] .cass-top-face { background: linear-gradient(180deg, rgba(35,56,49,0.92) 0%, rgba(16,26,23,0.90) 100%); border-color: rgba(23,153,100,0.28); }
+    [data-cass="basf"] .cass-side-l, [data-cass="basf"] .cass-side-r {
+      background:
+        linear-gradient(90deg, transparent 44%, rgba(23,153,100,0.36) 49%, rgba(0,0,0,0.52) 51%, transparent 56%),
+        linear-gradient(180deg, rgba(32,50,44,0.92) 0%, rgba(17,27,24,0.90) 52%, rgba(10,16,14,0.92) 100%);
+      border-top-color: rgba(23,153,100,0.28);
+    }
+    [data-cass="basf"] .cass-bridge-4, [data-cass="basf"] .cass-bridge-2 { background: linear-gradient(180deg, rgba(22,34,30,0.90) 0%, rgba(12,18,16,0.88) 100%); }
+    [data-cass="basf"] .cass-label-4, [data-cass="basf"] .cass-label-2 {
+      background: linear-gradient(180deg, #192622 0%, #101916 100%);
+      border-color: rgba(190,204,200,0.38);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.16);
+    }
+    [data-cass="basf"] .cass-label-stripe {
+      background: linear-gradient(90deg, #179964 0% 54%, #101414 54% 72%, #c9d1d0 72% 100%);
+    }
+    [data-cass="basf"] .label-face-a .track-title { color: #ecf6f2 !important; }
+    [data-cass="basf"] .label-face-a .track-artist { color: #67d1a4 !important; }
+    [data-cass="basf"] .label-face-a .cass-side-badge,
+    [data-cass="basf"] .label-face-a span.bg-\[\#202226\] { background: #179964 !important; color: #0c1713 !important; }
+    [data-cass="basf"] .cass-label-lines { opacity: 0.14; filter: invert(1); }
+    [data-cass="basf"] [data-side="B"] .cass-label-4,
+    [data-cass="basf"] [data-side="B"] .cass-label-2 {
+      background: linear-gradient(180deg, #12211b 0%, #0b1411 100%);
+      border-color: rgba(23,153,100,0.52);
+    }
+    [data-cass="basf"] .reel-hub { background: radial-gradient(circle, transparent 0 42%, #cdd5d4 43% 88%, #8b9694 89% 100%); }
+
+    /* 5. Fuji FR-II (dark anthracite shell + white label + vivid 4-color Fuji stripe) */
+    [data-cass="fuji"] .cartridge-body {
+      background: linear-gradient(180deg, #2d3038 0%, #1e2127 52%, #131519 100%);
+      border-color: rgba(255,255,255,0.16);
+    }
+    [data-cass="fuji"] .cass-top-face { background: linear-gradient(180deg, #343841 0%, #1a1d22 100%); }
+    [data-cass="fuji"] .cass-side-l, [data-cass="fuji"] .cass-side-r {
+      background:
+        linear-gradient(90deg, transparent 44%, rgba(255,255,255,0.16) 49%, rgba(0,0,0,0.48) 51%, transparent 56%),
+        linear-gradient(180deg, #31353e 0%, #1e2127 52%, #131519 100%);
+    }
+    [data-cass="fuji"] .cass-bridge-4, [data-cass="fuji"] .cass-bridge-2 { background: linear-gradient(180deg, #22252c 0%, #13151a 100%); }
+    [data-cass="fuji"] .cass-label-4, [data-cass="fuji"] .cass-label-2 {
+      background: linear-gradient(180deg, #fcfcfa 0%, #efeee9 100%);
+      border-color: rgba(0,0,0,0.32);
+    }
+    [data-cass="fuji"] .cass-label-stripe {
+      background: linear-gradient(90deg, #e03e52 0% 25%, #f28c28 25% 50%, #18a999 50% 75%, #2864b8 75% 100%);
+    }
+    [data-cass="fuji"] .label-face-a .track-title { color: #191c22 !important; }
+    [data-cass="fuji"] .label-face-a .track-artist { color: #535a66 !important; }
+    [data-cass="fuji"] .label-face-a .cass-side-badge,
+    [data-cass="fuji"] .label-face-a span.bg-\[\#202226\] { background: #20232a !important; color: #f7f6f2 !important; }
+    [data-cass="fuji"] [data-side="B"] .cass-label-4,
+    [data-cass="fuji"] [data-side="B"] .cass-label-2 {
+      background: linear-gradient(180deg, #1d2027 0%, #12141a 100%);
+      border-color: rgba(24,169,153,0.45);
+    }
+    [data-cass="fuji"] .reel-hub { background: radial-gradient(circle, transparent 0 42%, #f0f0ec 43% 88%, #b4b7be 89% 100%); }
+
+    /* 6. Agfa HD-60 (warm Braun cream-beige shell + white label + burgundy/orange double stripe) */
+    [data-cass="agfa"] .cartridge-body {
+      background: linear-gradient(180deg, #e5e0d4 0%, #d4cec0 50%, #c1bab0 100%);
+      border-color: rgba(0,0,0,0.22);
+      box-shadow: 0 4px 10px rgba(0,0,0,0.58), inset 0 1px 0 rgba(255,255,255,0.75);
+    }
+    [data-cass="agfa"] .cass-top-face {
+      background: linear-gradient(180deg, #ece8de 0%, #cfc9bb 100%);
+      border-color: rgba(0,0,0,0.22);
+    }
+    [data-cass="agfa"] .cass-side-l, [data-cass="agfa"] .cass-side-r {
+      background:
+        linear-gradient(90deg, transparent 44%, rgba(255,255,255,0.72) 49%, rgba(0,0,0,0.26) 51%, transparent 56%),
+        linear-gradient(180deg, #ebe6da 0%, #d2ccbe 52%, #bbb4a8 100%);
+      border-top-color: rgba(0,0,0,0.20);
+      border-bottom-color: rgba(0,0,0,0.32);
+    }
+    [data-cass="agfa"] .cass-top-label { color: rgba(24,25,28,0.68); }
+    [data-cass="agfa"] .cass-bridge-4, [data-cass="agfa"] .cass-bridge-2 {
+      background: linear-gradient(180deg, #cbc5b7 0%, #b3ad9f 100%);
+      border-top-color: rgba(255,255,255,0.48);
+    }
+    [data-cass="agfa"] .cass-code-stamp { color: rgba(26,27,31,0.55); }
+    [data-cass="agfa"] .c-screw { background: radial-gradient(circle at 35% 30%, #a5a29a, #5c5952); }
+    [data-cass="agfa"] .cass-label-4, [data-cass="agfa"] .cass-label-2 {
+      background: linear-gradient(180deg, #fcfbf7 0%, #f0ede5 100%);
+      border-color: rgba(0,0,0,0.24);
+    }
+    [data-cass="agfa"] .cass-label-stripe {
+      background: linear-gradient(180deg, #b83a2d 0% 50%, #e68a2e 50% 100%);
+    }
+    [data-cass="agfa"] .label-face-a .track-title { color: #241f1c !important; }
+    [data-cass="agfa"] .label-face-a .track-artist { color: #665b52 !important; }
+    [data-cass="agfa"] .label-face-a .cass-side-badge,
+    [data-cass="agfa"] .label-face-a span.bg-\[\#202226\] { background: #b83a2d !important; color: #fbf8f4 !important; }
+    [data-cass="agfa"] [data-side="B"] .cass-label-4,
+    [data-cass="agfa"] [data-side="B"] .cass-label-2 {
+      background: linear-gradient(180deg, #272220 0%, #181513 100%);
+      border-color: rgba(230,138,46,0.45);
+    }
+    [data-cass="agfa"] .reel-hub { background: radial-gradient(circle, transparent 0 42%, #3a3d45 43% 88%, #1d1f24 89% 100%); }
+    [data-cass="agfa"] .reel-teeth {
+      background: repeating-conic-gradient(from 0deg, #ece8df 0deg 26deg, #25282e 26deg 60deg);
+    }
+    [data-cass="agfa"] .reel-center-ring { border-color: #d7d2c6; }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased min-h-full p-5 sm:p-8">
+  <div class="max-w-4xl mx-auto space-y-5">
+    <!-- Header -->
+    <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3 pb-3 border-b border-[var(--border)]">
+      <div>
+        <h1 class="text-xl font-bold tracking-tight text-[var(--foreground)]">Волна 2.4.0 — Физический виджет-кассетник</h1>
+        <p class="text-sm text-[var(--muted-foreground)] mt-1">
+          Потыкай деку прямо здесь: откидывай карман, нажми на <b>маленькую боковую крутилку</b> справа (откроет инструкцию и настройки), переключай <b>Side A / B</b>, 6 кассет и износ.
+        </p>
+        <div class="mt-2">
+          <a class="dl-btn" href="https://github.com/good-mood08/volna-stats/releases/tag/v2.4.0" target="_blank" rel="noopener">Скачать APK 2.4.0</a>
+        </div>
+      </div>
+      <div class="flex items-center rounded-full border border-[var(--border)] bg-[var(--card)] p-0.5 text-xs shrink-0">
+        <button data-set-state="playing" class="state-btn px-3 py-1 rounded-full font-semibold cursor-pointer chip-active">Играет</button>
+        <button data-set-state="paused" class="state-btn px-3 py-1 rounded-full font-semibold cursor-pointer text-[var(--muted-foreground)]">Пауза</button>
+        <button data-set-state="empty" class="state-btn px-3 py-1 rounded-full font-semibold cursor-pointer text-[var(--muted-foreground)]">Пустой</button>
+      </div>
+    </div>
+
+    <!-- Live Hardware Stage -->
+    <div id="stage" data-state="playing" data-theme="braun" data-keys="flush" data-cass="tdk" data-wear="studio" data-txt-layout="bar"
+         class="stage-wrap rounded-3xl px-7 pt-24 pb-12 sm:px-10 sm:pt-28 sm:pb-14 flex flex-col items-center gap-8 border border-[var(--border)]">
+      <div class="flex flex-wrap items-center justify-center gap-8">
+        <!-- 4x2 Deck -->
+        <div class="widget-4x2 deck-shell p-3 flex gap-3" data-side="A" id="deck4x2">
+          <!-- Dynamic multi-style patina & micro-scratches overlay -->
+          <svg class="wear-overlay" id="deckWear4" viewBox="0 0 364 168" fill="none" aria-hidden="true"></svg>
+          <div class="flex items-center gap-1" style="position:absolute;left:14px;top:3.5px;pointer-events:none;z-index:12">
+            <span class="chassis-brand" style="position:static">VOLNA</span>
+            <span class="chassis-brand" style="position:static;opacity:0.72;letter-spacing:0.14em">MK-II</span>
+          </div>
+          <div class="side-grip" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+          <button type="button" class="side-wheel" id="sideWheel4" title="Нажми — открыть инструкцию и настройки (крути или тяни — прокрутка)"><svg id="sideWheelSvg" viewBox="0 0 6 34" preserveAspectRatio="none" aria-hidden="true"></svg></button>
+          <div class="braun-grille" style="position:absolute;top:4.5px;left:184px" aria-hidden="true">
+            <i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+          </div>
+          <span class="chassis-brand" style="right:14px">STEREO</span>
+          <span class="chassis-spec" style="left:20px">CrO₂ / FE</span>
+          <div class="bay-catch" aria-hidden="true"></div>
+          <span class="chassis-spec" style="left:176px">HI-FI · 04</span>
+          <div class="deck-seam-4"></div>
+
+          <!-- 3D Cassette Bay (inner: 208x142) -->
+          <div class="bay-well flex-1 tray-trigger" title="Нажми, чтобы откинуть / защёлкнуть карман">
+            <div class="bay-back">
+              <div class="bay-plate"></div>
+              <!-- EXACTLY aligned drive spindles (centers: 61, 147; y=84) -->
+              <div class="spindle spindle-4l"></div>
+              <div class="spindle spindle-4r"></div>
+              <div class="guide-roller guide-roller-4l"></div>
+              <div class="align-pin align-pin-4l"></div>
+              <div class="capstan-post capstan-4l"></div>
+              <div class="read-head-asm"></div>
+              <div class="capstan-post capstan-4r"></div>
+              <div class="align-pin align-pin-4r"></div>
+              <div class="guide-roller guide-roller-4r"></div>
+              <div class="empty-stencil">NO TAPE · C-90</div>
+            </div>
+
+            <div class="hinge-pin hinge-pin-l"></div>
+            <div class="hinge-pin hinge-pin-r"></div>
+
+            <!-- 3D Hinged Pocket (rotates forward on bottom hinge!) -->
+            <div class="pocket-hinge" id="hinge4">
+              <!-- Cassette loads/ejects from TOP inside tilted pocket -->
+              <div class="cartridge-4" id="cart4">
+                <div class="cass-top-face">
+                  <div class="cass-top-notch"></div>
+                  <span class="cass-top-label cass-code-top">C-90</span>
+                  <div class="cass-top-notch"></div>
+                </div>
+                <div class="cass-side-l"></div>
+                <div class="cass-side-r"></div>
+                <div class="cartridge-body">
+                  <div class="c-screw" style="top:3px;left:3px"></div>
+                  <div class="c-screw" style="top:3px;right:3px"></div>
+                  <div class="c-screw" style="bottom:3px;left:3px"></div>
+                  <div class="c-screw" style="bottom:3px;right:3px"></div>
+
+                  <div class="cass-label-4">
+                    <div class="cass-label-lines"></div>
+                    <!-- Side A: Track label -->
+                    <div class="label-face-a">
+                      <div class="cass-cover-4"></div>
+                      <div class="min-w-0 flex-1 leading-tight">
+                        <div class="text-[12px] font-extrabold text-[#1d1f23] truncate track-title">На крыше</div>
+                        <div class="text-[9.5px] font-semibold text-[#5a5c63] truncate track-artist">Partsvaniya</div>
+                      </div>
+                      <span class="cass-side-badge">A</span>
+                    </div>
+                    <!-- Side B: Artist info reverse label -->
+                    <div class="label-face-b">
+                      <div class="cass-cover-4 cass-cover-4-round"></div>
+                      <div class="min-w-0 flex-1 leading-tight">
+                        <div class="flex items-center gap-1 min-w-0">
+                          <span class="text-[9.5px] font-extrabold text-[#f1eee7] truncate track-artist">Partsvaniya</span>
+                          <span class="text-[6.5px] font-mono font-bold px-1 rounded bg-white/10 text-[#f1eee7]/85 shrink-0 artist-rank">Топ #2</span>
+                        </div>
+                        <div class="text-[7.5px] font-semibold text-[#c5c7ce] truncate artist-meta">6 ч 14 м · инди-поп</div>
+                        <div class="text-[6.5px] font-mono text-[#8e929d] truncate artist-sub">142 прослуш. · 7 дн подряд</div>
+                      </div>
+                      <span class="cass-side-badge cass-side-badge-b">B</span>
+                    </div>
+                    <div class="cass-label-stripe"></div>
+                  </div>
+
+                  <div class="cass-window-4">
+                    <div class="cass-scale-4">
+                      <div class="cass-ticks"><div class="cass-scale-mark" id="cassScaleMark4"></div></div>
+                      <div class="cass-scale-nums"><span>0</span><span>50</span><span>100</span></div>
+                    </div>
+                    <!-- Exact hub alignment (bay: 61,84 & 147,84) -->
+                    <div class="reel-hub reel-hub-4l"><div class="reel-teeth"></div><div class="reel-center-ring"></div></div>
+                    <div class="reel-hub reel-hub-4r"><div class="reel-teeth"></div><div class="reel-center-ring"></div></div>
+                  </div>
+
+                  <!-- Single unified Compact Cassette SVG: ONE real tape path UNDER satin packs, clipped to real cutouts -->
+                  <svg class="tape-svg" viewBox="0 0 190 118" fill="none" aria-hidden="true">
+                    <defs>
+                      <radialGradient id="packGrad4" cx="50%" cy="50%" r="50%">
+                        <stop offset="0%" stop-color="#0c0d10"/>
+                        <stop offset="56%" id="pg4Core" stop-color="#2c1b13"/>
+                        <stop offset="92%" id="pg4Edge" stop-color="#180e09"/>
+                        <stop offset="100%" stop-color="#07080a"/>
+                      </radialGradient>
+                      <clipPath id="winClip4">
+                        <rect x="13" y="54" width="164" height="40" rx="5"/>
+                      </clipPath>
+                      <clipPath id="bothCutouts4">
+                        <rect x="13" y="54" width="164" height="40" rx="5"/>
+                        <rect x="78" y="105" width="34" height="10" rx="1.5"/>
+                      </clipPath>
+                      <clipPath id="packClip4L"><circle id="packClipC4L" cx="52" cy="74" r="20"/></clipPath>
+                      <clipPath id="packClip4R"><circle id="packClipC4R" cx="138" cy="74" r="15"/></clipPath>
+                    </defs>
+                    <!-- Layer 1: Head recess + copper spring + felt pad + ONE real U-shaped tape path UNDER packs -->
+                    <g clip-path="url(#bothCutouts4)">
+                      <rect x="78" y="105" width="34" height="10" fill="#22262f"/>
+                      <path d="M84 107.6 Q95 104.2 106 107.6" stroke="#c89252" stroke-width="1.4" stroke-linecap="round"/>
+                      <rect x="89" y="106.4" width="12" height="3" rx="0.8" fill="#dfbe8e"/>
+                      <path id="tapeBase4" stroke="var(--tape-ribbon, #2a1911)" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+                      <path id="tapeEdge4" stroke="rgba(255,236,216,0.32)" stroke-width="0.8" stroke-linecap="round" stroke-linejoin="round"/>
+                      <path id="tapeFlow4" class="tape-flow" stroke="var(--tape-sheen, rgba(210,148,104,0.68))" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+                    </g>
+                    <!-- Layer 2: Satin magnetic tape packs ON TOP of ribbon tangent endpoints (clipped strictly to window) -->
+                    <g clip-path="url(#winClip4)">
+                      <circle id="pack4l" cx="52" cy="74" r="20" fill="url(#packGrad4)" stroke="rgba(0,0,0,0.85)" stroke-width="0.8"/>
+                      <g clip-path="url(#packClip4L)" opacity="0.16" fill="#fff3e6">
+                        <path d="M52 74 L34 58 L44 54 Z"/>
+                        <path d="M52 74 L70 90 L60 94 Z"/>
+                      </g>
+                      <circle id="pack4r" cx="138" cy="74" r="15" fill="url(#packGrad4)" stroke="rgba(0,0,0,0.85)" stroke-width="0.8"/>
+                      <g clip-path="url(#packClip4R)" opacity="0.16" fill="#fff3e6">
+                        <path d="M138 74 L120 58 L130 54 Z"/>
+                        <path d="M138 74 L156 90 L146 94 Z"/>
+                      </g>
+                    </g>
+                  </svg>
+
+                  <div class="cass-bridge-4">
+                    <div class="b-hole"></div><div class="b-hole-cap"></div><div class="b-hole-mid"></div><div class="b-hole-cap"></div><div class="b-hole"></div>
+                  </div>
+                  <div class="cass-code-stamp cass-code">C-90</div>
+                  <!-- Per-cassette unique scuffs & hairline micro-scratches -->
+                  <svg class="cass-wear" id="cassWear4" viewBox="0 0 190 118" fill="none" aria-hidden="true"></svg>
+                </div>
+              </div>
+
+              <!-- 3D Pocket Door Frame + Side Rails -->
+              <div class="pocket-door">
+                <div class="door-notch" aria-hidden="true"></div>
+                <svg class="door-wear" id="doorWear4" viewBox="0 0 208 142" fill="none" aria-hidden="true"></svg>
+                <div class="pocket-wall-l"></div>
+                <div class="pocket-wall-r"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right Control Column (CSS Grid supporting 4 Lyrics button layouts) -->
+          <div class="right-panel-4">
+            <div class="tp7-ring-wrap rp-wheel">
+              <div class="tp7-scale"></div>
+              <div class="tp7-well" title="Крутануть диск TP-7">
+                <div class="tp7-wheel" id="tp74">
+                  <div class="tp7-ring-groove"></div>
+                  <div class="tp7-dimple"></div>
+                  <div class="tp7-center"></div>
+                </div>
+              </div>
+            </div>
+
+            <div class="rp-min">
+              <span class="aux-label">MIN</span>
+              <div class="odometer" id="odometer" title="Минуты сегодня — нажми для демо-прокрутки +1 мин (в приложении открывает день)">
+                <div class="odo-drum"><div class="odo-strip" id="odoStrip0"><span>0</span><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span><span>9</span><span>0</span></div></div>
+                <div class="odo-drum"><div class="odo-strip" id="odoStrip1"><span>0</span><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span><span>9</span><span>0</span></div></div>
+                <div class="odo-drum"><div class="odo-strip" id="odoStrip2"><span>0</span><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span><span>9</span><span>0</span></div></div>
+              </div>
+            </div>
+
+            <div class="rp-side">
+              <span class="aux-label">SIDE</span>
+              <div class="ab-group ab-switch" data-side="A" data-target="deck4x2" title="Переключить сторону A / B" style="gap:3px;height:20px">
+                <span class="ab-letter ab-a" style="font-size:6.5px">A</span>
+                <div class="slide-track" style="width:28px;height:14px"><div class="slide-thumb" style="width:12px;height:9px"></div></div>
+                <span class="ab-letter ab-b" style="font-size:6.5px">B</span>
+              </div>
+            </div>
+
+            <button class="btn-txt btn-txt-trigger rp-txt" title="Открыть текст трека">
+              <span class="txt-pip" aria-hidden="true"></span>
+              <span class="lyrics-glyph" data-size="lg"></span>
+            </button>
+
+            <!-- Authentic 4-Key Cassette Deck Transport -->
+            <div class="transport-bar rp-trans">
+              <button class="t-key flex-1 h-full btn-prev" title="Сменить кассету назад">
+                <svg class="w-3 h-3" viewBox="0 0 24 24" fill="currentColor">
+                  <rect x="6" y="6.5" width="2" height="11" rx="0.8"/>
+                  <path d="M18 6.8L9.6 12 18 17.2z"/>
+                </svg>
+              </button>
+              <button class="t-key t-key-play flex-[1.35] h-full btn-toggle-play" title="Играть / Пауза">
+                <span class="t-ind"></span>
+                <span class="play-glyph play-icon mt-0.5"></span>
+              </button>
+              <button class="t-key flex-1 h-full btn-next" title="Сменить кассету вперёд">
+                <svg class="w-3 h-3" viewBox="0 0 24 24" fill="currentColor">
+                  <rect x="16" y="6.5" width="2" height="11" rx="0.8"/>
+                  <path d="M6 6.8L14.4 12 6 17.2z"/>
+                </svg>
+              </button>
+              <button class="t-key flex-[0.92] h-full btn-eject" title="Открыть / извлечь / вставить кассету">
+                <svg class="w-2.5 h-2.5" viewBox="0 0 24 24" fill="currentColor">
+                  <path d="M12 5.5L5.5 14h13z"/>
+                  <rect x="5.5" y="16" width="13" height="2.4" rx="0.8"/>
+                </svg>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 2x2 Pocket Deck -->
+        <div class="widget-2x2 deck-shell p-2.5 flex flex-col justify-between gap-2" data-side="A" id="deck2x2">
+          <svg class="wear-overlay" id="deckWear2" viewBox="0 0 168 168" fill="none" aria-hidden="true"></svg>
+          <div class="flex items-center gap-1" style="position:absolute;left:14px;top:2.5px;pointer-events:none;z-index:12">
+            <span class="chassis-brand chassis-brand-sm" style="position:static">VOLNA</span>
+          </div>
+          <div class="side-grip side-grip-sm" aria-hidden="true"><i></i><i></i><i></i></div>
+          <button type="button" class="side-wheel side-wheel-sm" id="sideWheel2" title="Нажми — открыть инструкцию и настройки (крути — прокрутка)"><svg id="sideWheelSvg2" viewBox="0 0 6 24" preserveAspectRatio="none" aria-hidden="true"></svg></button>
+          <div class="braun-grille braun-grille-sm" style="position:absolute;top:3.5px;right:14px" aria-hidden="true">
+            <i></i><i></i><i></i><i></i><i></i>
+          </div>
+          <div class="bay-well flex-1 tray-trigger" title="Нажми, чтобы откинуть / защёлкнуть карман">
+            <div class="bay-back">
+              <div class="bay-plate bay-plate-sm"></div>
+              <div class="spindle spindle-sm spindle-2l"></div>
+              <div class="spindle spindle-sm spindle-2r"></div>
+              <div class="guide-roller guide-roller-sm guide-roller-2l"></div>
+              <div class="align-pin align-pin-2l"></div>
+              <div class="capstan-post capstan-2l"></div>
+              <div class="read-head-asm read-head-sm"></div>
+              <div class="capstan-post capstan-2r"></div>
+              <div class="align-pin align-pin-2r"></div>
+              <div class="guide-roller guide-roller-sm guide-roller-2r"></div>
+              <div class="empty-stencil empty-stencil-sm">NO TAPE</div>
+            </div>
+
+            <div class="hinge-pin hinge-pin-sm hinge-pin-l" style="left:12px"></div>
+            <div class="hinge-pin hinge-pin-sm hinge-pin-r" style="right:12px"></div>
+
+            <div class="pocket-hinge" id="hinge2">
+              <div class="cartridge-2" id="cart2">
+                <div class="cass-top-face cass-top-face-sm">
+                  <div class="cass-top-notch cass-top-notch-sm"></div>
+                  <span class="cass-top-label cass-code-top" style="font-size:4.5px">C-90</span>
+                  <div class="cass-top-notch cass-top-notch-sm"></div>
+                </div>
+                <div class="cass-side-l cass-side-sm"></div>
+                <div class="cass-side-r cass-side-sm"></div>
+                <div class="cartridge-body">
+                  <div class="cass-label-2">
+                    <div class="label-face-a" style="flex-direction:column;align-items:flex-start;justify-content:center;gap:1px">
+                      <div class="flex items-center justify-between w-full gap-1">
+                        <span class="text-[9px] font-extrabold text-[#1d1f23] truncate leading-none track-title">На крыше</span>
+                        <span class="text-[6.5px] font-mono font-bold px-1 rounded bg-[#202226] text-[#f1eee7] shrink-0">A</span>
+                      </div>
+                      <div class="text-[7px] font-semibold text-[#5a5c63] truncate leading-tight w-full track-artist">Partsvaniya</div>
+                    </div>
+                    <div class="label-face-b" style="flex-direction:column;align-items:flex-start;justify-content:center;gap:1px">
+                      <div class="flex items-center justify-between w-full gap-1">
+                        <span class="text-[8.5px] font-extrabold text-[#f1eee7] truncate leading-none track-artist">Partsvaniya</span>
+                        <span class="text-[6.5px] font-mono font-bold px-1 rounded text-[#f7f5f0] shrink-0" style="background:var(--cass-accent, var(--accent))">B</span>
+                      </div>
+                      <div class="text-[6.5px] font-semibold text-[#b9bcc5] truncate leading-tight w-full artist-compact">Топ #2 · 6 ч 14 м</div>
+                    </div>
+                    <div class="cass-label-stripe"></div>
+                  </div>
+                  <div class="cass-window-2">
+                    <!-- Exact hub alignment (bay: 44,56 & 102,56) -->
+                    <div class="reel-hub reel-hub-sm reel-hub-2l"><div class="reel-teeth"></div><div class="reel-center-ring"></div></div>
+                    <div class="reel-hub reel-hub-sm reel-hub-2r"><div class="reel-teeth"></div><div class="reel-center-ring"></div></div>
+                  </div>
+
+                  <!-- Single unified Compact Cassette SVG (2x2) -->
+                  <svg class="tape-svg" viewBox="0 0 132 78" fill="none" aria-hidden="true">
+                    <defs>
+                      <radialGradient id="packGrad2" cx="50%" cy="50%" r="50%">
+                        <stop offset="0%" stop-color="#0c0d10"/>
+                        <stop offset="56%" id="pg2Core" stop-color="#2c1b13"/>
+                        <stop offset="92%" id="pg2Edge" stop-color="#180e09"/>
+                        <stop offset="100%" stop-color="#07080a"/>
+                      </radialGradient>
+                      <clipPath id="winClip2">
+                        <rect x="9" y="35" width="114" height="28" rx="3"/>
+                      </clipPath>
+                      <clipPath id="bothCutouts2">
+                        <rect x="9" y="35" width="114" height="28" rx="3"/>
+                        <rect x="55" y="69" width="22" height="7" rx="1"/>
+                      </clipPath>
+                      <clipPath id="packClip2L"><circle id="packClipC2L" cx="37" cy="49" r="14"/></clipPath>
+                      <clipPath id="packClip2R"><circle id="packClipC2R" cx="95" cy="49" r="10"/></clipPath>
+                    </defs>
+                    <g clip-path="url(#bothCutouts2)">
+                      <rect x="55" y="69" width="22" height="7" fill="#22262f"/>
+                      <path d="M58 71.2 Q66 68.8 74 71.2" stroke="#c89252" stroke-width="1.1" stroke-linecap="round"/>
+                      <rect x="61.5" y="70.2" width="9" height="2.3" rx="0.6" fill="#dfbe8e"/>
+                      <path id="tapeBase2" stroke="var(--tape-ribbon, #2a1911)" stroke-width="2.0" stroke-linecap="round" stroke-linejoin="round"/>
+                      <path id="tapeEdge2" stroke="rgba(255,236,216,0.32)" stroke-width="0.6" stroke-linecap="round" stroke-linejoin="round"/>
+                      <path id="tapeFlow2" class="tape-flow" stroke="var(--tape-sheen, rgba(210,148,104,0.68))" stroke-width="1.05" stroke-linecap="round" stroke-linejoin="round"/>
+                    </g>
+                    <g clip-path="url(#winClip2)">
+                      <circle id="pack2l" cx="37" cy="49" r="14" fill="url(#packGrad2)" stroke="rgba(0,0,0,0.85)" stroke-width="0.7"/>
+                      <g clip-path="url(#packClip2L)" opacity="0.16" fill="#fff3e6">
+                        <path d="M37 49 L24 37 L32 35 Z"/>
+                        <path d="M37 49 L50 61 L42 63 Z"/>
+                      </g>
+                      <circle id="pack2r" cx="95" cy="49" r="10" fill="url(#packGrad2)" stroke="rgba(0,0,0,0.85)" stroke-width="0.7"/>
+                      <g clip-path="url(#packClip2R)" opacity="0.16" fill="#fff3e6">
+                        <path d="M95 49 L82 37 L90 35 Z"/>
+                        <path d="M95 49 L108 61 L100 63 Z"/>
+                      </g>
+                    </g>
+                  </svg>
+
+                  <div class="cass-bridge-2">
+                    <div class="b-hole-sm"></div><div class="b-hole-mid-sm"></div><div class="b-hole-sm"></div>
+                  </div>
+                  <svg class="cass-wear" id="cassWear2" viewBox="0 0 132 78" fill="none" aria-hidden="true"></svg>
+                </div>
+              </div>
+
+              <div class="pocket-door pocket-door-sm">
+                <div class="door-notch door-notch-sm" aria-hidden="true"></div>
+                <svg class="door-wear" id="doorWear2" viewBox="0 0 146 94" fill="none" aria-hidden="true"></svg>
+                <div class="pocket-wall-l"></div>
+                <div class="pocket-wall-r"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="flex items-center justify-between gap-2 h-[44px]">
+            <div class="tp7-ring-wrap">
+              <div class="tp7-scale tp7-scale-sm"></div>
+              <div class="tp7-well tp7-well-sm" title="Крутануть диск TP-7">
+                <div class="tp7-wheel" id="tp72">
+                  <div class="tp7-ring-groove" style="inset:3.5px"></div>
+                  <div class="tp7-dimple"></div>
+                  <div class="tp7-center"></div>
+                </div>
+              </div>
+            </div>
+
+            <div class="flex flex-col items-end justify-end gap-[6px] flex-1 h-full pb-0.5">
+              <div class="ab-group ab-switch" data-side="A" data-target="deck2x2" style="gap:3px">
+                <span class="ab-letter ab-a" style="font-size:6.5px">A</span>
+                <div class="slide-track" style="width:28px;height:12px"><div class="slide-thumb" style="width:11px;height:7.5px"></div></div>
+                <span class="ab-letter ab-b" style="font-size:6.5px">B</span>
+              </div>
+              <div class="transport-bar transport-bar-sm">
+                <button class="t-key t-key-play t-key-sm flex-[1.08] h-full btn-toggle-play" title="Играть / Пауза">
+                  <span class="t-ind" style="top:2.5px;width:7px;height:2px"></span>
+                  <span class="play-glyph play-icon-sm mt-0.5"></span>
+                </button>
+                <button class="t-key t-key-sm flex-[1.25] h-full btn-txt-trigger" title="Текст трека">
+                  <span class="lyrics-glyph" data-size="sm"></span>
+                </button>
+                <button class="t-key t-key-sm flex-[0.78] h-full btn-eject" title="Открыть / извлечь / вставить кассету">
+                  <svg class="w-2 h-2" viewBox="0 0 24 24" fill="currentColor">
+                    <path d="M12 5.5L5.5 14h13z"/>
+                    <rect x="5.5" y="16" width="13" height="2.6" rx="0.8"/>
+                  </svg>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="font-mono text-[10px] tracking-widest text-white/40" style="margin-top:-18px;text-align:center">
+        Нажми на маленькую боковую крутилку справа → инструкция и настройка
+      </div>
+
+      <!-- Colorway + Button Style Switchers -->
+      <div class="flex flex-col items-center gap-3 text-xs pt-2">
+        <div class="flex flex-wrap items-center justify-center gap-2">
+          <span class="text-white/40 font-mono text-[10px] tracking-widest mr-1">КНОПКИ</span>
+          <button data-set-keys="flush" class="keys-btn px-3 py-1.5 rounded-full border border-white/15 font-semibold cursor-pointer stage-pill-active">Metal Flush</button>
+          <button data-set-keys="piano" class="keys-btn px-3 py-1.5 rounded-full border border-white/15 font-semibold cursor-pointer text-white/70 hover:text-white">Braun Piano</button>
+          <button data-set-keys="keycaps" class="keys-btn px-3 py-1.5 rounded-full border border-white/15 font-semibold cursor-pointer text-white/70 hover:text-white">TE Keycaps</button>
+        </div>
+        <div class="flex flex-wrap items-center justify-center gap-2">
+          <span class="text-white/40 font-mono text-[10px] tracking-widest mr-1">КАССЕТА</span>
+          <button data-set-cass="tdk" class="cass-btn px-2.5 py-1 rounded-full border border-white/15 font-semibold cursor-pointer stage-pill-active">TDK D90</button>
+          <button data-set-cass="maxell" class="cass-btn px-2.5 py-1 rounded-full border border-white/15 font-semibold cursor-pointer text-white/70 hover:text-white">Maxell XLII</button>
+          <button data-set-cass="sony" class="cass-btn px-2.5 py-1 rounded-full border border-white/15 font-semibold cursor-pointer text-white/70 hover:text-white">Sony HF</button>
+          <button data-set-cass="basf" class="cass-btn px-2.5 py-1 rounded-full border border-white/15 font-semibold cursor-pointer text-white/70 hover:text-white">BASF CR II</button>
+          <button data-set-cass="fuji" class="cass-btn px-2.5 py-1 rounded-full border border-white/15 font-semibold cursor-pointer text-white/70 hover:text-white">Fuji FR-II</button>
+          <button data-set-cass="agfa" class="cass-btn px-2.5 py-1 rounded-full border border-white/15 font-semibold cursor-pointer text-white/70 hover:text-white">Agfa HD</button>
+          <button id="btnRerollSkin" type="button" title="Случайная кассета для текущего трека" class="px-2 py-1 rounded-full border border-white/20 bg-white/5 hover:bg-white/15 text-white/90 font-semibold cursor-pointer leading-none">🎲</button>
+        </div>
+        <div class="flex flex-wrap items-center justify-center gap-2">
+          <span class="text-white/40 font-mono text-[10px] tracking-widest mr-1">ФОРМА ТЕКСТА</span>
+          <button data-set-txt-layout="bar" class="txt-layout-btn px-2.5 py-1 rounded-full border border-white/15 font-semibold cursor-pointer stage-pill-active">Полоса внизу</button>
+          <button data-set-txt-layout="round" class="txt-layout-btn px-2.5 py-1 rounded-full border border-white/15 font-semibold cursor-pointer text-white/70 hover:text-white">Круглая</button>
+          <button data-set-txt-layout="tall" class="txt-layout-btn px-2.5 py-1 rounded-full border border-white/15 font-semibold cursor-pointer text-white/70 hover:text-white">Высокая</button>
+          <button data-set-txt-layout="accent" class="txt-layout-btn px-2.5 py-1 rounded-full border border-white/15 font-semibold cursor-pointer text-white/70 hover:text-white">Акцент</button>
+        </div>
+        <div class="flex flex-wrap items-center justify-center gap-2">
+          <span class="text-white/40 font-mono text-[10px] tracking-widest mr-1">ИКОНКА</span>
+          <button data-set-lyrics="quotes" class="lyrics-btn px-2.5 py-1 rounded-full border border-white/15 font-semibold cursor-pointer text-white/70 hover:text-white">Кавычки ❝</button>
+          <button data-set-lyrics="mic" class="lyrics-btn px-2.5 py-1 rounded-full border border-white/15 font-semibold cursor-pointer text-white/70 hover:text-white">Микрофон</button>
+          <button data-set-lyrics="word" class="lyrics-btn px-2.5 py-1 rounded-full border border-white/15 font-semibold cursor-pointer stage-pill-active">Надпись «ТЕКСТ»</button>
+        </div>
+        <div class="flex flex-wrap items-center justify-center gap-2">
+          <span class="text-white/40 font-mono text-[10px] tracking-widest mr-1">ИЗНОС</span>
+          <button data-set-wear="mint" class="wear-btn px-2.5 py-1 rounded-full border border-white/15 font-semibold cursor-pointer text-white/70 hover:text-white">0–5 ч · Новый</button>
+          <button data-set-wear="studio" class="wear-btn px-2.5 py-1 rounded-full border border-white/15 font-semibold cursor-pointer stage-pill-active">5–15 ч · Студийный</button>
+          <button data-set-wear="pocket" class="wear-btn px-2.5 py-1 rounded-full border border-white/15 font-semibold cursor-pointer text-white/70 hover:text-white">15–30 ч · Карманный</button>
+          <button data-set-wear="vintage" class="wear-btn px-2.5 py-1 rounded-full border border-white/15 font-semibold cursor-pointer text-white/70 hover:text-white">30+ ч · Винтаж 80-х</button>
+          <button id="btnShuffleWear" type="button" title="Сменить расположение потёртостей" class="px-2 py-1 rounded-full border border-white/20 bg-white/5 hover:bg-white/15 text-white/90 font-semibold cursor-pointer leading-none">↻</button>
+        </div>
+        <div class="flex flex-wrap items-center justify-center gap-2">
+          <span class="text-white/40 font-mono text-[10px] tracking-widest mr-1">КОРПУС</span>
+          <button data-set-theme="braun" class="theme-btn px-3 py-1.5 rounded-full border border-white/15 font-semibold cursor-pointer stage-pill-active">Серебро · Braun</button>
+          <button data-set-theme="titan" class="theme-btn px-3 py-1.5 rounded-full border border-white/15 font-semibold cursor-pointer text-white/70 hover:text-white">Тёмный титан</button>
+          <button data-set-theme="sony" class="theme-btn px-3 py-1.5 rounded-full border border-white/15 font-semibold cursor-pointer text-white/70 hover:text-white">Синий · TPS-L2</button>
+        </div>
+        <div class="flex items-center justify-center" style="min-height:14px">
+          <span id="clickBadge" class="click-badge text-white/60">Щёлк — карман закрыт</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Technical Manual-Style Release Notes & How-To -->
+    <div class="manual-sheet">
+      <div class="manual-head">
+        <span>VOLNA MK-II · ПАСПОРТ ОБНОВЛЕНИЯ 2.4.0</span>
+        <span>РУКОВОДСТВО ПОЛЬЗОВАТЕЛЯ</span>
+      </div>
+      <div class="manual-step">
+        <div class="manual-num">01</div>
+        <div>
+          <h3>Установка виджета на рабочий стол</h3>
+          <p>Добавьте <b>Волна 4×2</b> или <b>2×2</b> через меню виджетов лаунчера — либо долгим тапом по иконке приложения выберите нужное закрепление. Виджет автоматически подхватывает текущий или последний трек.</p>
+        </div>
+      </div>
+      <div class="manual-step">
+        <div class="manual-num">02</div>
+        <div>
+          <h3>Настройка корпуса, кнопок и клавиши «ТЕКСТ»</h3>
+          <p>Нажмите на <b>маленькую боковую крутилку справа</b> на виджете — откроется инструкция-настройка в приложении. Можно менять корпус (<b>Серебро Braun</b>, <b>Тёмный титан</b>, <b>Синий TPS-L2</b>), стиль клавиш (<b>Metal Flush</b>, <b>Braun Piano</b>, <b>TE Keycaps</b>) и форму кнопки <code>ТЕКСТ</code>.</p>
+        </div>
+      </div>
+      <div class="manual-step">
+        <div class="manual-num">03</div>
+        <div>
+          <h3>6 легендарных кассет и сторона A / B</h3>
+          <p>Каждый трек стабильно получает одну из 6 реплик (<b>TDK D90</b>, <b>Maxell XLII</b>, <b>Sony HF 90</b>, <b>BASF CR II</b>, <b>Fuji FR-II</b>, <b>Agfa HD-60</b>). Переключите ползунок <code>SIDE</code>, чтобы перевернуть кассету на сторону <b>B</b> и посмотреть статистику исполнителя.</p>
+        </div>
+      </div>
+      <div class="manual-step">
+        <div class="manual-num">04</div>
+        <div>
+          <h3>Поэтапный износ за месяц</h3>
+          <p>Потёртости, царапины и патина проявляются автоматически по мере прослушивания в текущем месяце:</p>
+          <div class="wear-strip">
+            <div class="wear-cell"><b>Новый</b><span>0–5 ч</span></div>
+            <div class="wear-cell"><b>Студийный</b><span>5–15 ч</span></div>
+            <div class="wear-cell"><b>Карманный</b><span>15–30 ч</span></div>
+            <div class="wear-cell"><b>Винтаж 80-х</b><span>30+ ч</span></div>
+          </div>
+        </div>
+      </div>
+      <div class="manual-step">
+        <div class="manual-num">05</div>
+        <div>
+          <h3>Управление с рабочего стола</h3>
+          <p>Клавиши <code>⏮ / ▶ / ⏭ / ⏏</code> переключают треки и открывают/извлекают кассету, тап по кассете открывает карточку трека, а <code>ТЕКСТ</code> запускает караоке в один тап.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Simplified Interactive Settings Modal (opened via small right thumbwheel) -->
+  <div class="manual-backdrop" id="manualModal" role="dialog" aria-modal="true" aria-label="Настройка виджета">
+    <div class="manual-booklet">
+      <div class="mb-header">
+        <div>
+          <div class="mb-title">Виджет</div>
+          <div class="mb-sub">Волна · 4×2 и 2×2</div>
+        </div>
+        <button type="button" class="mb-close" id="btnCloseManual" aria-label="Закрыть">✕</button>
+      </div>
+
+      <div class="mb-preview-sec">
+        <div class="mb-preview-wrap">
+          <div id="manualPreviewStage" class="stage-wrap" data-state="playing" data-guide="cassette">
+            <div id="manualPreviewSlot"></div>
+          </div>
+        </div>
+        <div class="mb-guide-bar" role="tablist" aria-label="Что есть на виджете">
+          <button type="button" class="mb-guide-chip active" data-guide-btn="cassette">Кассета</button>
+          <button type="button" class="mb-guide-chip" data-guide-btn="ab">A / B</button>
+          <button type="button" class="mb-guide-chip" data-guide-btn="lyrics">Текст</button>
+          <button type="button" class="mb-guide-chip" data-guide-btn="wheel">Крутилка</button>
+        </div>
+        <div class="mb-guide-text" id="manualGuideText">Нажми на кассету, чтобы открыть трек. Скин кассеты выпадает случайно для каждой песни.</div>
+      </div>
+
+      <div class="mb-sec">
+        <div class="mb-row">
+          <span class="mb-row-label">Корпус</span>
+          <div class="mb-opts">
+            <button type="button" class="mb-opt" data-manual-theme="braun"><span class="mb-swatch" style="background:#d8d4ca"></span>Серебро</button>
+            <button type="button" class="mb-opt" data-manual-theme="titan"><span class="mb-swatch" style="background:#2c303a"></span>Титан</button>
+            <button type="button" class="mb-opt" data-manual-theme="sony"><span class="mb-swatch" style="background:#2c5b8e"></span>Синий</button>
+          </div>
+        </div>
+        <div class="mb-row">
+          <span class="mb-row-label">Кнопки</span>
+          <div class="mb-opts">
+            <button type="button" class="mb-opt" data-manual-keys="flush">Металл</button>
+            <button type="button" class="mb-opt" data-manual-keys="piano">Пианино</button>
+            <button type="button" class="mb-opt" data-manual-keys="keycaps">Кейкапы</button>
+          </div>
+        </div>
+        <div class="mb-row">
+          <span class="mb-row-label">Кнопка текста</span>
+          <div class="mb-opts">
+            <button type="button" class="mb-opt" data-manual-layout="bar">Полоса</button>
+            <button type="button" class="mb-opt" data-manual-layout="round">Круглая</button>
+            <button type="button" class="mb-opt" data-manual-layout="tall">Высокая</button>
+            <button type="button" class="mb-opt" data-manual-layout="accent">Акцент</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="mb-sec">
+        <div class="mb-wear-head">
+          <span class="mb-wear-title">Износ за месяц</span>
+          <span class="mb-wear-now" id="manualWearNow">Сейчас: 5–15 ч</span>
+        </div>
+        <div class="mb-wear-track" aria-label="Стадии износа (только для просмотра)">
+          <div class="mb-wear-step" data-wear-step="mint"><span>0–5 ч</span><strong>Новый</strong></div>
+          <div class="mb-wear-step" data-wear-step="studio"><span>5–15 ч</span><strong>Потёртый</strong></div>
+          <div class="mb-wear-step" data-wear-step="pocket"><span>15–30 ч</span><strong>Карманный</strong></div>
+          <div class="mb-wear-step" data-wear-step="vintage"><span>30+ ч</span><strong>Старый</strong></div>
+        </div>
+        <div class="mb-note">Корпус стирается сам от часов прослушивания за месяц. Первого числа снова чистый.</div>
+      </div>
+
+      <div class="mb-footer">
+        <span class="mb-foot-txt">Добавить на экран: зажми иконку «Волны» → Виджеты</span>
+        <button type="button" class="mb-done" id="btnDoneManual">Готово</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const cassetteSkins = [
+      {
+        id: "tdk", label: "TDK D90", code: "TDK D90", accent: "#d6382b",
+        tapeCore: "#3a2316", tapeEdge: "#1f1109", tapeRibbon: "#311d11", tapeSheen: "rgba(210,148,104,0.44)",
+        wear: { dark: false, scuffs: [[162, 102, 18, 9]], scratches: [[148, 104, 166, 97], [14, 49, 25, 45], [175, 46, 182, 54]] }
+      },
+      {
+        id: "maxell", label: "Maxell XLII", code: "XLII 90", accent: "#d4af52",
+        tapeCore: "#1c2026", tapeEdge: "#0d0f13", tapeRibbon: "#181c22", tapeSheen: "rgba(196,208,224,0.38)",
+        wear: { dark: false, scuffs: [[24, 104, 20, 8], [166, 14, 16, 7]], scratches: [[18, 99, 34, 107], [122, 4, 142, 6.5], [170, 88, 181, 78]] }
+      },
+      {
+        id: "sony", label: "Sony HF", code: "HF 90", accent: "#d9342b",
+        tapeCore: "#3c2417", tapeEdge: "#21120b", tapeRibbon: "#341e13", tapeSheen: "rgba(218,158,116,0.44)",
+        wear: { dark: false, scuffs: [[148, 100, 22, 8]], scratches: [[22, 106, 48, 96], [116, 100, 138, 111], [178, 30, 184, 48], [62, 4, 78, 7]] }
+      },
+      {
+        id: "basf", label: "BASF CR II", code: "CR II", accent: "#179964",
+        tapeCore: "#18211e", tapeEdge: "#0b100e", tapeRibbon: "#141d1a", tapeSheen: "rgba(164,218,196,0.38)",
+        wear: { dark: false, scuffs: [[14, 18, 14, 10]], scratches: [[5, 62, 10, 78], [46, 102, 62, 106], [156, 49, 173, 47]] }
+      },
+      {
+        id: "fuji", label: "Fuji FR-II", code: "FR-II", accent: "#18a999",
+        tapeCore: "#1b1e24", tapeEdge: "#0d0f13", tapeRibbon: "#171a20", tapeSheen: "rgba(196,204,218,0.38)",
+        wear: { dark: false, scuffs: [[166, 20, 14, 10], [28, 100, 16, 7]], scratches: [[160, 101, 178, 95], [7, 84, 14, 98], [94, 4, 109, 6]] }
+      },
+      {
+        id: "agfa", label: "Agfa HD", code: "HD-60", accent: "#b83a2d",
+        tapeCore: "#2c1b12", tapeEdge: "#170d08", tapeRibbon: "#26160f", tapeSheen: "rgba(196,136,94,0.42)",
+        wear: { dark: true, scuffs: [[16, 105, 18, 9], [170, 99, 16, 8]], scratches: [[8, 22, 16, 36], [134, 98, 152, 103], [36, 4, 52, 5.5]] }
+      }
+    ];
+
+    const tracks = [
+      {
+        title: "На крыше", artist: "Partsvaniya",
+        cover: "linear-gradient(135deg,#e09b3d 0%,#8e382b 60%,#1c1518 100%)",
+        pos: 0.22,
+        artistRank: "Топ #2", artistMeta: "6 ч 14 м · инди-поп", artistSub: "142 прослуш. · 7 дн подряд", artistCompact: "Топ #2 · 6 ч 14 м"
+      },
+      {
+        title: "Apocalypse", artist: "Cigarettes After Sex",
+        cover: "linear-gradient(145deg,#d7d8dc 0%,#4b4e57 48%,#14151a 100%)",
+        pos: 0.64,
+        artistRank: "Топ #1", artistMeta: "12 ч 40 м · дрим-поп", artistSub: "318 прослуш. · 14 дн подряд", artistCompact: "Топ #1 · 12 ч 40 м"
+      },
+      {
+        title: "Зло", artist: "Электрофорез",
+        cover: "linear-gradient(135deg,#b57edc 0%,#d44d6e 55%,#1d1135 100%)",
+        pos: 0.38,
+        artistRank: "Топ #4", artistMeta: "4 ч 05 м · синт-поп", artistSub: "96 прослуш. · 5 дн подряд", artistCompact: "Топ #4 · 4 ч 05 м"
+      },
+      {
+        title: "Спокойная ночь", artist: "Кино",
+        cover: "linear-gradient(145deg,#e25852 0%,#3a1d24 55%,#121318 100%)",
+        pos: 0.48,
+        artistRank: "Топ #3", artistMeta: "8 ч 52 м · пост-панк", artistSub: "211 прослуш. · 10 дн подряд", artistCompact: "Топ #3 · 8 ч 52 м"
+      },
+      {
+        title: "Instant Crush", artist: "Daft Punk",
+        cover: "linear-gradient(135deg,#f0b35a 0%,#9e482b 58%,#1e1b18 100%)",
+        pos: 0.30,
+        artistRank: "Топ #5", artistMeta: "3 ч 48 м · электроника", artistSub: "84 прослуш. · 4 дн подряд", artistCompact: "Топ #5 · 3 ч 48 м"
+      },
+      {
+        title: "Blinding Lights", artist: "The Weeknd",
+        cover: "linear-gradient(135deg,#e85a4f 0%,#3d5a80 56%,#14213d 100%)",
+        pos: 0.56,
+        artistRank: "Топ #6", artistMeta: "2 ч 55 м · синтвейв", artistSub: "67 прослуш. · 3 дн подряд", artistCompact: "Топ #6 · 2 ч 55 м"
+      }
+    ];
+
+    function hashString(str) {
+      let h = 2166136261 >>> 0;
+      for (let i = 0; i < str.length; i++) {
+        h ^= str.charCodeAt(i);
+        h = Math.imul(h, 16777619) >>> 0;
+      }
+      return h;
+    }
+
+    function pickSkinForTrack(track, offset = 0) {
+      const h = hashString(`${track.artist}—${track.title}`);
+      const n = cassetteSkins.length;
+      return cassetteSkins[((h + offset) % n + n) % n];
+    }
+
+    const pauseSvg = (s) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="currentColor"><rect x="6.5" y="5.5" width="3.8" height="13" rx="1"/><rect x="13.7" y="5.5" width="3.8" height="13" rx="1"/></svg>`;
+    const playSvg = (s) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.8l10.8 6.2L8 18.2z"/></svg>`;
+
+    const stage = document.getElementById("stage");
+    const hinge4 = document.getElementById("hinge4");
+    const hinge2 = document.getElementById("hinge2");
+    const cart4 = document.getElementById("cart4");
+    const cart2 = document.getElementById("cart2");
+    const clickBadge = document.getElementById("clickBadge");
+
+    let currentState = "playing";
+    let currentTrack = 0;
+    let currentSkinId = "tdk";
+    let manualSkinId = null;
+    let skinSeedOffset = 0;
+    let currentWearStyle = "studio";
+    let wearPatternIdx = 0;
+    let isAnimating = false;
+    let clickTimer = null;
+
+    function flashClick(text) {
+      clickBadge.textContent = text;
+      clickBadge.classList.add("show");
+      clearTimeout(clickTimer);
+      clickTimer = setTimeout(() => clickBadge.classList.remove("show"), 1200);
+    }
+
+    // Single real Compact Cassette U-shaped tape path (sits UNDER circular packs, tangent radius = r - stroke/2)
+    function buildCassTapePath(cxL, cyL, rL, cxR, cyR, rR, gxL, gyL, gxR, gyR, rg) {
+      const dxL = gxL - cxL, dyL = gyL - cyL;
+      const dL = Math.hypot(dxL, dyL);
+      const aL = Math.atan2(dyL, dxL) + Math.acos(Math.max(-1, Math.min(1, (rL - rg) / dL)));
+      const xL = cxL + rL * Math.cos(aL), yL = cyL + rL * Math.sin(aL);
+      const gLx = gxL + rg * Math.cos(aL), gLy = gyL + rg * Math.sin(aL);
+
+      const dxR = gxR - cxR, dyR = gyR - cyR;
+      const dR = Math.hypot(dxR, dyR);
+      const aR = Math.atan2(dyR, dxR) - Math.acos(Math.max(-1, Math.min(1, (rR - rg) / dR)));
+      const xR = cxR + rR * Math.cos(aR), yR = cyR + rR * Math.sin(aR);
+      const gRx = gxR + rg * Math.cos(aR), gRy = gyR + rg * Math.sin(aR);
+
+      const botY = gyL + rg;
+      return `M ${xL.toFixed(1)} ${yL.toFixed(1)} ` +
+             `L ${gLx.toFixed(1)} ${gLy.toFixed(1)} ` +
+             `A ${rg} ${rg} 0 0 0 ${gxL.toFixed(1)} ${botY.toFixed(1)} ` +
+             `L ${gxR.toFixed(1)} ${botY.toFixed(1)} ` +
+             `A ${rg} ${rg} 0 0 0 ${gRx.toFixed(1)} ${gRy.toFixed(1)} ` +
+             `L ${xR.toFixed(1)} ${yR.toFixed(1)}`;
+    }
+
+    const liveRadii = { r4L: 20, r4R: 15, r2L: 14, r2R: 10 };
+    let packRaf = null;
+
+    function renderPacksAndTape(r4L, r4R, r2L, r2R) {
+      document.getElementById("pack4l").setAttribute("r", r4L.toFixed(2));
+      document.getElementById("packClipC4L").setAttribute("r", r4L.toFixed(2));
+      document.getElementById("pack4r").setAttribute("r", r4R.toFixed(2));
+      document.getElementById("packClipC4R").setAttribute("r", r4R.toFixed(2));
+      const d4 = buildCassTapePath(52, 74, Math.max(8, r4L - 1.3), 138, 74, Math.max(8, r4R - 1.3), 16, 106, 174, 106, 4.5);
+      document.getElementById("tapeBase4").setAttribute("d", d4);
+      document.getElementById("tapeEdge4").setAttribute("d", d4);
+      document.getElementById("tapeFlow4").setAttribute("d", d4);
+
+      document.getElementById("pack2l").setAttribute("r", r2L.toFixed(2));
+      document.getElementById("packClipC2L").setAttribute("r", r2L.toFixed(2));
+      document.getElementById("pack2r").setAttribute("r", r2R.toFixed(2));
+      document.getElementById("packClipC2R").setAttribute("r", r2R.toFixed(2));
+      const d2 = buildCassTapePath(37, 49, Math.max(5.5, r2L - 1.0), 95, 49, Math.max(5.5, r2R - 1.0), 11, 70, 121, 70, 3.2);
+      document.getElementById("tapeBase2").setAttribute("d", d2);
+      document.getElementById("tapeEdge2").setAttribute("d", d2);
+      document.getElementById("tapeFlow2").setAttribute("d", d2);
+
+      // Update scale marker position to match active side (A: 100->0, B: 0->100)
+      const mark4 = document.getElementById("cassScaleMark4");
+      if (mark4) {
+        const side4B = document.getElementById("deck4x2").dataset.side === "B";
+        const pct = ((side4B ? (1 - tracks[currentTrack].pos) : tracks[currentTrack].pos) * 100).toFixed(1);
+        mark4.style.left = `${pct}%`;
+      }
+    }
+
+    function updatePackSizes(instant = false) {
+      const t = tracks[currentTrack];
+      const side4B = document.getElementById("deck4x2").dataset.side === "B";
+      const side2B = document.getElementById("deck2x2").dataset.side === "B";
+
+      // Physical spool radii from single persistent cassette position t.pos (0.08..0.92)
+      // Side A: left = spool1, right = spool2. Flipped Side B: left = spool2, right = spool1.
+      const s1_4 = 23 - t.pos * 10;
+      const s2_4 = 13 + t.pos * 10;
+      const target = {
+        r4L: side4B ? s2_4 : s1_4,
+        r4R: side4B ? s1_4 : s2_4,
+        r2L: side2B ? (9.5 + t.pos * 6.5) : (16 - t.pos * 6.5),
+        r2R: side2B ? (16 - t.pos * 6.5) : (9.5 + t.pos * 6.5)
+      };
+
+      if (packRaf) { cancelAnimationFrame(packRaf); packRaf = null; }
+      if (instant) {
+        Object.assign(liveRadii, target);
+        renderPacksAndTape(target.r4L, target.r4R, target.r2L, target.r2R);
+        return;
+      }
+
+      const start = { ...liveRadii };
+      const t0 = performance.now();
+      const dur = 360;
+      function tick(now) {
+        const p = Math.min(1, (now - t0) / dur);
+        const e = 1 - Math.pow(1 - p, 3);
+        liveRadii.r4L = start.r4L + (target.r4L - start.r4L) * e;
+        liveRadii.r4R = start.r4R + (target.r4R - start.r4R) * e;
+        liveRadii.r2L = start.r2L + (target.r2L - start.r2L) * e;
+        liveRadii.r2R = start.r2R + (target.r2R - start.r2R) * e;
+        renderPacksAndTape(liveRadii.r4L, liveRadii.r4R, liveRadii.r2L, liveRadii.r2R);
+        if (p < 1) packRaf = requestAnimationFrame(tick);
+        else packRaf = null;
+      }
+      packRaf = requestAnimationFrame(tick);
+    }
+
+    function advanceTape(step = 0.05) {
+      const t = tracks[currentTrack];
+      const sideB = document.getElementById("deck4x2").dataset.side === "B";
+      // Soft clamp [0.08..0.92] — never force-pauses playback!
+      t.pos = Math.max(0.08, Math.min(0.92, t.pos + (sideB ? -step : step)));
+      updatePackSizes(false);
+    }
+
+    const wearStyleLabels = {
+      mint: "Как новый",
+      studio: "Студийный",
+      pocket: "Карманный",
+      vintage: "Винтаж 80-х"
+    };
+
+    const deckWearPatterns = [
+      {
+        rubs4: [[301, 138, 30, 17, -6, "hi"], [268, 48, 22, 16, 12, "hi"], [22, 14, 28, 14, -8, "hi"], [350, 155, 24, 16, 18, "lo"], [12, 156, 20, 14, -14, "lo"]],
+        curves4: [[234, 27, 242, 20, 252, 21], [15, 160, 29, 155, 43, 154], [341, 82, 349, 89, 355, 97], [146, 161, 154, 159, 164, 159], [224, 110, 227, 118, 229, 125], [82, 6, 91, 4, 100, 5], [285, 81, 292, 78, 299, 79]],
+        pocket4: [[252, 106, 260, 99, 269, 98], [254, 110, 263, 103, 272, 104], [312, 24, 322, 18, 334, 22], [32, 14, 46, 10, 56, 16]],
+        edges4: ["M18 3 Q52 1.2 84 2.5", "M342 3 Q360 8 361.5 28", "M3 142 Q5 162 24 165.5", "M336 165.5 Q358 163 361.5 140"],
+        chips4: [[8, 48, 0.85], [357, 36, 0.75], [222, 162, 0.8], [16, 164, 0.7], [348, 12, 0.75]],
+        specks4: [[28, 158, 0.55], [244, 16, 0.5], [352, 118, 0.6], [231, 134, 0.48], [116, 163, 0.5], [332, 16, 0.45], [14, 92, 0.5], [298, 76, 0.48]],
+        doorArcs4: [[24, 28, 34, 20, 44, 16], [164, 119, 174, 110, 186, 106], [76, 20, 96, 16, 118, 22], [18, 112, 24, 121, 34, 126]],
+        rubs2: [[98, 148, 22, 12, -5, "hi"], [18, 12, 18, 10, -8, "hi"], [158, 156, 18, 12, 16, "lo"]],
+        curves2: [[115, 116, 124, 111, 133, 108], [12, 158, 22, 153, 32, 152], [156, 126, 160, 132, 162, 139], [60, 4, 68, 2.5, 76, 3.5]],
+        edges2: ["M16 2.5 Q42 1.2 66 2", "M148 2.5 Q164 6 165.5 22", "M3 146 Q5 163 22 165.5"],
+        chips2: [[160, 44, 0.72], [8, 120, 0.68], [152, 162, 0.65]],
+        specks2: [[22, 160, 0.45], [148, 122, 0.42], [14, 68, 0.45], [116, 162, 0.4]],
+        doorArcs2: [[16, 18, 26, 12, 34, 11], [112, 74, 122, 68, 130, 64], [52, 14, 68, 11, 82, 15]]
+      },
+      {
+        rubs4: [[254, 136, 26, 15, 9, "hi"], [334, 42, 24, 16, -15, "hi"], [19, 148, 26, 14, 10, "lo"], [344, 18, 22, 12, -12, "hi"], [168, 160, 32, 10, 0, "lo"]],
+        curves4: [[12, 34, 21, 24, 27, 15], [326, 14, 336, 22, 349, 25], [228, 72, 232, 83, 238, 92], [336, 104, 348, 111, 355, 118], [52, 162, 68, 158, 84, 160], [280, 14, 294, 11, 308, 15], [242, 158, 256, 162, 270, 159]],
+        pocket4: [[229, 26, 238, 35, 244, 46], [234, 24, 242, 31, 250, 41], [6, 118, 11, 130, 18, 140], [344, 66, 351, 74, 356, 86]],
+        edges4: ["M12 4 Q3 14 2.5 34", "M284 2.5 Q324 1.5 352 8", "M128 165.5 Q182 166.5 232 165.2", "M361.5 92 Q362 128 354 156"],
+        chips4: [[6, 108, 0.8], [358, 72, 0.78], [76, 164, 0.75], [312, 4, 0.7], [18, 12, 0.68]],
+        specks4: [[16, 132, 0.5], [238, 56, 0.45], [346, 146, 0.58], [186, 162, 0.45], [268, 92, 0.48], [62, 6, 0.5], [338, 48, 0.46], [232, 152, 0.45]],
+        doorArcs4: [[138, 18, 156, 24, 174, 20], [18, 86, 28, 96, 40, 102], [116, 124, 134, 118, 152, 122], [58, 18, 66, 28, 76, 34]],
+        rubs2: [[64, 144, 20, 10, 8, "hi"], [144, 16, 18, 12, -12, "hi"], [14, 154, 16, 12, 14, "lo"]],
+        curves2: [[14, 26, 24, 18, 34, 14], [126, 12, 138, 18, 150, 20], [108, 160, 124, 155, 138, 158], [156, 78, 160, 90, 162, 102]],
+        edges2: ["M6 12 Q2.5 32 2.5 58", "M118 2 Q144 1.5 162 12", "M54 165.5 Q94 166.5 138 165"],
+        chips2: [[6, 86, 0.65], [162, 108, 0.72], [44, 164, 0.65]],
+        specks2: [[14, 134, 0.44], [154, 34, 0.42], [136, 144, 0.46], [88, 163, 0.4]],
+        doorArcs2: [[92, 16, 108, 22, 124, 18], [14, 58, 22, 68, 34, 72], [72, 76, 88, 70, 102, 74]]
+      },
+      {
+        rubs4: [[322, 136, 28, 16, -10, "hi"], [242, 34, 24, 14, 8, "lo"], [18, 20, 22, 14, 15, "lo"], [350, 88, 14, 28, 0, "hi"], [98, 159, 36, 9, 0, "lo"]],
+        curves4: [[18, 16, 28, 22, 40, 18], [298, 158, 314, 152, 332, 155], [228, 14, 236, 22, 246, 18], [344, 126, 351, 138, 354, 150], [12, 68, 8, 82, 10, 96], [144, 5, 160, 3, 174, 6], [260, 88, 272, 82, 286, 85]],
+        pocket4: [[194, 158, 208, 153, 220, 156], [198, 162, 212, 158, 226, 161], [336, 26, 346, 36, 354, 48], [24, 152, 36, 146, 50, 148]],
+        edges4: ["M16 165.5 Q62 166.5 112 165.2", "M358 18 Q362 46 361.5 76", "M212 2.5 Q254 1.2 296 2.5", "M3 108 Q2.5 132 10 156"],
+        chips4: [[10, 74, 0.72], [358, 128, 0.85], [142, 4, 0.68], [296, 164, 0.8], [352, 22, 0.72]],
+        specks4: [[38, 156, 0.48], [338, 154, 0.52], [250, 26, 0.46], [8, 136, 0.5], [198, 164, 0.48], [348, 62, 0.45], [276, 158, 0.5], [124, 4, 0.44]],
+        doorArcs4: [[36, 114, 56, 102, 76, 108], [142, 24, 154, 34, 166, 48], [18, 42, 26, 52, 38, 56], [108, 16, 126, 14, 142, 18]],
+        rubs2: [[126, 144, 22, 11, -12, "hi"], [18, 16, 16, 12, 12, "lo"], [158, 86, 10, 22, 0, "hi"]],
+        curves2: [[14, 14, 24, 20, 34, 16], [102, 158, 118, 152, 136, 156], [8, 72, 6, 86, 9, 98], [148, 120, 155, 134, 158, 146]],
+        edges2: ["M16 165.5 Q56 166.5 96 165", "M165.5 28 Q166 64 165.5 98", "M84 2.2 Q116 1.2 146 2.5"],
+        chips2: [[8, 92, 0.68], [160, 136, 0.78], [108, 3.5, 0.65]],
+        specks2: [[28, 156, 0.45], [148, 148, 0.48], [12, 42, 0.42], [142, 66, 0.42]],
+        doorArcs2: [[24, 72, 40, 62, 58, 66], [96, 20, 108, 30, 118, 42], [18, 28, 28, 36, 38, 38]]
+      },
+      {
+        rubs4: [[274, 144, 34, 14, -4, "hi"], [312, 32, 26, 16, 14, "hi"], [14, 88, 12, 26, 0, "lo"], [350, 148, 20, 14, -18, "lo"], [44, 159, 28, 9, 0, "hi"]],
+        curves4: [[46, 5, 62, 3, 76, 6], [228, 142, 238, 134, 248, 138], [340, 52, 350, 44, 356, 52], [12, 146, 24, 138, 36, 142], [304, 84, 316, 78, 328, 82], [234, 96, 244, 104, 254, 100], [134, 162, 148, 158, 162, 161]],
+        pocket4: [[322, 12, 334, 16, 344, 24], [326, 8, 338, 12, 348, 18], [8, 42, 14, 54, 12, 68], [224, 124, 234, 116, 244, 120]],
+        edges4: ["M28 2.5 Q78 1.5 128 2.5", "M322 2.5 Q352 4 361 24", "M28 165.5 Q84 166.5 142 165.5", "M304 165.5 Q344 164 360 144"],
+        chips4: [[6, 36, 0.78], [356, 154, 0.82], [182, 164, 0.7], [254, 3.5, 0.72], [358, 96, 0.75]],
+        specks4: [[12, 112, 0.52], [344, 32, 0.48], [262, 156, 0.55], [74, 162, 0.46], [234, 66, 0.48], [350, 102, 0.5], [154, 6, 0.46], [308, 160, 0.48]],
+        doorArcs4: [[14, 12, 26, 22, 42, 28], [152, 86, 168, 78, 184, 84], [82, 122, 98, 128, 114, 122], [44, 118, 52, 126, 62, 130]],
+        rubs2: [[84, 152, 26, 10, -4, "hi"], [136, 22, 20, 12, 12, "hi"], [10, 78, 10, 22, 0, "lo"]],
+        curves2: [[28, 5, 42, 3, 56, 5.5], [122, 132, 136, 124, 148, 128], [10, 142, 22, 136, 34, 140], [148, 46, 156, 38, 162, 46]],
+        edges2: ["M22 2.2 Q64 1.2 106 2.2", "M142 2.5 Q162 6 165.5 26", "M18 165.5 Q62 166.5 112 165.5"],
+        chips2: [[6, 34, 0.7], [160, 148, 0.76], [96, 164, 0.65]],
+        specks2: [[14, 104, 0.46], [152, 28, 0.44], [116, 158, 0.48], [66, 162, 0.4]],
+        doorArcs2: [[12, 10, 22, 18, 34, 22], [104, 56, 116, 50, 128, 56], [56, 78, 68, 82, 82, 78]]
+      }
+    ];
+
+    function buildDeckWearMarkup(w, h, uid, rubs, curves, pocket, edges, chips, specks, style) {
+      const cfg = {
+        mint:    { rub: 0.32, curve: 0.28, pocket: 0,    edge: 0.20, chip: 0,    speck: 0,    amber: 0,    streak: 0 },
+        studio:  { rub: 1.00, curve: 0.90, pocket: 0,    edge: 0.55, chip: 0.70, speck: 0.25, amber: 0,    streak: 0 },
+        pocket:  { rub: 1.35, curve: 1.28, pocket: 1.15, edge: 1.05, chip: 1.15, speck: 0.70, amber: 0.08, streak: 0.45 },
+        vintage: { rub: 1.25, curve: 1.18, pocket: 0.90, edge: 1.15, chip: 1.10, speck: 1.00, amber: 0.22, streak: 1.00 }
+      }[style] || { rub: 1, curve: 0.9, pocket: 0, edge: 0.55, chip: 0.7, speck: 0.25, amber: 0, streak: 0 };
+
+      let out = `<defs>
+        <radialGradient id="${uid}Hi" cx="50%" cy="50%" r="50%">
+          <stop offset="0%" stop-color="#ffffff" stop-opacity="${(0.14 * Math.min(1.3, cfg.rub)).toFixed(3)}"/>
+          <stop offset="100%" stop-color="#ffffff" stop-opacity="0"/>
+        </radialGradient>
+        <radialGradient id="${uid}Lo" cx="50%" cy="50%" r="50%">
+          <stop offset="0%" stop-color="#000000" stop-opacity="${(0.095 * Math.min(1.4, cfg.rub)).toFixed(3)}"/>
+          <stop offset="100%" stop-color="#000000" stop-opacity="0"/>
+        </radialGradient>
+        <radialGradient id="${uid}Amb" cx="50%" cy="50%" r="68%">
+          <stop offset="52%" stop-color="#7a5424" stop-opacity="0"/>
+          <stop offset="100%" stop-color="#7a5424" stop-opacity="${cfg.amber.toFixed(3)}"/>
+        </radialGradient>
+      </defs>`;
+
+      if (cfg.amber > 0) {
+        out += `<rect x="0" y="0" width="${w}" height="${h}" fill="url(#${uid}Amb)"/>`;
+      }
+      if (cfg.streak > 0) {
+        const sOp = (0.045 * cfg.streak).toFixed(3);
+        const ys = w > 200 ? [18, 42, 74, 112, 148] : [22, 64, 128, 152];
+        out += ys.map((y, i) =>
+          `<line x1="${i % 2 ? 8 : w * 0.45}" y1="${y}" x2="${i % 2 ? w * 0.55 : w - 8}" y2="${y + (i % 2 ? 1.2 : -1)}" stroke="rgba(255,255,255,${sOp})" stroke-width="0.8"/>`
+        ).join("");
+      }
+
+      const activeRubs = style === "mint" ? rubs.slice(0, 1) : rubs;
+      out += activeRubs.map(([cx, cy, rx, ry, rot, type]) =>
+        `<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" transform="rotate(${rot} ${cx} ${cy})" fill="url(#${uid}${type === "hi" ? "Hi" : "Lo"})"/>`
+      ).join("");
+
+      const allCurves = style === "mint"
+        ? curves.slice(0, 2)
+        : (cfg.pocket > 0 ? curves.concat(pocket) : curves);
+      const loC = (0.22 * cfg.curve).toFixed(3);
+      const hiC = (0.25 * cfg.curve).toFixed(3);
+      const sw = w > 200 ? 0.5 : 0.44;
+      out += allCurves.map(([x1, y1, cx, cy, x2, y2]) =>
+        `<path d="M${x1} ${y1} Q${cx} ${cy} ${x2} ${y2}" stroke="rgba(0,0,0,${loC})" stroke-width="${sw}" stroke-linecap="round"/>` +
+        `<path d="M${(x1 + 0.35).toFixed(1)} ${(y1 + 0.55).toFixed(1)} Q${(cx + 0.35).toFixed(1)} ${(cy + 0.55).toFixed(1)} ${(x2 + 0.35).toFixed(1)} ${(y2 + 0.55).toFixed(1)}" stroke="rgba(255,255,255,${hiC})" stroke-width="${(sw * 0.85).toFixed(2)}" stroke-linecap="round"/>`
+      ).join("");
+
+      if (cfg.chip > 0) {
+        const cD = (0.26 * Math.min(1.25, cfg.chip)).toFixed(3);
+        const cH = (0.30 * Math.min(1.25, cfg.chip)).toFixed(3);
+        out += chips.map(([x, y, r]) =>
+          `<circle cx="${x}" cy="${y}" r="${r}" fill="rgba(0,0,0,${cD})"/>` +
+          `<circle cx="${(x + 0.5).toFixed(1)}" cy="${(y + 0.5).toFixed(1)}" r="${(r * 0.65).toFixed(2)}" fill="rgba(255,255,255,${cH})"/>`
+        ).join("");
+      }
+
+      if (cfg.speck > 0) {
+        const pCount = style === "vintage" ? specks.length : Math.ceil(specks.length * 0.6);
+        const spCol = style === "vintage" ? `rgba(74,50,24,${(0.28 * cfg.speck).toFixed(3)})` : `rgba(0,0,0,${(0.20 * cfg.speck).toFixed(3)})`;
+        out += specks.slice(0, pCount).map(([x, y, r]) =>
+          `<circle cx="${x}" cy="${y}" r="${r}" fill="${spCol}"/>`
+        ).join("");
+      }
+      return out;
+    }
+
+    function buildDoorWearMarkup(arcs, style) {
+      const mul = { mint: 0.25, studio: 0.9, pocket: 1.4, vintage: 1.25 }[style] || 0.9;
+      const list = style === "mint" ? arcs.slice(0, 1) : (style === "studio" ? arcs.slice(0, 2) : arcs);
+      const op = (0.14 * mul).toFixed(3);
+      return list.map(([x1, y1, cx, cy, x2, y2]) =>
+        `<path d="M${x1} ${y1} Q${cx} ${cy} ${x2} ${y2}" stroke="rgba(255,255,255,${op})" stroke-width="${style === "pocket" ? 0.5 : 0.42}" stroke-linecap="round"/>`
+      ).join("");
+    }
+
+    function renderDeckWear(style, patIdx) {
+      stage.dataset.wear = style;
+      const pat = deckWearPatterns[((patIdx % deckWearPatterns.length) + deckWearPatterns.length) % deckWearPatterns.length];
+      document.getElementById("deckWear4").innerHTML = buildDeckWearMarkup(
+        364, 168, "dw4", pat.rubs4, pat.curves4, pat.pocket4, pat.edges4, pat.chips4, pat.specks4, style
+      );
+      document.getElementById("deckWear2").innerHTML = buildDeckWearMarkup(
+        168, 168, "dw2", pat.rubs2, pat.curves2, [], pat.edges2, pat.chips2, pat.specks2, style
+      );
+      document.getElementById("doorWear4").innerHTML = buildDoorWearMarkup(pat.doorArcs4, style);
+      document.getElementById("doorWear2").innerHTML = buildDoorWearMarkup(pat.doorArcs2, style);
+      document.querySelectorAll(".wear-btn").forEach(b => {
+        const active = b.dataset.setWear === style;
+        b.classList.toggle("stage-pill-active", active);
+        b.classList.toggle("text-white/70", !active);
+      });
+    }
+
+    function renderCassetteWear(wear, style = currentWearStyle, patIdx = wearPatternIdx) {
+      const mul = { mint: 0.18, studio: 1.0, pocket: 1.35, vintage: 1.25 }[style] || 1.0;
+      const hiCol = wear.dark
+        ? `rgba(255,255,255,${(0.26 * Math.min(1.25, mul)).toFixed(3)})`
+        : `rgba(255,255,255,${(0.18 * Math.min(1.25, mul)).toFixed(3)})`;
+      const loCol = wear.dark
+        ? `rgba(0,0,0,${(0.22 * Math.min(1.25, mul)).toFixed(3)})`
+        : `rgba(0,0,0,${(0.30 * Math.min(1.25, mul)).toFixed(3)})`;
+      const scuffCol = wear.dark
+        ? `rgba(0,0,0,${(0.065 * Math.min(1.3, mul)).toFixed(3)})`
+        : `rgba(255,255,255,${(0.055 * Math.min(1.3, mul)).toFixed(3)})`;
+      const railShift = (patIdx % 4) * 0.8;
+
+      const screwPts = [[7, 7], [183, 7], [7, 111], [183, 111]];
+      const nickPt = screwPts[(patIdx + (wear.dark ? 1 : 0)) % 4];
+      const creaseLeft = patIdx % 2 === 0;
+
+      const markup = (sx, sy, sw) => {
+        const scuffs = wear.scuffs.map(([cx, cy, rx, ry]) =>
+          `<ellipse cx="${(cx*sx).toFixed(1)}" cy="${(cy*sy).toFixed(1)}" rx="${(rx*sx).toFixed(1)}" ry="${(ry*sy).toFixed(1)}" fill="${scuffCol}"/>`
+        ).join("");
+
+        // Vertical insertion guide rail abrasion bands on outer edges
+        const railOp = (0.048 * mul).toFixed(3);
+        const rails = style === "mint" ? "" :
+          `<rect x="${((6.2 + railShift)*sx).toFixed(1)}" y="${(14*sy).toFixed(1)}" width="${(2.1*sx).toFixed(1)}" height="${(86*sy).toFixed(1)}" rx="1" fill="rgba(255,255,255,${railOp})"/>` +
+          `<rect x="${((181.6 - railShift)*sx).toFixed(1)}" y="${(18*sy).toFixed(1)}" width="${(2.1*sx).toFixed(1)}" height="${(80*sy).toFixed(1)}" rx="1" fill="rgba(255,255,255,${railOp})"/>`;
+
+        // Gently bowed curved hairlines (organic wear rather than rigid sticks)
+        const baseLines = style === "mint" ? wear.scratches.slice(0, 1) : wear.scratches;
+        const extraLines = (style === "pocket" || style === "vintage")
+          ? [[28 + patIdx * 4, 108, 46 + patIdx * 4, 101], [132 - patIdx * 3, 47, 148 - patIdx * 3, 50]]
+          : [];
+        const lines = baseLines.concat(extraLines).map(([x1, y1, x2, y2], i) => {
+          const bow = (i % 2 === 0 ? -1.4 : 1.4);
+          const mx = (x1 + x2) / 2, my = (y1 + y2) / 2 + bow;
+          return `<path d="M${(x1*sx).toFixed(1)} ${(y1*sy).toFixed(1)} Q${(mx*sx).toFixed(1)} ${(my*sy).toFixed(1)} ${(x2*sx).toFixed(1)} ${(y2*sy).toFixed(1)}" stroke="${hiCol}" stroke-width="${sw}" stroke-linecap="round"/>` +
+                 `<path d="M${(x1*sx).toFixed(1)} ${(y1*sy+0.55).toFixed(1)} Q${(mx*sx).toFixed(1)} ${(my*sy+0.55).toFixed(1)} ${(x2*sx).toFixed(1)} ${(y2*sy+0.55).toFixed(1)}" stroke="${loCol}" stroke-width="${sw}" stroke-linecap="round"/>`;
+        }).join("");
+
+        // Subtle paper label corner crease / worn fold (studio, pocket, vintage)
+        const crease = style === "mint" ? "" : (creaseLeft
+          ? `<path d="M${(8*sx).toFixed(1)} ${(16*sy).toFixed(1)} L${(17*sx).toFixed(1)} ${(7*sy).toFixed(1)}" stroke="${wear.dark ? "rgba(0,0,0,0.18)" : "rgba(255,255,255,0.22)"}" stroke-width="${(sw*1.1).toFixed(2)}" stroke-linecap="round"/>` +
+            `<path d="M${(8*sx).toFixed(1)} ${(16*sy).toFixed(1)} L${(8*sx).toFixed(1)} ${(7*sy).toFixed(1)} L${(17*sx).toFixed(1)} ${(7*sy).toFixed(1)} Z" fill="rgba(255,255,255,${(0.08 * Math.min(1.3, mul)).toFixed(3)})"/>`
+          : `<path d="M${(173*sx).toFixed(1)} ${(7*sy).toFixed(1)} L${(182*sx).toFixed(1)} ${(16*sy).toFixed(1)}" stroke="${wear.dark ? "rgba(0,0,0,0.18)" : "rgba(255,255,255,0.22)"}" stroke-width="${(sw*1.1).toFixed(2)}" stroke-linecap="round"/>` +
+            `<path d="M${(173*sx).toFixed(1)} ${(7*sy).toFixed(1)} L${(182*sx).toFixed(1)} ${(7*sy).toFixed(1)} L${(182*sx).toFixed(1)} ${(16*sy).toFixed(1)} Z" fill="rgba(255,255,255,${(0.08 * Math.min(1.3, mul)).toFixed(3)})"/>`
+        );
+
+        // Screwdriver micro-nick near one corner screw (pocket & vintage)
+        const nick = (style === "pocket" || style === "vintage")
+          ? `<path d="M${((nickPt[0]-2.2)*sx).toFixed(1)} ${((nickPt[1]+2.2)*sy).toFixed(1)} L${((nickPt[0]+2.2)*sx).toFixed(1)} ${((nickPt[1]-2.2)*sy).toFixed(1)}" stroke="rgba(255,255,255,0.28)" stroke-width="${(sw*0.9).toFixed(2)}" stroke-linecap="round"/>` +
+            `<circle cx="${(nickPt[0]*sx).toFixed(1)}" cy="${(nickPt[1]*sy).toFixed(1)}" r="${(2.6*sx).toFixed(1)}" fill="none" stroke="rgba(0,0,0,0.24)" stroke-width="${(sw*0.8).toFixed(2)}"/>`
+          : "";
+
+        return scuffs + rails + lines + crease + nick;
+      };
+
+      document.getElementById("cassWear4").innerHTML = markup(1, 1, 0.48);
+      document.getElementById("cassWear2").innerHTML = markup(132 / 190, 78 / 118, 0.40);
+    }
+
+    function applySkin(skin) {
+      currentSkinId = skin.id;
+      stage.dataset.cass = skin.id;
+      stage.style.setProperty("--cass-accent", skin.accent);
+      stage.style.setProperty("--tape-core", skin.tapeCore);
+      stage.style.setProperty("--tape-edge", skin.tapeEdge);
+      stage.style.setProperty("--tape-ribbon", skin.tapeRibbon);
+      stage.style.setProperty("--tape-sheen", skin.tapeSheen);
+      document.getElementById("pg4Core").setAttribute("stop-color", skin.tapeCore);
+      document.getElementById("pg4Edge").setAttribute("stop-color", skin.tapeEdge);
+      document.getElementById("pg2Core").setAttribute("stop-color", skin.tapeCore);
+      document.getElementById("pg2Edge").setAttribute("stop-color", skin.tapeEdge);
+      document.querySelectorAll(".cass-code, .cass-code-top").forEach(el => el.textContent = skin.code);
+      renderCassetteWear(skin.wear, currentWearStyle, wearPatternIdx);
+      document.querySelectorAll(".cass-btn").forEach(b => {
+        const active = b.dataset.setCass === skin.id;
+        b.classList.toggle("stage-pill-active", active);
+        b.classList.toggle("text-white/70", !active);
+      });
+    }
+
+    function applyTrack(idx, forcedSkin = null) {
+      currentTrack = idx;
+      const t = tracks[idx];
+      const skin = forcedSkin
+        || (manualSkinId ? cassetteSkins.find(s => s.id === manualSkinId) : null)
+        || pickSkinForTrack(t, skinSeedOffset);
+      applySkin(skin);
+      stage.style.setProperty("--cass-cover", t.cover);
+      document.querySelectorAll(".track-title").forEach(el => el.textContent = t.title);
+      document.querySelectorAll(".track-artist").forEach(el => el.textContent = t.artist);
+      document.querySelectorAll(".artist-rank").forEach(el => el.textContent = t.artistRank);
+      document.querySelectorAll(".artist-meta").forEach(el => el.textContent = t.artistMeta);
+      document.querySelectorAll(".artist-sub").forEach(el => el.textContent = t.artistSub);
+      document.querySelectorAll(".artist-compact").forEach(el => el.textContent = t.artistCompact);
+      updatePackSizes(true);
+      return skin;
+    }
+
+    function updateUiState(next) {
+      currentState = next;
+      stage.dataset.state = next;
+      document.querySelectorAll(".play-icon").forEach(el => el.innerHTML = next === "playing" ? pauseSvg(12) : playSvg(12));
+      document.querySelectorAll(".play-icon-sm").forEach(el => el.innerHTML = next === "playing" ? pauseSvg(10) : playSvg(10));
+      document.querySelectorAll(".state-btn").forEach(b => {
+        b.classList.toggle("chip-active", b.dataset.setState === next);
+        b.classList.toggle("text-[var(--muted-foreground)]", b.dataset.setState !== next);
+      });
+    }
+
+    function setState(next, announce = false) {
+      if (isAnimating) return;
+      const prev = currentState;
+
+      // Empty -> Playing: realistic 2-step TOP insertion into angled pocket -> snap shut!
+      if (prev === "empty" && next === "playing") {
+        isAnimating = true;
+        hinge4.classList.add("hinge-insert-open");
+        hinge2.classList.add("hinge-insert-open");
+        cart4.classList.add("cass-stage-top");
+        cart2.classList.add("cass-stage-top");
+        void cart4.offsetWidth;
+
+        cart4.classList.remove("cass-stage-top");
+        cart2.classList.remove("cass-stage-top");
+        cart4.classList.add("cass-insert-mid");
+        cart2.classList.add("cass-insert-mid");
+
+        setTimeout(() => {
+          updateUiState("playing");
+          hinge4.classList.remove("hinge-insert-open");
+          hinge2.classList.remove("hinge-insert-open");
+          cart4.classList.remove("cass-insert-mid");
+          cart2.classList.remove("cass-insert-mid");
+          if (announce) flashClick("Щёлк — кассета защёлкнута");
+          isAnimating = false;
+        }, 260);
+        return;
+      }
+
+      updateUiState(next);
+      if (announce) {
+        if (next === "playing" && prev !== "playing") flashClick("Щёлк — карман закрыт");
+        else if (next === "paused") flashClick("Карман откинут вперёд");
+        else if (next === "empty") flashClick("Кассета извлечена вверх");
+      }
+    }
+
+    function runCassetteSwap(onSwapped, doneMsg) {
+      isAnimating = true;
+      const resumeState = currentState === "empty" ? "playing" : currentState;
+
+      // 1. Tilt pocket open & lift old cassette UP out the top
+      hinge4.classList.add("hinge-open-swap");
+      hinge2.classList.add("hinge-open-swap");
+      cart4.classList.add("cass-eject-up");
+      cart2.classList.add("cass-eject-up");
+
+      setTimeout(() => {
+        // 2. Apply new track/skin & stage new cassette above the top slot
+        const msg = onSwapped() || doneMsg;
+
+        cart4.classList.remove("cass-eject-up");
+        cart2.classList.remove("cass-eject-up");
+        cart4.classList.add("cass-stage-top");
+        cart2.classList.add("cass-stage-top");
+        void cart4.offsetWidth;
+
+        // 3. Slide new cassette DOWN from the top into the tilted pocket
+        hinge4.classList.remove("hinge-open-swap");
+        hinge2.classList.remove("hinge-open-swap");
+        hinge4.classList.add("hinge-insert-open");
+        hinge2.classList.add("hinge-insert-open");
+        cart4.classList.remove("cass-stage-top");
+        cart2.classList.remove("cass-stage-top");
+        cart4.classList.add("cass-insert-mid");
+        cart2.classList.add("cass-insert-mid");
+
+        // 4. Snap pocket shut smoothly (or remain angled if paused)
+        setTimeout(() => {
+          updateUiState(resumeState);
+          hinge4.classList.remove("hinge-insert-open");
+          hinge2.classList.remove("hinge-insert-open");
+          cart4.classList.remove("cass-insert-mid");
+          cart2.classList.remove("cass-insert-mid");
+          flashClick(resumeState === "playing" ? msg : "Кассета в кармане под углом");
+          isAnimating = false;
+        }, 260);
+      }, 310);
+    }
+
+    function swapToTrack(targetIdx) {
+      if (isAnimating) return;
+      if (targetIdx === currentTrack && currentState !== "empty") return;
+      manualSkinId = null;
+      runCassetteSwap(() => {
+        const skin = applyTrack((targetIdx + tracks.length) % tracks.length);
+        return `Щёлк — ${skin.label} на месте`;
+      }, "Щёлк — новая кассета на месте");
+    }
+
+    function swapToSkin(skinId, isManual = true) {
+      if (isAnimating) return;
+      const skin = cassetteSkins.find(s => s.id === skinId);
+      if (!skin) return;
+      if (skinId === currentSkinId && currentState !== "empty") return;
+      manualSkinId = isManual ? skinId : null;
+      runCassetteSwap(() => {
+        applySkin(skin);
+        return `Щёлк — ${skin.label}`;
+      }, `Щёлк — ${skin.label}`);
+    }
+
+    function swapCassette(delta) {
+      swapToTrack((currentTrack + delta + tracks.length) % tracks.length);
+    }
+
+    // Cassette skin selector chips (manual preview on current track)
+    document.querySelectorAll(".cass-btn").forEach(btn => {
+      btn.addEventListener("click", () => swapToSkin(btn.dataset.setCass, true));
+    });
+
+    // Randomize/re-roll pseudo-random cassette shell for current track
+    document.getElementById("btnRerollSkin").addEventListener("click", () => {
+      if (isAnimating) return;
+      let nextSkin;
+      do {
+        skinSeedOffset = (skinSeedOffset + 1 + Math.floor(Math.random() * (cassetteSkins.length - 1))) % cassetteSkins.length;
+        nextSkin = pickSkinForTrack(tracks[currentTrack], skinSeedOffset);
+      } while (nextSkin.id === currentSkinId);
+      swapToSkin(nextSkin.id, false);
+    });
+
+    // Colorway buttons
+    function applyTheme(themeId) {
+      stage.dataset.theme = themeId;
+      document.querySelectorAll(".theme-btn").forEach(b => {
+        const active = b.dataset.setTheme === themeId;
+        b.classList.toggle("stage-pill-active", active);
+        b.classList.toggle("text-white/70", !active);
+      });
+      syncManualChecks();
+    }
+    document.querySelectorAll(".theme-btn").forEach(btn => {
+      btn.addEventListener("click", () => applyTheme(btn.dataset.setTheme));
+    });
+
+    // Button style switcher
+    function applyKeys(keysId) {
+      stage.dataset.keys = keysId;
+      document.querySelectorAll(".keys-btn").forEach(b => {
+        const active = b.dataset.setKeys === keysId;
+        b.classList.toggle("stage-pill-active", active);
+        b.classList.toggle("text-white/70", !active);
+      });
+      syncManualChecks();
+    }
+    document.querySelectorAll(".keys-btn").forEach(btn => {
+      btn.addEventListener("click", () => applyKeys(btn.dataset.setKeys));
+    });
+
+    document.querySelectorAll(".state-btn").forEach(btn => {
+      btn.addEventListener("click", () => setState(btn.dataset.setState, true));
+    });
+    document.querySelectorAll(".btn-toggle-play").forEach(btn => {
+      btn.addEventListener("click", () => setState(currentState === "playing" ? "paused" : "playing", true));
+    });
+    document.querySelectorAll(".tray-trigger").forEach(bay => {
+      bay.addEventListener("click", () => {
+        const next = currentState === "playing" ? "paused" : currentState === "paused" ? "empty" : "playing";
+        setState(next, true);
+      });
+    });
+    document.querySelectorAll(".btn-prev").forEach(btn => btn.addEventListener("click", () => swapCassette(-1)));
+    document.querySelectorAll(".btn-next").forEach(btn => btn.addEventListener("click", () => swapCassette(1)));
+    document.querySelectorAll(".btn-eject").forEach(btn => btn.addEventListener("click", () => {
+      const next = currentState === "empty" ? "playing" : "empty";
+      setState(next, true);
+    }));
+
+    // Rolling mechanical drum odometer (starts at 048 so 049 -> 050 carry-over shows quickly)
+    const CELL_H = 14;
+    const odoStrips = [
+      document.getElementById("odoStrip0"),
+      document.getElementById("odoStrip1"),
+      document.getElementById("odoStrip2")
+    ];
+    const odoResetTimers = [null, null, null];
+    let minutes = 48;
+    let odoInterval = null;
+
+    function splitDigits(val) {
+      const v = ((val % 1000) + 1000) % 1000;
+      return [Math.floor(v / 100), Math.floor((v % 100) / 10), v % 10];
+    }
+
+    function setOdometerInstant(val) {
+      const digits = splitDigits(val);
+      digits.forEach((d, i) => {
+        if (odoResetTimers[i]) { clearTimeout(odoResetTimers[i]); odoResetTimers[i] = null; }
+        const strip = odoStrips[i];
+        strip.style.transition = "none";
+        strip.style.transform = `translateY(${-d * CELL_H}px)`;
+        void strip.offsetWidth;
+        strip.style.transition = "";
+      });
+      document.querySelectorAll(".minutes-val").forEach(el => el.textContent = val);
+    }
+
+    function stepOdometer(delta = 1) {
+      const prevDigits = splitDigits(minutes);
+      minutes = (minutes + delta + 1000) % 1000;
+      const nextDigits = splitDigits(minutes);
+
+      nextDigits.forEach((nextD, i) => {
+        const prevD = prevDigits[i];
+        const strip = odoStrips[i];
+        if (odoResetTimers[i]) {
+          clearTimeout(odoResetTimers[i]);
+          odoResetTimers[i] = null;
+          strip.style.transition = "none";
+          strip.style.transform = `translateY(${-prevD * CELL_H}px)`;
+          void strip.offsetWidth;
+          strip.style.transition = "";
+        }
+        if (prevD === nextD) return;
+        if (prevD === 9 && nextD === 0) {
+          // Roll forward upward to 11th cell ("0"), then silently reset to 0
+          strip.style.transform = `translateY(${-10 * CELL_H}px)`;
+          odoResetTimers[i] = setTimeout(() => {
+            strip.style.transition = "none";
+            strip.style.transform = "translateY(0px)";
+            void strip.offsetWidth;
+            strip.style.transition = "";
+            odoResetTimers[i] = null;
+          }, 680);
+        } else {
+          strip.style.transform = `translateY(${-nextD * CELL_H}px)`;
+        }
+      });
+
+      document.querySelectorAll(".minutes-val").forEach(el => el.textContent = minutes);
+    }
+
+    function restartOdoTimer() {
+      clearInterval(odoInterval);
+      odoInterval = setInterval(() => {
+        if (currentState === "playing" && !isAnimating) {
+          stepOdometer(1);
+          advanceTape(0.05);
+        }
+      }, 2400);
+    }
+
+    document.getElementById("odometer").addEventListener("click", () => {
+      stepOdometer(1);
+      if (currentState !== "empty") advanceTape(0.05);
+      restartOdoTimer();
+      flashClick("Одометр минут за сегодня");
+    });
+
+    // Unified smooth rAF loop for BOTH TP-7 platter & 3D cylindrical right thumbwheel
+    let tp7Deg = 0;
+    let tp7TargetDeg = 0;
+    let tp7ManualPending = false;
+    let sideWheelAngle = 0;
+    let sideWheelTargetAngle = 0;
+    let lastWheelFrame = performance.now();
+    const tp74El = document.getElementById("tp74");
+    const tp72El = document.getElementById("tp72");
+    const sideWheel4 = document.getElementById("sideWheel4");
+    const sideWheel2 = document.getElementById("sideWheel2");
+    const sideWheelSvg = document.getElementById("sideWheelSvg");
+    const sideWheelSvg2 = document.getElementById("sideWheelSvg2");
+
+    function buildCylWheelSvg(uid, h, teeth, angle) {
+      const cy = h * 0.5;
+      const ry = h * 0.47;
+      let parts = [
+        `<defs>`,
+        `<linearGradient id="${uid}Body" x1="0" y1="0" x2="0" y2="1">`,
+        `<stop offset="0%" stop-color="#2c3038"/>`,
+        `<stop offset="22%" stop-color="#aeb4c0"/>`,
+        `<stop offset="48%" stop-color="#eff1f5"/>`,
+        `<stop offset="76%" stop-color="#8b929f"/>`,
+        `<stop offset="100%" stop-color="#23262c"/>`,
+        `</linearGradient>`,
+        `<linearGradient id="${uid}Seam" x1="0" y1="0" x2="1" y2="0">`,
+        `<stop offset="0%" stop-color="rgba(0,0,0,0.68)"/>`,
+        `<stop offset="42%" stop-color="rgba(0,0,0,0.12)"/>`,
+        `<stop offset="100%" stop-color="rgba(255,255,255,0.22)"/>`,
+        `</linearGradient>`,
+        `</defs>`,
+        `<rect x="0" y="0" width="6" height="${h}" fill="url(#${uid}Body)"/>`
+      ];
+      for (let i = 0; i < teeth; i++) {
+        const a = (i / teeth) * Math.PI * 2 + angle;
+        const c = Math.cos(a);
+        if (c <= 0.02) continue;
+        const s = Math.sin(a);
+        const y = cy + ry * s;
+        const th = Math.max(0.45, (h * 0.04) * c);
+        const darkOp = (0.58 * c).toFixed(2);
+        const hiOp = (0.62 * c).toFixed(2);
+        parts.push(`<rect x="0.2" y="${(y - th * 0.5).toFixed(2)}" width="5.8" height="${th.toFixed(2)}" fill="rgba(16,18,22,${darkOp})"/>`);
+        parts.push(`<rect x="0.4" y="${(y + th * 0.5).toFixed(2)}" width="5.4" height="${Math.max(0.3, th * 0.55).toFixed(2)}" fill="rgba(255,255,255,${hiOp})"/>`);
+      }
+      parts.push(`<rect x="0" y="0" width="6" height="${h}" fill="url(#${uid}Seam)"/>`);
+      return parts.join("");
+    }
+
+    function renderSideWheel(angle) {
+      sideWheelSvg.innerHTML = buildCylWheelSvg("sw4", 34, 18, angle);
+      if (sideWheelSvg2) sideWheelSvg2.innerHTML = buildCylWheelSvg("sw2", 24, 14, angle);
+    }
+    renderSideWheel(sideWheelAngle);
+
+    function tickWheels(now) {
+      const dt = Math.min(0.05, Math.max(0, (now - lastWheelFrame) / 1000));
+      lastWheelFrame = now;
+      if (currentState === "playing") {
+        tp7Deg = (tp7Deg + dt * 36) % 360000;
+        tp7TargetDeg = tp7Deg;
+        tp7ManualPending = false;
+        const tf = `rotate(${tp7Deg.toFixed(2)}deg)`;
+        tp74El.style.transform = tf;
+        tp72El.style.transform = tf;
+      } else if (tp7ManualPending) {
+        const diff = tp7TargetDeg - tp7Deg;
+        if (Math.abs(diff) < 0.08) {
+          tp7Deg = tp7TargetDeg;
+          tp7ManualPending = false;
+        } else {
+          tp7Deg += diff * (1 - Math.exp(-14 * dt));
+        }
+        const tf = `rotate(${tp7Deg.toFixed(2)}deg)`;
+        tp74El.style.transform = tf;
+        tp72El.style.transform = tf;
+      }
+
+      const swDiff = sideWheelTargetAngle - sideWheelAngle;
+      if (Math.abs(swDiff) > 0.001) {
+        sideWheelAngle += swDiff * (1 - Math.exp(-16 * dt));
+        renderSideWheel(sideWheelAngle);
+      } else if (sideWheelAngle !== sideWheelTargetAngle) {
+        sideWheelAngle = sideWheelTargetAngle;
+        renderSideWheel(sideWheelAngle);
+      }
+      requestAnimationFrame(tickWheels);
+    }
+    requestAnimationFrame(tickWheels);
+
+    [tp74El, tp72El].forEach(el => {
+      el.addEventListener("click", () => {
+        if (currentState !== "playing") {
+          tp7TargetDeg = (tp7TargetDeg + 60) % 360000;
+          tp7ManualPending = true;
+          stepOdometer(1);
+          if (currentState !== "empty") advanceTape(0.04);
+          restartOdoTimer();
+        }
+      });
+    });
+
+    function flipCassetteSide(deckId) {
+      if (isAnimating) return;
+      const deck = document.getElementById(deckId);
+      const is4 = deckId === "deck4x2";
+      const hinge = is4 ? hinge4 : hinge2;
+      const cart = is4 ? cart4 : cart2;
+      const nextSide = deck.dataset.side === "A" ? "B" : "A";
+
+      // Immediately update switch knob visually
+      deck.querySelectorAll(".ab-group").forEach(g => g.dataset.side = nextSide);
+
+      // If bay is empty, just toggle side silently without flying cassette
+      if (currentState === "empty") {
+        deck.dataset.side = nextSide;
+        updatePackSizes();
+        flashClick(nextSide === "B" ? "Сторона B — об исполнителе" : "Сторона A — трек");
+        return;
+      }
+
+      isAnimating = true;
+      const resumeState = currentState;
+
+      // 1. Tilt pocket open & lift cassette UP into open air
+      hinge.classList.add("hinge-open-swap");
+      cart.classList.add("cass-flip-lift");
+
+      setTimeout(() => {
+        // 2. Rotate cassette edge-on (90 deg)
+        cart.classList.remove("cass-flip-lift");
+        cart.classList.add("cass-flip-edge-in");
+
+        setTimeout(() => {
+          // 3. Swap Side A <-> B cleanly at edge-on, mirror reels & snap to -90 deg (no mirrored text!)
+          deck.dataset.side = nextSide;
+          updatePackSizes();
+          cart.classList.remove("cass-flip-edge-in");
+          cart.classList.add("cass-flip-edge-out");
+          void cart.offsetWidth;
+
+          // Finish 180-deg flip face-forward
+          cart.classList.remove("cass-flip-edge-out");
+          cart.classList.add("cass-flip-land");
+
+          setTimeout(() => {
+            // 4. Lower flipped cassette back DOWN from top into tilted pocket
+            hinge.classList.remove("hinge-open-swap");
+            hinge.classList.add("hinge-insert-open");
+            cart.classList.remove("cass-flip-land");
+            cart.classList.add("cass-insert-mid");
+
+            setTimeout(() => {
+              // 5. Snap pocket shut (or remain angled if paused)
+              updateUiState(resumeState);
+              hinge.classList.remove("hinge-insert-open");
+              cart.classList.remove("cass-insert-mid");
+              flashClick(nextSide === "B" ? "Сторона B — об исполнителе" : "Сторона A — трек");
+              isAnimating = false;
+            }, 250);
+          }, 170);
+        }, 170);
+      }, 270);
+    }
+
+    let currentLyricsMode = "word";
+    let currentTxtLayout = "bar";
+
+    const txtLayoutLabels = {
+      bar: "Полоса внизу",
+      round: "Круглая",
+      tall: "Высокая",
+      accent: "Акцент"
+    };
+
+    const lyricsGlyphs = {
+      quotes: {
+        lg: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5.5 4.5h13a2.8 2.8 0 0 1 2.8 2.8v8.4a2.8 2.8 0 0 1-2.8 2.8H11l-4.2 3a.7.7 0 0 1-1.1-.56v-2.44H5.5a2.8 2.8 0 0 1-2.8-2.8V7.3a2.8 2.8 0 0 1 2.8-2.8Z" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/><path d="M10.4 9.2c-1.1.4-1.7 1.3-1.7 2.5v1.6h2.3v-2.2H9.8c.05-.6.4-1 1-1.2l-.4-.7Zm4.9 0c-1.1.4-1.7 1.3-1.7 2.5v1.6h2.3v-2.2h-1.2c.05-.6.4-1 1-1.2l-.4-.7Z" fill="currentColor"/></svg>`,
+        bar: `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5.5 4.5h13a2.8 2.8 0 0 1 2.8 2.8v8.4a2.8 2.8 0 0 1-2.8 2.8H11l-4.2 3a.7.7 0 0 1-1.1-.56v-2.44H5.5a2.8 2.8 0 0 1-2.8-2.8V7.3a2.8 2.8 0 0 1 2.8-2.8Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M10.4 9.2c-1.1.4-1.7 1.3-1.7 2.5v1.6h2.3v-2.2H9.8c.05-.6.4-1 1-1.2l-.4-.7Zm4.9 0c-1.1.4-1.7 1.3-1.7 2.5v1.6h2.3v-2.2h-1.2c.05-.6.4-1 1-1.2l-.4-.7Z" fill="currentColor"/></svg><span class="lyrics-word" style="font-size:7px;margin-left:5px">ТЕКСТ</span>`,
+        sm: `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5.5 4.5h13a2.8 2.8 0 0 1 2.8 2.8v8.4a2.8 2.8 0 0 1-2.8 2.8H11l-4.2 3a.7.7 0 0 1-1.1-.56v-2.44H5.5a2.8 2.8 0 0 1-2.8-2.8V7.3a2.8 2.8 0 0 1 2.8-2.8Z" stroke="currentColor" stroke-width="2.1" stroke-linejoin="round"/><path d="M10.4 9.2c-1.1.4-1.7 1.3-1.7 2.5v1.6h2.3v-2.2H9.8c.05-.6.4-1 1-1.2l-.4-.7Zm4.9 0c-1.1.4-1.7 1.3-1.7 2.5v1.6h2.3v-2.2h-1.2c.05-.6.4-1 1-1.2l-.4-.7Z" fill="currentColor"/></svg>`
+      },
+      mic: {
+        lg: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3.5" width="6" height="10.5" rx="3"/><path d="M5.5 11.2a6.5 6.5 0 0 0 13 0"/><line x1="12" y1="17.7" x2="12" y2="20.8"/><line x1="8.8" y1="20.8" x2="15.2" y2="20.8"/></svg>`,
+        bar: `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3.5" width="6" height="10.5" rx="3"/><path d="M5.5 11.2a6.5 6.5 0 0 0 13 0"/><line x1="12" y1="17.7" x2="12" y2="20.8"/><line x1="8.8" y1="20.8" x2="15.2" y2="20.8"/></svg><span class="lyrics-word" style="font-size:7px;margin-left:5px">ТЕКСТ</span>`,
+        sm: `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3.5" width="6" height="10.5" rx="3"/><path d="M5.5 11.2a6.5 6.5 0 0 0 13 0"/><line x1="12" y1="17.7" x2="12" y2="20.8"/><line x1="8.8" y1="20.8" x2="15.2" y2="20.8"/></svg>`
+      },
+      word: {
+        lg: `<span class="lyrics-word" style="font-size:7.5px">ТЕКСТ</span>`,
+        bar: `<span class="lyrics-word" style="font-size:7.2px;letter-spacing:0.16em">ТЕКСТ ПЕСНИ</span>`,
+        sm: `<span class="lyrics-word" style="font-size:6.5px">TXT</span>`
+      }
+    };
+
+    function applyLyricsGlyph(mode) {
+      currentLyricsMode = mode;
+      const set = lyricsGlyphs[mode] || lyricsGlyphs.quotes;
+      document.querySelectorAll(".lyrics-glyph").forEach(el => {
+        if (el.dataset.size === "sm") {
+          el.innerHTML = set.sm;
+        } else {
+          el.innerHTML = currentTxtLayout === "bar" ? set.bar : set.lg;
+        }
+      });
+      document.querySelectorAll(".lyrics-btn").forEach(b => {
+        const active = b.dataset.setLyrics === mode;
+        b.classList.toggle("stage-pill-active", active);
+        b.classList.toggle("text-white/70", !active);
+      });
+    }
+
+    function applyTxtLayout(layout) {
+      currentTxtLayout = layout;
+      stage.dataset.txtLayout = layout;
+      document.querySelectorAll(".txt-layout-btn").forEach(b => {
+        const active = b.dataset.setTxtLayout === layout;
+        b.classList.toggle("stage-pill-active", active);
+        b.classList.toggle("text-white/70", !active);
+      });
+      applyLyricsGlyph(currentLyricsMode);
+    }
+
+    document.querySelectorAll(".txt-layout-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        applyTxtLayout(btn.dataset.setTxtLayout);
+        flashClick(`Кнопка текста: ${txtLayoutLabels[currentTxtLayout]}`);
+      });
+    });
+
+    document.querySelectorAll(".lyrics-btn").forEach(btn => {
+      btn.addEventListener("click", () => applyLyricsGlyph(btn.dataset.setLyrics));
+    });
+    document.querySelectorAll(".btn-txt-trigger").forEach(btn => {
+      btn.addEventListener("click", () => flashClick("Открыть текст трека"));
+    });
+
+    document.querySelectorAll(".ab-switch").forEach(ctrl => {
+      ctrl.addEventListener("click", () => flipCassetteSide(ctrl.dataset.target));
+    });
+
+    document.querySelectorAll(".wear-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        currentWearStyle = btn.dataset.setWear;
+        renderDeckWear(currentWearStyle, wearPatternIdx);
+        const skin = cassetteSkins.find(s => s.id === currentSkinId);
+        if (skin) renderCassetteWear(skin.wear, currentWearStyle, wearPatternIdx);
+        syncManualChecks();
+        if (manualModal.classList.contains("open")) mountManualPreview();
+        flashClick(`Износ: ${wearStyleLabels[currentWearStyle]}`);
+      });
+    });
+
+    document.getElementById("btnShuffleWear").addEventListener("click", () => {
+      wearPatternIdx = (wearPatternIdx + 1) % deckWearPatterns.length;
+      renderDeckWear(currentWearStyle, wearPatternIdx);
+      const skin = cassetteSkins.find(s => s.id === currentSkinId);
+      if (skin) renderCassetteWear(skin.wear, currentWearStyle, wearPatternIdx);
+      flashClick(`Паттерн износа #${wearPatternIdx + 1}`);
+    });
+
+    // Simplified Interactive Settings Modal (triggered by clicking small right thumbwheel)
+    const manualModal = document.getElementById("manualModal");
+    const manualPreviewStage = document.getElementById("manualPreviewStage");
+    const manualPreviewSlot = document.getElementById("manualPreviewSlot");
+    const manualGuideTextEl = document.getElementById("manualGuideText");
+    const manualWearNowEl = document.getElementById("manualWearNow");
+    const manualGuideCopy = {
+      cassette: "Нажми на кассету, чтобы открыть трек. Скин кассеты выпадает случайно для каждой песни.",
+      ab: "Переключатель переворачивает кассету на сторону B, где показана статистика по артисту.",
+      lyrics: "Кнопка сразу открывает текст песни, которая сейчас играет.",
+      wheel: "Колёсико на правом краю открывает эти настройки прямо с рабочего стола."
+    };
+    const manualWearHours = {
+      mint: "0–5 ч",
+      studio: "5–15 ч",
+      pocket: "15–30 ч",
+      vintage: "30+ ч"
+    };
+    let manualGuideKey = "cassette";
+
+    function mountManualPreview() {
+      const srcDeck = document.getElementById("deck4x2");
+      if (!srcDeck || !manualPreviewSlot) return;
+      let html = srcDeck.outerHTML;
+      html = html.replace(/\bid="([^"]+)"/g, 'id="mp_$1"');
+      html = html.replace(/url\(#([^)]+)\)/g, "url(#mp_$1)");
+      html = html.replace(/\bhref="#([^"]+)"/g, 'href="#mp_$1"');
+      manualPreviewSlot.innerHTML = html;
+      const clonedDeck = manualPreviewSlot.querySelector("#mp_deck4x2");
+      if (clonedDeck) {
+        clonedDeck.querySelectorAll(".hinge-open-swap, .hinge-insert-open, .cass-eject-up, .cass-stage-top, .cass-insert-mid, .cass-flip-lift, .cass-flip-edge-in, .cass-flip-edge-out, .cass-flip-land").forEach(el => {
+          el.classList.remove("hinge-open-swap", "hinge-insert-open", "cass-eject-up", "cass-stage-top", "cass-insert-mid", "cass-flip-lift", "cass-flip-edge-in", "cass-flip-edge-out", "cass-flip-land");
+        });
+        const bindZone = (sel, key) => {
+          clonedDeck.querySelectorAll(sel).forEach(el => {
+            el.addEventListener("click", (e) => {
+              e.stopPropagation();
+              setManualGuide(key);
+            });
+          });
+        };
+        bindZone(".bay-4", "cassette");
+        bindZone(".ab-group", "ab");
+        bindZone(".btn-txt", "lyrics");
+        bindZone(".side-wheel", "wheel");
+      }
+      syncManualPreview();
+      setManualGuide(manualGuideKey);
+    }
+
+    function syncManualPreview() {
+      if (!manualPreviewStage) return;
+      manualPreviewStage.dataset.theme = stage.dataset.theme || "braun";
+      manualPreviewStage.dataset.keys = stage.dataset.keys || "flush";
+      manualPreviewStage.dataset.txtLayout = currentTxtLayout || "bar";
+      manualPreviewStage.dataset.cass = stage.dataset.cass || currentSkinId || "tdk";
+      manualPreviewStage.dataset.wear = currentWearStyle || "studio";
+      ["--cass-accent", "--tape-core", "--tape-edge", "--tape-ribbon", "--tape-sheen", "--cass-cover"].forEach(v => {
+        const val = stage.style.getPropertyValue(v);
+        if (val) manualPreviewStage.style.setProperty(v, val);
+      });
+      const set = (typeof lyricsGlyphs !== "undefined" && lyricsGlyphs[currentLyricsMode]) || (typeof lyricsGlyphs !== "undefined" ? lyricsGlyphs.word : null);
+      if (set) {
+        manualPreviewSlot.querySelectorAll(".lyrics-glyph").forEach(el => {
+          el.innerHTML = el.dataset.size === "sm" ? set.sm : (currentTxtLayout === "bar" ? set.bar : set.lg);
+        });
+      }
+      const clonedDeck = manualPreviewSlot.querySelector("#mp_deck4x2");
+      if (clonedDeck) {
+        const side = manualGuideKey === "ab" ? "B" : "A";
+        clonedDeck.dataset.side = side;
+        clonedDeck.querySelectorAll(".ab-group").forEach(g => g.dataset.side = side);
+      }
+    }
+
+    function setManualGuide(key) {
+      manualGuideKey = manualGuideCopy[key] ? key : "cassette";
+      if (manualPreviewStage) manualPreviewStage.dataset.guide = manualGuideKey;
+      if (manualGuideTextEl) manualGuideTextEl.textContent = manualGuideCopy[manualGuideKey];
+      document.querySelectorAll("[data-guide-btn]").forEach(b => {
+        b.classList.toggle("active", b.dataset.guideBtn === manualGuideKey);
+      });
+      const clonedDeck = manualPreviewSlot.querySelector("#mp_deck4x2");
+      if (clonedDeck) {
+        const side = manualGuideKey === "ab" ? "B" : "A";
+        clonedDeck.dataset.side = side;
+        clonedDeck.querySelectorAll(".ab-group").forEach(g => g.dataset.side = side);
+      }
+    }
+
+    function syncManualChecks() {
+      const theme = stage.dataset.theme || "braun";
+      const keys = stage.dataset.keys || "flush";
+      const layout = currentTxtLayout || "bar";
+      const wear = currentWearStyle || "studio";
+      document.querySelectorAll("[data-manual-theme]").forEach(b => b.classList.toggle("active", b.dataset.manualTheme === theme));
+      document.querySelectorAll("[data-manual-keys]").forEach(b => b.classList.toggle("active", b.dataset.manualKeys === keys));
+      document.querySelectorAll("[data-manual-layout]").forEach(b => b.classList.toggle("active", b.dataset.manualLayout === layout));
+      document.querySelectorAll("[data-wear-step]").forEach(el => el.classList.toggle("current", el.dataset.wearStep === wear));
+      if (manualWearNowEl) manualWearNowEl.textContent = `Сейчас: ${manualWearHours[wear] || "5–15 ч"}`;
+    }
+    function openManualModal() {
+      mountManualPreview();
+      syncManualChecks();
+      manualModal.classList.add("open");
+      flashClick("Настройка виджета открыта");
+    }
+    function closeManualModal() {
+      manualModal.classList.remove("open");
+    }
+    document.getElementById("btnCloseManual").addEventListener("click", closeManualModal);
+    document.getElementById("btnDoneManual").addEventListener("click", closeManualModal);
+    manualModal.addEventListener("click", (e) => {
+      if (e.target === manualModal) closeManualModal();
+    });
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && manualModal.classList.contains("open")) closeManualModal();
+    });
+    document.querySelectorAll("[data-guide-btn]").forEach(b => b.addEventListener("click", () => setManualGuide(b.dataset.guideBtn)));
+    document.querySelectorAll("[data-manual-theme]").forEach(b => b.addEventListener("click", () => {
+      applyTheme(b.dataset.manualTheme);
+      syncManualPreview();
+    }));
+    document.querySelectorAll("[data-manual-keys]").forEach(b => b.addEventListener("click", () => {
+      applyKeys(b.dataset.manualKeys);
+      syncManualPreview();
+    }));
+    document.querySelectorAll("[data-manual-layout]").forEach(b => b.addEventListener("click", () => {
+      applyTxtLayout(b.dataset.manualLayout);
+      syncManualChecks();
+      syncManualPreview();
+    }));
+
+    // Small right thumbwheels (4x2 & 2x2): drag/scroll to rotate teeth, click to open manual settings!
+    [sideWheel4, sideWheel2].filter(Boolean).forEach(wheelEl => {
+      let swDragActive = false;
+      let swDragLastY = 0;
+      let swMoved = false;
+      wheelEl.addEventListener("pointerdown", (e) => {
+        swDragActive = true;
+        swMoved = false;
+        swDragLastY = e.clientY;
+        wheelEl.setPointerCapture?.(e.pointerId);
+      });
+      wheelEl.addEventListener("pointermove", (e) => {
+        if (!swDragActive) return;
+        const dy = e.clientY - swDragLastY;
+        if (Math.abs(dy) > 2) swMoved = true;
+        swDragLastY = e.clientY;
+        sideWheelTargetAngle += dy * 0.085;
+        sideWheelAngle = sideWheelTargetAngle;
+        renderSideWheel(sideWheelAngle);
+      });
+      wheelEl.addEventListener("pointerup", () => {
+        if (swDragActive && !swMoved) {
+          sideWheelTargetAngle += 0.46;
+          openManualModal();
+        }
+        swDragActive = false;
+      });
+      wheelEl.addEventListener("pointercancel", () => { swDragActive = false; });
+      wheelEl.addEventListener("wheel", (e) => {
+        e.preventDefault();
+        sideWheelTargetAngle += e.deltaY > 0 ? 0.42 : -0.42;
+        flashClick("Боковая крутилка");
+      }, { passive: false });
+    });
+
+    applyTxtLayout("bar");
+    setOdometerInstant(minutes);
+    applyTrack(0);
+    renderDeckWear(currentWearStyle, wearPatternIdx);
+    syncManualChecks();
+    updateUiState("playing");
+    restartOdoTimer();
+  </script>
+</body>
+</html>

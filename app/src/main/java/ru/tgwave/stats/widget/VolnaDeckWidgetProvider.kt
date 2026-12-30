@@ -8,11 +8,10 @@ import android.os.Bundle
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import ru.tgwave.stats.MainActivity
 import ru.tgwave.stats.data.StatsRepository
 import ru.tgwave.stats.service.TelegramMediaListenerService
-import ru.tgwave.stats.service.TrackLaunchHelper
 
 class VolnaDeckWidgetProvider : AppWidgetProvider() {
 
@@ -28,7 +27,7 @@ class VolnaDeckWidgetProvider : AppWidgetProvider() {
         val pending = goAsync()
         receiverScope.launch {
             try {
-                VolnaWidgetUpdater.updateAllWidgetsSync(appContext)
+                VolnaWidgetUpdater.updateAllWidgetsSync(appContext, force = true)
             } finally {
                 pending.finish()
             }
@@ -38,7 +37,13 @@ class VolnaDeckWidgetProvider : AppWidgetProvider() {
     override fun onEnabled(context: Context) {
         val appContext = context.applicationContext
         TelegramMediaListenerService.refreshActiveSessionsNow(appContext)
-        VolnaWidgetUpdater.requestUpdate(appContext, delayMs = 0L)
+        VolnaWidgetUpdater.requestUpdate(appContext, delayMs = 0L, force = true)
+    }
+
+    override fun onDisabled(context: Context) {
+        if (!VolnaWidgetUpdater.hasAnyWidgets(context.applicationContext)) {
+            VolnaWidgetUpdater.releaseCaches()
+        }
     }
 
     override fun onAppWidgetOptionsChanged(
@@ -47,55 +52,123 @@ class VolnaDeckWidgetProvider : AppWidgetProvider() {
         appWidgetId: Int,
         newOptions: Bundle
     ) {
-        VolnaWidgetUpdater.requestUpdate(context.applicationContext, delayMs = 0L)
+        VolnaWidgetUpdater.requestUpdate(context.applicationContext, delayMs = 0L, force = true)
     }
 
     override fun onReceive(context: Context, intent: Intent) {
         val appContext = context.applicationContext
         when (intent.action) {
             VolnaWidgetUpdater.ACTION_PLAY_PAUSE -> {
-                val handled = TelegramMediaListenerService.togglePlayPause()
-                if (handled) {
-                    VolnaWidgetUpdater.requestUpdate(appContext, delayMs = 350L)
-                } else {
-                    TelegramMediaListenerService.refreshActiveSessionsNow(appContext)
-                    val pending = goAsync()
-                    receiverScope.launch {
-                        try {
-                            val repo = StatsRepository.getInstance(appContext)
-                            val snap = repo.loadWidgetSnapshot()
-                            if (!snap.trackTitle.isNullOrBlank()) {
-                                TrackLaunchHelper.openTrack(
-                                    context = appContext,
-                                    artist = snap.trackArtist.orEmpty(),
-                                    title = snap.trackTitle,
-                                    preferredPackage = snap.sourcePackage,
-                                    telegramBotUsername = repo.telegramMusicBot.value
-                                )
-                            } else {
-                                val openApp = Intent(appContext, MainActivity::class.java).apply {
-                                    flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
-                                }
-                                runCatching { appContext.startActivity(openApp) }
+                val pending = goAsync()
+                receiverScope.launch {
+                    try {
+                        if (StatsRepository.getInstance(appContext).liveNowPlaying.value == null) {
+                            TelegramMediaListenerService.refreshActiveSessionsNow(appContext)
+                            delay(150L)
+                            if (StatsRepository.getInstance(appContext).liveNowPlaying.value == null) {
+                                VolnaWidgetUpdater.updateAllWidgetsSync(appContext, force = true)
+                                return@launch
                             }
-                            VolnaWidgetUpdater.requestUpdate(appContext, delayMs = 350L)
-                        } finally {
-                            pending.finish()
                         }
+                        val isEjected = WidgetPrefs.isEjected(appContext)
+                        if (isEjected) {
+                            launch {
+                                if (!TelegramMediaListenerService.setPlaybackPlaying(true)) {
+                                    TelegramMediaListenerService.refreshActiveSessionsNow(appContext)
+                                    delay(180L)
+                                    TelegramMediaListenerService.setPlaybackPlaying(true)
+                                }
+                            }
+                            VolnaWidgetUpdater.playEjectAnimation(appContext, forceInsert = true, playAfterInsert = true)
+                        } else {
+                            val targetPlaying = VolnaWidgetUpdater.resolveNextPlayTarget(appContext)
+                            launch {
+                                if (!TelegramMediaListenerService.setPlaybackPlaying(targetPlaying)) {
+                                    TelegramMediaListenerService.refreshActiveSessionsNow(appContext)
+                                    delay(180L)
+                                    TelegramMediaListenerService.setPlaybackPlaying(targetPlaying)
+                                }
+                            }
+                            VolnaWidgetUpdater.playPlayPauseAnimation(appContext, targetPlaying)
+                        }
+                    } finally {
+                        pending.finish()
                     }
                 }
             }
             VolnaWidgetUpdater.ACTION_NEXT -> {
-                if (!TelegramMediaListenerService.skipToNext()) {
-                    TelegramMediaListenerService.refreshActiveSessionsNow(appContext)
+                val pending = goAsync()
+                receiverScope.launch {
+                    try {
+                        if (StatsRepository.getInstance(appContext).liveNowPlaying.value == null) {
+                            TelegramMediaListenerService.refreshActiveSessionsNow(appContext)
+                            delay(150L)
+                            if (StatsRepository.getInstance(appContext).liveNowPlaying.value == null) {
+                                VolnaWidgetUpdater.updateAllWidgetsSync(appContext, force = true)
+                                return@launch
+                            }
+                        }
+                        launch {
+                            if (!TelegramMediaListenerService.skipToNext()) {
+                                TelegramMediaListenerService.refreshActiveSessionsNow(appContext)
+                            }
+                        }
+                        VolnaWidgetUpdater.playTrackSwapAnimation(appContext, pressedKeyIndex = 2)
+                    } finally {
+                        pending.finish()
+                    }
                 }
-                VolnaWidgetUpdater.requestUpdate(appContext, delayMs = 350L)
             }
             VolnaWidgetUpdater.ACTION_PREV -> {
-                if (!TelegramMediaListenerService.skipToPrevious()) {
-                    TelegramMediaListenerService.refreshActiveSessionsNow(appContext)
+                val pending = goAsync()
+                receiverScope.launch {
+                    try {
+                        if (StatsRepository.getInstance(appContext).liveNowPlaying.value == null) {
+                            TelegramMediaListenerService.refreshActiveSessionsNow(appContext)
+                            delay(150L)
+                            if (StatsRepository.getInstance(appContext).liveNowPlaying.value == null) {
+                                VolnaWidgetUpdater.updateAllWidgetsSync(appContext, force = true)
+                                return@launch
+                            }
+                        }
+                        launch {
+                            if (!TelegramMediaListenerService.skipToPrevious()) {
+                                TelegramMediaListenerService.refreshActiveSessionsNow(appContext)
+                            }
+                        }
+                        VolnaWidgetUpdater.playTrackSwapAnimation(appContext, pressedKeyIndex = 0)
+                    } finally {
+                        pending.finish()
+                    }
                 }
-                VolnaWidgetUpdater.requestUpdate(appContext, delayMs = 350L)
+            }
+            VolnaWidgetUpdater.ACTION_TOGGLE_SIDE -> {
+                val pending = goAsync()
+                receiverScope.launch {
+                    try {
+                        VolnaWidgetUpdater.playSideFlipAnimation(appContext)
+                    } finally {
+                        pending.finish()
+                    }
+                }
+            }
+            VolnaWidgetUpdater.ACTION_EJECT -> {
+                val pending = goAsync()
+                receiverScope.launch {
+                    try {
+                        if (StatsRepository.getInstance(appContext).liveNowPlaying.value == null) {
+                            TelegramMediaListenerService.refreshActiveSessionsNow(appContext)
+                            delay(150L)
+                            if (StatsRepository.getInstance(appContext).liveNowPlaying.value == null) {
+                                VolnaWidgetUpdater.updateAllWidgetsSync(appContext, force = true)
+                                return@launch
+                            }
+                        }
+                        VolnaWidgetUpdater.playEjectAnimation(appContext)
+                    } finally {
+                        pending.finish()
+                    }
+                }
             }
             else -> super.onReceive(context, intent)
         }
